@@ -2660,7 +2660,73 @@ renderer._bg = {
         {0.35, 0.10, 0.95},
         {0.75, 0.05, 0.95},
     },
-    bamboo_node_offsets = { 0.15, 0.45, 0.25, 0.70, 0.35, 0.60, 0.20, 0.80, 0.40 }
+    bamboo_node_offsets = { 0.15, 0.45, 0.25, 0.70, 0.35, 0.60, 0.20, 0.80, 0.40 },
+    wood_plank_shades = { 0.018, -0.014, 0.008, -0.020, 0.015 },
+    wood_knots = {
+        { x = 0.22, y = 0.10, rx = 0.055, ry = 0.022 },
+        { x = 0.74, y = 0.50, rx = 0.048, ry = 0.020 },
+        { x = 0.36, y = 0.90, rx = 0.060, ry = 0.022 },
+    },
+    marble_veins = {
+        {
+            w = 1.6, a = 0.42, halo = 0.14, gold = true,
+            pts = { 0.02, 0.18,  0.19, 0.26,  0.34, 0.42,  0.52, 0.49,  0.71, 0.68,  0.88, 0.76,  0.99, 0.89 }
+        },
+        {
+            w = 1.1, a = 0.30, halo = 0.08,
+            pts = { 0.34, 0.42,  0.43, 0.59,  0.48, 0.78,  0.60, 0.97 }
+        },
+        {
+            w = 1.5, a = 0.38, halo = 0.13,
+            pts = { 0.04, 0.74,  0.22, 0.69,  0.39, 0.56,  0.61, 0.45,  0.78, 0.27,  0.96, 0.14 }
+        },
+        {
+            w = 1.0, a = 0.26, halo = 0,
+            pts = { 0.61, 0.45,  0.74, 0.48,  0.89, 0.41,  0.99, 0.46 }
+        },
+        {
+            w = 1.2, a = 0.32, halo = 0.10, gold = true,
+            pts = { 0.46, 0.01,  0.54, 0.16,  0.68, 0.23,  0.78, 0.27 }
+        },
+        {
+            w = 0.9, a = 0.24, halo = 0,
+            pts = { 0.14, 0.02,  0.21, 0.15,  0.19, 0.26 }
+        },
+        {
+            w = 0.9, a = 0.22, halo = 0,
+            pts = { 0.02, 0.86,  0.16, 0.91,  0.31, 0.87,  0.41, 0.98 }
+        },
+    },
+    obsidian_veins = {
+        {
+            w = 1.5, a = 0.45, ember = true,
+            pts = { 0.03, 0.24,  0.18, 0.31,  0.29, 0.22,  0.48, 0.36,  0.64, 0.30,  0.84, 0.44,  0.98, 0.38 }
+        },
+        {
+            w = 1.1, a = 0.35,
+            pts = { 0.29, 0.22,  0.36, 0.09,  0.51, 0.02 }
+        },
+        {
+            w = 1.4, a = 0.40, ember = true,
+            pts = { 0.06, 0.78,  0.25, 0.68,  0.42, 0.74,  0.60, 0.62,  0.77, 0.71,  0.95, 0.60 }
+        },
+        {
+            w = 1.0, a = 0.30,
+            pts = { 0.60, 0.62,  0.67, 0.81,  0.76, 0.97 }
+        },
+    },
+    brass_rivets = {
+        { 0.035, 0.035 },
+        { 0.965, 0.035 },
+        { 0.035, 0.965 },
+        { 0.965, 0.965 },
+    },
+    chess_light_sq = { 0.84, 0.76, 0.60, 1.0 },
+    chess_dark_sq = { 0.30, 0.19, 0.11, 1.0 },
+    chess_light_cell = { 0.74, 0.65, 0.49, 0.92 },
+    chess_dark_cell = { 0.22, 0.14, 0.08, 0.94 },
+    chess_light_rim = { 0.58, 0.47, 0.31, 0.55 },
+    chess_dark_rim = { 0.46, 0.32, 0.19, 0.55 }
 }
 
 function renderer.drawStudioBackdropFX(cfg, ox, oy, w, h, scale, alpha_mult, is_preview)
@@ -4806,7 +4872,7 @@ function renderer.loadTextures()
     -- Load store item icons and achievement icons
     item_icons = {}
     achievement_icons = {}
-    local item_names = { "undo", "swap", "bomb", "cosmic", "cherry", "jukebox", "music", "128", "256", "512", "multiplier", "powerup_undo", "powerup_swap", "powerup_bomb", "shield", "gold_luxe", "cyber_grid", "synthwave", "key", "skin_wood", "skin_glass", "skin_matrix", "skin_marble", "skin_bamboo", "coin_rush", "ticket", "cat", "dog", "theme" }
+    local item_names = { "undo", "swap", "bomb", "cosmic", "cherry", "jukebox", "music", "128", "256", "512", "multiplier", "powerup_undo", "powerup_swap", "powerup_bomb", "shield", "gold_luxe", "cyber_grid", "synthwave", "key", "skin_wood", "skin_glass", "skin_matrix", "skin_marble", "skin_bamboo", "skin_obsidian", "skin_blueprint", "skin_carbon", "skin_neon_grid", "skin_brass", "skin_chess", "coin_rush", "ticket", "cat", "dog", "theme" }
     for _, name in ipairs(item_names) do
         local ok_item, item_img = pcall(love.graphics.newImage, "assets/icon/" .. name .. ".png")
         if ok_item then
@@ -4996,22 +5062,71 @@ function renderer.drawBoard(game, override_skin, override_layout)
     local skin = override_skin or _G.board_skin or "default"
 
     if skin == "wood" then
-        -- Retro Wood Board
+        local scale = _G.scale or 1
         love.graphics.setColor(0.32, 0.20, 0.12, 1.0)
         roundedRect("fill", bx, by, bs, bs, cr * 2)
-        
-        -- Wood grain lines
-        love.graphics.setColor(0.24, 0.14, 0.08, 0.5)
-        love.graphics.setLineWidth(math.max(1.5, math.floor(2 * _G.scale)))
-        local grain_step = math.floor(18 * _G.scale)
-        for gy = by + grain_step, by + bs - grain_step, grain_step do
-            local wave = math.sin(gy * 0.05) * 6 * _G.scale
-            love.graphics.line(bx + 4 * _G.scale, gy + wave, bx + bs - 4 * _G.scale, gy - wave)
+
+        love.graphics.stencil(function()
+            roundedRect("fill", bx, by, bs, bs, cr * 2)
+        end, "replace", 1)
+        love.graphics.setStencilTest("greater", 0)
+
+        local shades = renderer._bg.wood_plank_shades
+        local num_planks = #shades
+        local plank_h = bs / num_planks
+        for p = 1, num_planks do
+            local py = by + (p - 1) * plank_h
+            local sh = shades[p]
+            love.graphics.setColor(0.32 + sh, 0.20 + sh * 0.7, 0.12 + sh * 0.4, 1.0)
+            love.graphics.rectangle("fill", bx, py, bs, plank_h + 1)
+
+            local grain_count = 3
+            for g = 1, grain_count do
+                local gy = py + (g / (grain_count + 1)) * plank_h
+                local amp = (1.6 + ((p + g) % 2) * 1.1) * scale
+                local freq = 0.045 + g * 0.01
+                local segs = 6
+                love.graphics.setColor(0.21, 0.12, 0.06, 0.38)
+                love.graphics.setLineWidth(math.max(1, math.floor(1.4 * scale)))
+                for s = 0, segs - 1 do
+                    local x1 = bx + (s / segs) * bs
+                    local x2 = bx + ((s + 1) / segs) * bs
+                    local y1 = gy + math.sin(s * 1.3 + p * 2.1 + gy * freq) * amp
+                    local y2 = gy + math.sin((s + 1) * 1.3 + p * 2.1 + gy * freq) * amp
+                    love.graphics.line(x1, y1, x2, y2)
+                end
+            end
+
+            if p < num_planks then
+                local seam_y = py + plank_h
+                love.graphics.setColor(0.17, 0.09, 0.05, 0.70)
+                love.graphics.setLineWidth(math.max(1, math.floor(1.5 * scale)))
+                love.graphics.line(bx, seam_y, bx + bs, seam_y)
+                love.graphics.setColor(0.45, 0.30, 0.18, 0.25)
+                love.graphics.line(bx, seam_y + 1.5 * scale, bx + bs, seam_y + 1.5 * scale)
+            end
         end
-        
-        -- Dark wood border outline
-        love.graphics.setColor(0.48, 0.32, 0.20, 0.9)
-        love.graphics.setLineWidth(math.max(2, math.floor(3 * _G.scale)))
+
+        for _, knot in ipairs(renderer._bg.wood_knots) do
+            local kx = bx + knot.x * bs
+            local ky = by + knot.y * bs
+            local rx = knot.rx * bs
+            local ry = knot.ry * bs
+            love.graphics.setColor(0.20, 0.11, 0.06, 0.42)
+            love.graphics.setLineWidth(math.max(1, math.floor(1.3 * scale)))
+            love.graphics.ellipse("line", kx, ky, rx, ry)
+            love.graphics.setColor(0.18, 0.10, 0.05, 0.35)
+            love.graphics.ellipse("fill", kx, ky, rx * 0.45, ry * 0.45)
+        end
+
+        love.graphics.setStencilTest()
+
+        love.graphics.setColor(0.54, 0.37, 0.23, 0.35)
+        love.graphics.setLineWidth(math.max(1, math.floor(1.5 * scale)))
+        roundedRect("line", bx + 2 * scale, by + 2 * scale, bs - 4 * scale, bs - 4 * scale, math.max(1, cr * 2 - 2 * scale))
+
+        love.graphics.setColor(0.48, 0.32, 0.20, 0.95)
+        love.graphics.setLineWidth(math.max(2, math.floor(3 * scale)))
         roundedRect("line", bx, by, bs, bs, cr * 2)
         
     elseif skin == "glass" then
@@ -5105,26 +5220,55 @@ function renderer.drawBoard(game, override_skin, override_layout)
         love.graphics.pop()
 
     elseif skin == "marble" then
-        -- Pristine Polished Carrara Marble Board
-        love.graphics.setColor(0.95, 0.94, 0.92, 1.0)
+        local scale = _G.scale or 1
+        love.graphics.setColor(0.94, 0.93, 0.90, 1.0)
         roundedRect("fill", bx, by, bs, bs, cr * 2)
 
-        -- Clip cloud haze to board boundary
         love.graphics.stencil(function()
             roundedRect("fill", bx, by, bs, bs, cr * 2)
         end, "replace", 1)
         love.graphics.setStencilTest("greater", 0)
 
-        -- Soft cloud-like marble haze
-        love.graphics.setColor(0.88, 0.86, 0.82, 0.35)
-        love.graphics.circle("fill", bx + bs * 0.3, by + bs * 0.35, bs * 0.35)
-        love.graphics.circle("fill", bx + bs * 0.7, by + bs * 0.65, bs * 0.40)
+        -- Soft mineral clouds beneath the veins
+        love.graphics.setColor(0.86, 0.85, 0.81, 0.26)
+        love.graphics.circle("fill", bx + bs * 0.26, by + bs * 0.30, bs * 0.34)
+        love.graphics.circle("fill", bx + bs * 0.74, by + bs * 0.70, bs * 0.38)
+        love.graphics.setColor(0.99, 0.99, 0.98, 0.32)
+        love.graphics.circle("fill", bx + bs * 0.65, by + bs * 0.25, bs * 0.28)
+
+        -- Branching mineral veins scaled to current board size
+        for _, vein in ipairs(renderer._bg.marble_veins) do
+            local pts = vein.pts
+            if vein.halo > 0 then
+                love.graphics.setColor(0.76, 0.74, 0.70, vein.halo)
+                love.graphics.setLineWidth(math.max(2, vein.w * 2.8 * scale))
+                for k = 1, #pts - 3, 2 do
+                    love.graphics.line(bx + pts[k] * bs, by + pts[k + 1] * bs, bx + pts[k + 2] * bs, by + pts[k + 3] * bs)
+                end
+            end
+            if vein.gold then
+                love.graphics.setColor(0.78, 0.70, 0.54, vein.a * 0.55)
+                love.graphics.setLineWidth(math.max(1.2, vein.w * 1.4 * scale))
+                for k = 1, #pts - 3, 2 do
+                    love.graphics.line(bx + pts[k] * bs + scale, by + pts[k + 1] * bs + scale, bx + pts[k + 2] * bs + scale, by + pts[k + 3] * bs + scale)
+                end
+            end
+            love.graphics.setColor(0.62, 0.61, 0.58, vein.a)
+            love.graphics.setLineWidth(math.max(1, vein.w * scale))
+            for k = 1, #pts - 3, 2 do
+                love.graphics.line(bx + pts[k] * bs, by + pts[k + 1] * bs, bx + pts[k + 2] * bs, by + pts[k + 3] * bs)
+            end
+        end
 
         love.graphics.setStencilTest()
 
-        -- Polished silver trim outline
-        love.graphics.setColor(0.80, 0.82, 0.85, 0.95)
-        love.graphics.setLineWidth(math.max(2, math.floor(3 * _G.scale)))
+        -- Polished bevel and silver trim outline
+        love.graphics.setColor(1.0, 1.0, 1.0, 0.55)
+        love.graphics.setLineWidth(math.max(1, math.floor(1.5 * scale)))
+        roundedRect("line", bx + 2 * scale, by + 2 * scale, bs - 4 * scale, bs - 4 * scale, math.max(1, cr * 2 - 2 * scale))
+
+        love.graphics.setColor(0.78, 0.80, 0.84, 0.95)
+        love.graphics.setLineWidth(math.max(2, math.floor(3 * scale)))
         roundedRect("line", bx, by, bs, bs, cr * 2)
 
     elseif skin == "bamboo" then
@@ -5189,6 +5333,258 @@ function renderer.drawBoard(game, override_skin, override_layout)
         love.graphics.setLineWidth(math.max(2, math.floor(3 * _G.scale)))
         roundedRect("line", bx, by, bs, bs, cr * 2)
 
+    elseif skin == "obsidian" then
+        local scale = _G.scale or 1
+        love.graphics.setColor(0.08, 0.08, 0.11, 1.0)
+        roundedRect("fill", bx, by, bs, bs, cr * 2)
+
+        love.graphics.stencil(function()
+            roundedRect("fill", bx, by, bs, bs, cr * 2)
+        end, "replace", 1)
+        love.graphics.setStencilTest("greater", 0)
+
+        -- Subtle angular basalt facets and mineral haze
+        love.graphics.setColor(0.13, 0.13, 0.18, 0.45)
+        love.graphics.polygon("fill", bx, by, bx + bs * 0.58, by, bx + bs * 0.34, by + bs * 0.48, bx, by + bs * 0.32)
+        love.graphics.setColor(0.04, 0.04, 0.06, 0.50)
+        love.graphics.polygon("fill", bx + bs, by + bs, bx + bs * 0.44, by + bs, bx + bs * 0.62, by + bs * 0.52, bx + bs, by + bs * 0.64)
+
+        for _, vein in ipairs(renderer._bg.obsidian_veins) do
+            local pts = vein.pts
+            if vein.ember then
+                love.graphics.setColor(0.72, 0.38, 0.16, 0.22)
+                love.graphics.setLineWidth(math.max(2, vein.w * 2.2 * scale))
+                for k = 1, #pts - 3, 2 do
+                    love.graphics.line(bx + pts[k] * bs, by + pts[k + 1] * bs, bx + pts[k + 2] * bs, by + pts[k + 3] * bs)
+                end
+            end
+            love.graphics.setColor(0.38, 0.40, 0.50, vein.a)
+            love.graphics.setLineWidth(math.max(1, vein.w * scale))
+            for k = 1, #pts - 3, 2 do
+                love.graphics.line(bx + pts[k] * bs, by + pts[k + 1] * bs, bx + pts[k + 2] * bs, by + pts[k + 3] * bs)
+            end
+        end
+
+        love.graphics.setStencilTest()
+
+        love.graphics.setColor(0.30, 0.32, 0.40, 0.50)
+        love.graphics.setLineWidth(math.max(1, math.floor(1.5 * scale)))
+        roundedRect("line", bx + 2 * scale, by + 2 * scale, bs - 4 * scale, bs - 4 * scale, math.max(1, cr * 2 - 2 * scale))
+        love.graphics.setColor(0.22, 0.23, 0.30, 0.95)
+        love.graphics.setLineWidth(math.max(2, math.floor(3 * scale)))
+        roundedRect("line", bx, by, bs, bs, cr * 2)
+
+    elseif skin == "blueprint" then
+        local scale = _G.scale or 1
+        love.graphics.setColor(0.07, 0.22, 0.44, 1.0)
+        roundedRect("fill", bx, by, bs, bs, cr * 2)
+
+        love.graphics.stencil(function()
+            roundedRect("fill", bx, by, bs, bs, cr * 2)
+        end, "replace", 1)
+        love.graphics.setStencilTest("greater", 0)
+
+        -- Fine drafting sub-grid aligned with cell pitch
+        local sub_step = math.max(8, (cs + cg) * 0.25)
+        love.graphics.setColor(0.75, 0.92, 1.0, 0.08)
+        love.graphics.setLineWidth(math.max(1, math.floor(1 * scale)))
+        for gx = bx + sub_step, bx + bs - 1, sub_step do
+            love.graphics.line(gx, by, gx, by + bs)
+        end
+        for gy = by + sub_step, by + bs - 1, sub_step do
+            love.graphics.line(bx, gy, bx + bs, gy)
+        end
+
+        -- Major grid axes and intersection crosshairs
+        local tick = math.max(3, math.floor(4 * scale))
+        love.graphics.setColor(0.75, 0.92, 1.0, 0.20)
+        for i = 0, size do
+            local lx = bx + cg * 0.5 + i * (cs + cg)
+            local ly = by + cg * 0.5 + i * (cs + cg)
+            love.graphics.line(lx, by, lx, by + bs)
+            love.graphics.line(bx, ly, bx + bs, ly)
+        end
+        love.graphics.setColor(0.85, 0.96, 1.0, 0.50)
+        for ix = 0, size do
+            local px = bx + cg * 0.5 + ix * (cs + cg)
+            for iy = 0, size do
+                local py = by + cg * 0.5 + iy * (cs + cg)
+                love.graphics.line(px - tick, py, px + tick, py)
+                love.graphics.line(px, py - tick, px, py + tick)
+            end
+        end
+
+        love.graphics.setStencilTest()
+
+        love.graphics.setColor(0.75, 0.92, 1.0, 0.50)
+        love.graphics.setLineWidth(math.max(1, math.floor(1.4 * scale)))
+        roundedRect("line", bx + 2.5 * scale, by + 2.5 * scale, bs - 5 * scale, bs - 5 * scale, math.max(1, cr * 2 - 2.5 * scale))
+        love.graphics.setColor(0.55, 0.84, 1.0, 0.92)
+        love.graphics.setLineWidth(math.max(2, math.floor(3 * scale)))
+        roundedRect("line", bx, by, bs, bs, cr * 2)
+
+    elseif skin == "carbon" then
+        local scale = _G.scale or 1
+        love.graphics.setColor(0.08, 0.09, 0.11, 1.0)
+        roundedRect("fill", bx, by, bs, bs, cr * 2)
+
+        love.graphics.stencil(function()
+            roundedRect("fill", bx, by, bs, bs, cr * 2)
+        end, "replace", 1)
+        love.graphics.setStencilTest("greater", 0)
+
+        -- Staggered 2x2 twill weave scaled relative to board size
+        local step = math.max(6, math.floor(bs / 24))
+        local cols = math.ceil(bs / step)
+        love.graphics.setColor(0.16, 0.17, 0.20, 0.85)
+        for r = 0, cols - 1 do
+            local ry = by + r * step
+            for c = 0, cols - 1 do
+                if (c + r) % 2 == 0 then
+                    love.graphics.rectangle("fill", bx + c * step, ry, step * 0.9, step * 0.45)
+                else
+                    love.graphics.rectangle("fill", bx + c * step, ry + step * 0.45, step * 0.45, step * 0.9)
+                end
+            end
+        end
+
+        -- Subtle diagonal gloss sheen
+        love.graphics.setColor(1, 1, 1, 0.045)
+        love.graphics.polygon("fill", bx, by, bx + bs * 0.72, by, bx, by + bs * 0.72)
+
+        love.graphics.setStencilTest()
+
+        love.graphics.setColor(0.42, 0.45, 0.52, 0.45)
+        love.graphics.setLineWidth(math.max(1, math.floor(1.5 * scale)))
+        roundedRect("line", bx + 2 * scale, by + 2 * scale, bs - 4 * scale, bs - 4 * scale, math.max(1, cr * 2 - 2 * scale))
+        love.graphics.setColor(0.26, 0.28, 0.34, 0.95)
+        love.graphics.setLineWidth(math.max(2, math.floor(3 * scale)))
+        roundedRect("line", bx, by, bs, bs, cr * 2)
+
+    elseif skin == "neon_grid" then
+        local scale = _G.scale or 1
+        local t = love.timer.getTime()
+        local pulse = 0.78 + 0.22 * math.sin(t * 2.4)
+        love.graphics.setColor(0.06, 0.03, 0.13, 1.0)
+        roundedRect("fill", bx, by, bs, bs, cr * 2)
+
+        love.graphics.stencil(function()
+            roundedRect("fill", bx, by, bs, bs, cr * 2)
+        end, "replace", 1)
+        love.graphics.setStencilTest("greater", 0)
+
+        -- Synthwave horizon glow and drifting scan band
+        love.graphics.setColor(0.95, 0.18, 0.65, 0.10 * pulse)
+        love.graphics.rectangle("fill", bx, by + bs * 0.55, bs, bs * 0.45)
+        love.graphics.setColor(0.10, 0.85, 0.98, 0.08 * pulse)
+        love.graphics.rectangle("fill", bx, by, bs, bs * 0.38)
+
+        local scan_y = by + ((t * 0.22) % 1) * (bs + bs * 0.20) - bs * 0.10
+        love.graphics.setColor(0.15, 0.92, 1.0, 0.10)
+        love.graphics.rectangle("fill", bx, scan_y, bs, bs * 0.08)
+
+        love.graphics.setLineWidth(math.max(1, math.floor(1.4 * scale)))
+        for i = 0, size do
+            local gx = bx + cg * 0.5 + i * (cs + cg)
+            local gy = by + cg * 0.5 + i * (cs + cg)
+            love.graphics.setColor(1.0, 0.18, 0.68, 0.26 * pulse)
+            love.graphics.line(gx, by, gx, by + bs)
+            love.graphics.setColor(0.10, 0.90, 1.0, 0.30 * pulse)
+            love.graphics.line(bx, gy, bx + bs, gy)
+        end
+
+        love.graphics.setStencilTest()
+
+        love.graphics.setColor(0.15, 0.92, 1.0, 0.55 * pulse)
+        love.graphics.setLineWidth(math.max(1, math.floor(1.5 * scale)))
+        roundedRect("line", bx + 2.5 * scale, by + 2.5 * scale, bs - 5 * scale, bs - 5 * scale, math.max(1, cr * 2 - 2.5 * scale))
+        love.graphics.setColor(1.0, 0.22, 0.72, 0.92)
+        love.graphics.setLineWidth(math.max(2, math.floor(3 * scale)))
+        roundedRect("line", bx, by, bs, bs, cr * 2)
+
+    elseif skin == "brass" then
+        local scale = _G.scale or 1
+        love.graphics.setColor(0.54, 0.40, 0.14, 1.0)
+        roundedRect("fill", bx, by, bs, bs, cr * 2)
+
+        love.graphics.stencil(function()
+            roundedRect("fill", bx, by, bs, bs, cr * 2)
+        end, "replace", 1)
+        love.graphics.setStencilTest("greater", 0)
+
+        -- Diagonal metallic sheen bands and horizontal brush grain
+        love.graphics.setColor(0.86, 0.70, 0.32, 0.24)
+        love.graphics.polygon("fill", bx, by + bs * 0.15, bx + bs * 0.62, by, bx + bs, by + bs * 0.38, bx + bs * 0.38, by + bs)
+        love.graphics.setColor(0.98, 0.88, 0.52, 0.15)
+        love.graphics.polygon("fill", bx + bs * 0.10, by, bx + bs * 0.32, by, bx + bs * 0.92, by + bs * 0.60, bx + bs * 0.70, by + bs * 0.60)
+
+        local brush_step = math.max(4, math.floor(bs / 28))
+        love.graphics.setLineWidth(math.max(1, math.floor(1 * scale)))
+        for idx = 1, math.floor(bs / brush_step) do
+            local by_line = by + idx * brush_step
+            if idx % 2 == 0 then
+                love.graphics.setColor(0.76, 0.60, 0.24, 0.22)
+            else
+                love.graphics.setColor(0.32, 0.22, 0.06, 0.20)
+            end
+            love.graphics.line(bx, by_line, bx + bs, by_line)
+        end
+
+        love.graphics.setStencilTest()
+
+        love.graphics.setColor(0.95, 0.82, 0.44, 0.62)
+        love.graphics.setLineWidth(math.max(1, math.floor(1.5 * scale)))
+        roundedRect("line", bx + 2.5 * scale, by + 2.5 * scale, bs - 5 * scale, bs - 5 * scale, math.max(1, cr * 2 - 2.5 * scale))
+        love.graphics.setColor(0.76, 0.58, 0.22, 0.96)
+        love.graphics.setLineWidth(math.max(2, math.floor(3 * scale)))
+        roundedRect("line", bx, by, bs, bs, cr * 2)
+
+        -- Machined corner rivets
+        local rr = math.max(2.2, math.floor(bs * 0.015))
+        for _, rv in ipairs(renderer._bg.brass_rivets) do
+            local rx = bx + rv[1] * bs
+            local ry = by + rv[2] * bs
+            love.graphics.setColor(0.24, 0.16, 0.04, 0.85)
+            love.graphics.circle("fill", rx, ry, rr + 0.8 * scale)
+            love.graphics.setColor(0.88, 0.72, 0.34, 0.95)
+            love.graphics.circle("fill", rx, ry, rr)
+            love.graphics.setColor(1.0, 0.95, 0.72, 0.75)
+            love.graphics.circle("fill", rx - rr * 0.28, ry - rr * 0.28, rr * 0.35)
+        end
+
+    elseif skin == "chess" then
+        local scale = _G.scale or 1
+        love.graphics.setColor(0.22, 0.14, 0.08, 1.0)
+        roundedRect("fill", bx, by, bs, bs, cr * 2)
+
+        love.graphics.stencil(function()
+            roundedRect("fill", bx, by, bs, bs, cr * 2)
+        end, "replace", 1)
+        love.graphics.setStencilTest("greater", 0)
+
+        -- Inlaid maple and walnut checkerboard squares aligned to cell grid
+        local pitch = cs + cg
+        local gx0 = bx + cg * 0.5
+        local gy0 = by + cg * 0.5
+        for col = 1, size do
+            for row = 1, size do
+                local is_light_sq = ((col + row) % 2 == 0)
+                love.graphics.setColor(is_light_sq and renderer._bg.chess_light_sq or renderer._bg.chess_dark_sq)
+                love.graphics.rectangle("fill", gx0 + (col - 1) * pitch, gy0 + (row - 1) * pitch, pitch + 0.5, pitch + 0.5)
+            end
+        end
+
+        love.graphics.setStencilTest()
+
+        -- Inner brass inlay fillet and walnut outer trim
+        love.graphics.setColor(0.84, 0.72, 0.45, 0.60)
+        love.graphics.setLineWidth(math.max(1, math.floor(1.4 * scale)))
+        roundedRect("line", gx0, gy0, bs - cg, bs - cg, math.max(1, cr))
+
+        love.graphics.setColor(0.44, 0.29, 0.17, 0.95)
+        love.graphics.setLineWidth(math.max(2, math.floor(3 * scale)))
+        roundedRect("line", bx, by, bs, bs, cr * 2)
+
     else
         -- Default theme board
         love.graphics.setColor(board_color)
@@ -5196,26 +5592,65 @@ function renderer.drawBoard(game, override_skin, override_layout)
     end
 
     -- Draw cell cutouts
+    local cell_fill, rim_col, rim_lw
+    local is_chess = (skin == "chess")
     if skin == "wood" then
-        love.graphics.setColor(0.20, 0.12, 0.07, 0.85)
+        cell_fill = {0.19, 0.11, 0.06, 0.90}
+        rim_col = {0.45, 0.30, 0.18, 0.50}
+        rim_lw = math.max(1, math.floor(1.4 * _G.scale))
+    elseif is_chess then
+        rim_lw = math.max(1, math.floor(1.2 * _G.scale))
     elseif skin == "glass" then
         local r_bg, g_bg, b_bg = (bg_color and bg_color[1]) or 0.95, (bg_color and bg_color[2]) or 0.95, (bg_color and bg_color[3]) or 0.9
         local bg_lum = 0.299 * r_bg + 0.587 * g_bg + 0.114 * b_bg
         if bg_lum > 0.45 then
-            love.graphics.setColor(0.12, 0.16, 0.22, 0.15)
+            cell_fill = {0.12, 0.16, 0.22, 0.15}
+            rim_col = {0.15, 0.25, 0.35, 0.25}
         else
-            love.graphics.setColor(1, 1, 1, 0.07)
+            cell_fill = {1, 1, 1, 0.07}
+            rim_col = {1, 1, 1, 0.20}
         end
+        rim_lw = math.max(1, math.floor(1 * _G.scale))
     elseif skin == "matrix" then
-        love.graphics.setColor(0.04, 0.14, 0.06, 0.9)
+        cell_fill = {0.04, 0.14, 0.06, 0.9}
+        rim_col = {0.1, 0.9, 0.3, 0.25}
+        rim_lw = math.max(1, math.floor(1.5 * _G.scale))
     elseif skin == "marble" then
-        love.graphics.setColor(0.82, 0.80, 0.76, 0.95)
+        cell_fill = {0.82, 0.80, 0.76, 0.95}
+        rim_col = {0.72, 0.70, 0.66, 0.45}
+        rim_lw = math.max(1, math.floor(1.2 * _G.scale))
     elseif skin == "bamboo" then
-        love.graphics.setColor(0.16, 0.24, 0.10, 0.92)
+        cell_fill = {0.16, 0.24, 0.10, 0.92}
+        rim_col = {0.42, 0.58, 0.28, 0.55}
+        rim_lw = math.max(1, math.floor(1.5 * _G.scale))
+    elseif skin == "obsidian" then
+        cell_fill = {0.04, 0.04, 0.06, 0.94}
+        rim_col = {0.26, 0.28, 0.36, 0.55}
+        rim_lw = math.max(1, math.floor(1.3 * _G.scale))
+    elseif skin == "blueprint" then
+        cell_fill = {0.05, 0.16, 0.34, 0.90}
+        rim_col = {0.48, 0.84, 1.0, 0.55}
+        rim_lw = math.max(1, math.floor(1.3 * _G.scale))
+    elseif skin == "carbon" then
+        cell_fill = {0.05, 0.05, 0.07, 0.94}
+        rim_col = {0.34, 0.37, 0.44, 0.55}
+        rim_lw = math.max(1, math.floor(1.3 * _G.scale))
+    elseif skin == "neon_grid" then
+        local pulse = 0.78 + 0.22 * math.sin(love.timer.getTime() * 2.4)
+        cell_fill = {0.04, 0.02, 0.09, 0.92}
+        rim_col = {0.12, 0.88, 1.0, 0.45 * pulse}
+        rim_lw = math.max(1, math.floor(1.4 * _G.scale))
+    elseif skin == "brass" then
+        cell_fill = {0.22, 0.15, 0.05, 0.92}
+        rim_col = {0.82, 0.64, 0.26, 0.60}
+        rim_lw = math.max(1, math.floor(1.4 * _G.scale))
     elseif _G.theme == "matrix" then
-        love.graphics.setColor(board_color)
+        cell_fill = board_color
     else
-        love.graphics.setColor(tile_colors[0])
+        cell_fill = tile_colors[0]
+    end
+    if not is_chess then
+        love.graphics.setColor(cell_fill)
     end
 
     local is_trans = _G.screen_transitions and game_start_transition and game_start_transition.active
@@ -5251,37 +5686,21 @@ function renderer.drawBoard(game, override_skin, override_layout)
                     love.graphics.translate(-(cx + cs / 2), -(cy + cs / 2))
                 end
 
-                roundedRect("fill", cx, cy, cs, cs, cr)
-                if skin == "glass" then
-                    local r_bg, g_bg, b_bg = (bg_color and bg_color[1]) or 0.95, (bg_color and bg_color[2]) or 0.95, (bg_color and bg_color[3]) or 0.9
-                    local bg_lum = 0.299 * r_bg + 0.587 * g_bg + 0.114 * b_bg
-                    if bg_lum > 0.45 then
-                        love.graphics.setColor(0.15, 0.25, 0.35, 0.25)
-                    else
-                        love.graphics.setColor(1, 1, 1, 0.20)
+                if is_chess then
+                    local is_light_sq = ((col + row) % 2 == 0)
+                    love.graphics.setColor(is_light_sq and renderer._bg.chess_light_cell or renderer._bg.chess_dark_cell)
+                    roundedRect("fill", cx, cy, cs, cs, cr)
+                    love.graphics.setColor(is_light_sq and renderer._bg.chess_light_rim or renderer._bg.chess_dark_rim)
+                    love.graphics.setLineWidth(rim_lw)
+                    roundedRect("line", cx, cy, cs, cs, cr)
+                else
+                    roundedRect("fill", cx, cy, cs, cs, cr)
+                    if rim_col then
+                        love.graphics.setColor(rim_col)
+                        love.graphics.setLineWidth(rim_lw)
+                        roundedRect("line", cx, cy, cs, cs, cr)
+                        love.graphics.setColor(cell_fill)
                     end
-                    love.graphics.setLineWidth(math.max(1, math.floor(1 * _G.scale)))
-                    roundedRect("line", cx, cy, cs, cs, cr)
-                    if bg_lum > 0.45 then
-                        love.graphics.setColor(0.12, 0.16, 0.22, 0.15)
-                    else
-                        love.graphics.setColor(1, 1, 1, 0.07)
-                    end
-                elseif skin == "matrix" then
-                    love.graphics.setColor(0.1, 0.9, 0.3, 0.25)
-                    love.graphics.setLineWidth(math.max(1, math.floor(1.5 * _G.scale)))
-                    roundedRect("line", cx, cy, cs, cs, cr)
-                    love.graphics.setColor(0.04, 0.14, 0.06, 0.9)
-                elseif skin == "marble" then
-                    love.graphics.setColor(0.72, 0.70, 0.66, 0.45)
-                    love.graphics.setLineWidth(math.max(1, math.floor(1.2 * _G.scale)))
-                    roundedRect("line", cx, cy, cs, cs, cr)
-                    love.graphics.setColor(0.82, 0.80, 0.76, 0.95)
-                elseif skin == "bamboo" then
-                    love.graphics.setColor(0.42, 0.58, 0.28, 0.55)
-                    love.graphics.setLineWidth(math.max(1, math.floor(1.5 * _G.scale)))
-                    roundedRect("line", cx, cy, cs, cs, cr)
-                    love.graphics.setColor(0.16, 0.24, 0.10, 0.92)
                 end
 
                 if needs_scale then
@@ -8784,10 +9203,10 @@ renderer._tutorial = {
                 "Keep merging to reach 2048!"
             },
             tiles = {
-                {0, 0, 2, 0},
+                {0, 0, 0, 2},
                 {0, 0, 0, 0},
-                {0, 2, 0, 4},
-                {2, 0, 2, 8}
+                {0, 2, 0, 2},
+                {0, 0, 4, 8}
             },
             highlight = {
                 {col = 1, row = 4, r = 0.3, g = 1, b = 0.3},
@@ -8797,11 +9216,10 @@ renderer._tutorial = {
         {
             title = "GAME MODES",
             lines = {
-                "Classic Mode:",
-                "  Unlimited undo with B button.",
-                "Plus Mode:",
-                "  Limited powerups: Undo, Bomb, Swap.",
-                "  Earn more at tile milestones!"
+                "Classic Mode: Classic 2048 rules.",
+                "  Undo with B button, changeable in Settings.",
+                "Plus Mode: Earn & spend powerup charges.",
+                "  Undo, Swap & Bomb at 256+ milestones or Store!"
             },
             tiles = {
                 {0, 0, 0, 0},
@@ -8830,9 +9248,9 @@ renderer._tutorial = {
             lines = {
                 "Made a mistake? Press B to undo!",
                 "",
-                "Classic: Unlimited undos.",
-                "Plus: Limited undo powerups.",
-                "Using undo counts as a powerup."
+                "Classic & Huge: 1-Move default, more in Settings.",
+                "Plus Mode: Costs 1 Undo charge per use.",
+                "Time Attack, No Mercy & Goose: Disabled."
             },
             tiles = {
                 {0, 0, 0, 2},
@@ -8851,10 +9269,10 @@ renderer._tutorial = {
                 "and set up big merges!"
             },
             tiles = {
+                {0, 0, 0, 2},
                 {0, 0, 0, 0},
-                {0, 0, 0, 0},
-                {0, 0, 4, 0},
-                {2, 0, 8, 16}
+                {0, 0, 4, 8},
+                {0, 0, 0, 16}
             },
             highlight = {
                 {col = 3, row = 3, r = 0.3, g = 0.7, b = 1},
@@ -8883,11 +9301,11 @@ renderer._tutorial = {
         {
             title = "STORE & COINS",
             lines = {
-                "Visit the Store to buy items.",
+                "Spend Coins on themes, skins, pets & upgrades.",
                 "",
                 "How to Earn Coins:",
-                " • Merge high-tier tiles",
-                " • Complete Achievements"
+                " • Earn Coins for every 200 score points",
+                " • Complete Achievements for bonus Coins"
             },
             tiles = {
                 {0, 0, 0, 0},
@@ -8905,8 +9323,8 @@ renderer._tutorial = {
         {
             title = "SECOND CHANCE SHIELD",
             lines = {
-                "Got a Game Over? Use a Shield to continue!",
-                "Press R1 on the Game Over screen to use it.",
+                "Buy Shields in Store to survive Game Over!",
+                "Press R1 on Game Over, except in No Mercy.",
                 "",
                 "Controls:",
                 " • Up/Down D-Pad: Select Row to clear",
@@ -8928,10 +9346,10 @@ renderer._tutorial = {
         {
             title = "THEMES",
             lines = {
-                "Press Y anytime to change theme!",
+                "Press Y anytime to cycle unlocked themes!",
                 "",
-                "Unlock new themes by earning",
-                "achievements & purchasing from store."
+                "Unlock themes via Achievements & the Store,",
+                "or craft custom palettes in Theme Studio."
             },
 
             tiles = {
@@ -10762,12 +11180,18 @@ local themes_catalog = {
 }
 
 local board_skins_catalog = {
-    { id = "default", name = "Dynamic Board" },
-    { id = "wood",    name = "Wood Board" },
-    { id = "bamboo",  name = "Bamboo Board" },
-    { id = "glass",   name = "Glassmorphism Board" },
-    { id = "marble",  name = "Marble Board" },
-    { id = "matrix",  name = "Matrix Board" },
+    { id = "default",   name = "Dynamic Board" },
+    { id = "wood",      name = "Wood Board" },
+    { id = "bamboo",    name = "Bamboo Board" },
+    { id = "brass",     name = "Brushed Brass Board" },
+    { id = "carbon",    name = "Carbon Fiber Board" },
+    { id = "glass",     name = "Glassmorphism Board" },
+    { id = "marble",    name = "Marble Board" },
+    { id = "obsidian",  name = "Obsidian Board" },
+    { id = "blueprint", name = "Blueprint Board" },
+    { id = "chess",     name = "Chess Board" },
+    { id = "matrix",    name = "Matrix Board" },
+    { id = "neon_grid", name = "Neon Grid Board" },
 }
 
 local pets_catalog = {
@@ -10936,8 +11360,10 @@ local function renderBoardPreviewToCanvas(target_canvas, skin_id, bs)
 
     local prev_canvas = love.graphics.getCanvas()
     love.graphics.setCanvas({target_canvas, stencil = true})
-    love.graphics.push()
+    love.graphics.push("all")
     love.graphics.origin()
+    love.graphics.setScissor()
+    love.graphics.setBlendMode("alpha", "alphamultiply")
     love.graphics.clear(0, 0, 0, 0)
 
     renderer.drawBoard({size = 4}, skin_id, p_layout)
@@ -10970,18 +11396,26 @@ local function renderBoardPreviewToCanvas(target_canvas, skin_id, bs)
     end
 end
 
-function renderer.prepareBoardTransition(prev_idx, cur_idx, bs)
+function renderer.prepareBoardTransition(prev_idx, cur_idx, bs, reuse_curr)
     local target_bs = bs or getBoardPreviewSize()
-    if not board_preview_canvas_curr or not board_preview_canvas_prev or board_preview_canvas_curr:getWidth() ~= target_bs then
+    local size_changed = not board_preview_canvas_curr or not board_preview_canvas_prev or board_preview_canvas_curr:getWidth() ~= target_bs
+    if size_changed then
         board_preview_canvas_curr = love.graphics.newCanvas(target_bs, target_bs)
+        board_preview_canvas_curr:setFilter("linear", "linear")
         board_preview_canvas_prev = love.graphics.newCanvas(target_bs, target_bs)
+        board_preview_canvas_prev:setFilter("linear", "linear")
         board_preview_canvas_size = target_bs
+        reuse_curr = false
     end
 
     local prev_skin = board_skins_catalog[prev_idx] or board_skins_catalog[1]
     local cur_skin = board_skins_catalog[cur_idx] or board_skins_catalog[1]
 
-    renderBoardPreviewToCanvas(board_preview_canvas_prev, prev_skin.id, target_bs)
+    if reuse_curr and board_preview_rendered_skin_id == prev_skin.id and board_preview_rendered_theme == _G.theme and prev_skin.id ~= "matrix" and prev_skin.id ~= "neon_grid" then
+        board_preview_canvas_prev, board_preview_canvas_curr = board_preview_canvas_curr, board_preview_canvas_prev
+    else
+        renderBoardPreviewToCanvas(board_preview_canvas_prev, prev_skin.id, target_bs)
+    end
     renderBoardPreviewToCanvas(board_preview_canvas_curr, cur_skin.id, target_bs)
     board_preview_rendered_skin_id = cur_skin.id
     board_preview_rendered_theme = _G.theme
@@ -10992,13 +11426,14 @@ function renderer.cycleBoardSkin(dir)
     local prev = _G.custom_board_idx or 1
     local cur = prev + dir
     if cur > count then cur = 1 elseif cur < 1 then cur = count end
+    local was_animating = _G.custom_board_anim_timer and _G.custom_board_anim_timer > 0
     _G.custom_board_prev_idx = prev
     _G.custom_board_idx = cur
     if _G.screen_transitions then
         _G.custom_board_anim_timer = 0.24
         _G.custom_board_anim_dir = dir
         local bs = board_preview_canvas_size or getBoardPreviewSize()
-        renderer.prepareBoardTransition(prev, cur, bs)
+        renderer.prepareBoardTransition(prev, cur, bs, not was_animating)
     else
         _G.custom_board_anim_timer = 0
     end
@@ -11271,32 +11706,33 @@ function renderer.drawCustomizationTabContent(tab, off_x, alpha_val, skip_transi
             local t = 1 - (_G.custom_board_anim_timer / 0.24)
             local bp = t * t * (3 - 2 * t)
             local b_dir = _G.custom_board_anim_dir or 1
-            local b_slide = math.floor(board_size * 0.45)
+            local b_slide = board_size * 0.45
             local text_slide = math.floor(25 * scale)
 
             -- Outgoing board subtitle
-            local prev_subtitle = prev_skin.name .. " (" .. prev_idx .. "/" .. #board_skins_catalog .. ")"
+            local prev_subtitle = "◄  " .. prev_skin.name .. " (" .. prev_idx .. "/" .. #board_skins_catalog .. ")  ►"
             local prev_sw = font_help_label:getWidth(prev_subtitle)
             love.graphics.setFont(font_help_label)
             love.graphics.setColor(ui_text[1], ui_text[2], ui_text[3], 0.85 * (1 - bp) * a)
             love.graphics.print(prev_subtitle, (w - prev_sw) / 2 + off - b_dir * text_slide * bp, subtitle_y)
 
             -- Incoming board subtitle
-            local cur_subtitle = skin.name .. " (" .. cur_idx .. "/" .. #board_skins_catalog .. ")"
+            local cur_subtitle = "◄  " .. skin.name .. " (" .. cur_idx .. "/" .. #board_skins_catalog .. ")  ►"
             local cur_sw = font_help_label:getWidth(cur_subtitle)
             love.graphics.setColor(ui_text[1], ui_text[2], ui_text[3], 0.85 * bp * a)
             love.graphics.print(cur_subtitle, (w - cur_sw) / 2 + off + b_dir * text_slide * (1 - bp), subtitle_y)
 
-            -- Outgoing board canvas
+            -- Premultiplied fade scales all RGBA channels together
             love.graphics.setBlendMode("alpha", "premultiplied")
             if board_preview_canvas_prev then
-                love.graphics.setColor(1, 1, 1, (1 - bp) * a)
+                local pa = (1 - bp) * a
+                love.graphics.setColor(pa, pa, pa, pa)
                 love.graphics.draw(board_preview_canvas_prev, board_x - b_dir * b_slide * bp, board_y)
             end
 
-            -- Incoming board canvas
             if board_preview_canvas_curr then
-                love.graphics.setColor(1, 1, 1, bp * a)
+                local ca = bp * a
+                love.graphics.setColor(ca, ca, ca, ca)
                 love.graphics.draw(board_preview_canvas_curr, board_x + b_dir * b_slide * (1 - bp), board_y)
             end
             love.graphics.setBlendMode("alpha", "alphamultiply")
@@ -11324,19 +11760,21 @@ function renderer.drawCustomizationTabContent(tab, off_x, alpha_val, skip_transi
             local theme_changed = (board_preview_rendered_theme ~= _G.theme)
             if not board_preview_canvas_curr or not board_preview_canvas_prev or board_preview_canvas_curr:getWidth() ~= board_size then
                 board_preview_canvas_curr = love.graphics.newCanvas(board_size, board_size)
+                board_preview_canvas_curr:setFilter("linear", "linear")
                 board_preview_canvas_prev = love.graphics.newCanvas(board_size, board_size)
+                board_preview_canvas_prev:setFilter("linear", "linear")
                 board_preview_canvas_size = board_size
                 renderBoardPreviewToCanvas(board_preview_canvas_curr, skin.id, board_size)
                 board_preview_rendered_skin_id = skin.id
                 board_preview_rendered_theme = _G.theme
-            elseif board_preview_rendered_skin_id ~= skin.id or skin.id == "matrix" or theme_changed then
+            elseif board_preview_rendered_skin_id ~= skin.id or skin.id == "matrix" or skin.id == "neon_grid" or theme_changed then
                 renderBoardPreviewToCanvas(board_preview_canvas_curr, skin.id, board_size)
                 board_preview_rendered_skin_id = skin.id
                 board_preview_rendered_theme = _G.theme
             end
 
             love.graphics.setBlendMode("alpha", "premultiplied")
-            love.graphics.setColor(1, 1, 1, a)
+            love.graphics.setColor(a, a, a, a)
             love.graphics.draw(board_preview_canvas_curr, board_x, board_y)
             love.graphics.setBlendMode("alpha", "alphamultiply")
 
@@ -12330,7 +12768,8 @@ achievementsList = {
     -- Companions & Economy
     { id = "ach_coin_hoarder",     name = "Coin Hoarder",      desc = "Earn 10,000 total coins",                                        reward = "Pastel Theme",     coins = 250 },
     { id = "ach_best_friend",      name = "Best Friend",       desc = "Play with all 4 dog pals",                                       reward = "Pawprint Theme",   coins = 200 },
-    { id = "ach_purrfect_run",     name = "Purrfect Run",      desc = "Create a 2048 tile with the cat companion active",               reward = "Neko Night Theme", coins = 250 }
+    { id = "ach_purrfect_run",     name = "Purrfect Run",      desc = "Create a 2048 tile with the cat companion active",               reward = "Neko Night Theme", coins = 250 },
+    { id = "ach_goose_shield",     name = "You Can't Kill Me",  desc = "Try to erase something that refuses to leave",                    coins = 1000 }
 }
 
 function renderer.getAchievementsList()
@@ -12401,6 +12840,82 @@ function renderer.startAchievementsTabTransition(from_tab, to_tab, dir)
     _G.achievements_tab_dir = dir or (to_tab > from_tab and 1 or -1)
     _G.achievements_tab_timer = 0.24
     _G.achievements_tab_ready = false
+end
+
+renderer._text = renderer._text or {}
+
+-- Truncate UTF-8 text to fit max_w pixels with ellipsis
+function renderer._text.truncateToWidth(text, font, max_w)
+    if not text or max_w <= 0 or font:getWidth(text) <= max_w then
+        return text
+    end
+    local display = text
+    while #display > 1 and font:getWidth(display .. "...") > max_w do
+        local last = display:byte(#display)
+        while #display > 1 and last >= 128 and last < 192 do
+            display = display:sub(1, -2)
+            last = display:byte(#display)
+        end
+        display = display:sub(1, -2)
+    end
+    return display .. "..."
+end
+
+-- Scroll overflowing single-line text horizontally within clipped bounds
+function renderer._text.drawMarquee(text, text_x, text_y, max_w, font, scale)
+    local clip_w = math.floor(max_w)
+    if clip_w <= 0 then
+        return
+    end
+    love.graphics.setFont(font)
+    local text_w = font:getWidth(text)
+    if text_w <= max_w then
+        love.graphics.print(text, text_x, text_y)
+        return
+    end
+
+    local overflow = text_w - max_w
+    local speed = math.max(1, math.floor(30 * scale))
+    local scroll_dur = overflow / speed
+    local pause_dur = 1.6
+    local return_dur = math.min(1.2, scroll_dur * 0.6)
+    local cycle = pause_dur * 2 + scroll_dur + return_dur
+    local ct = love.timer.getTime() % cycle
+
+    local offset_x = 0
+    if ct > pause_dur and ct <= pause_dur + scroll_dur then
+        local p = (ct - pause_dur) / scroll_dur
+        local ease_p = p * p * (3 - 2 * p)
+        offset_x = math.floor(overflow * ease_p)
+    elseif ct > pause_dur + scroll_dur and ct <= pause_dur * 2 + scroll_dur then
+        offset_x = overflow
+    elseif ct > pause_dur * 2 + scroll_dur then
+        local p = (ct - (pause_dur * 2 + scroll_dur)) / return_dur
+        local ease_p = p * p * (3 - 2 * p)
+        offset_x = math.floor(overflow * (1 - ease_p))
+    end
+
+    local font_h = font:getHeight()
+    local prev_sc_x, prev_sc_y, prev_sc_w, prev_sc_h = love.graphics.getScissor()
+    local clip_x = math.floor(text_x)
+    local clip_y = math.floor(text_y - 2 * scale)
+    local clip_h = math.floor(font_h + 4 * scale)
+
+    if clip_h > 0 then
+        if prev_sc_x then
+            love.graphics.intersectScissor(clip_x, clip_y, clip_w, clip_h)
+        else
+            love.graphics.setScissor(clip_x, clip_y, clip_w, clip_h)
+        end
+
+        love.graphics.print(text, text_x - offset_x, text_y)
+
+        if prev_sc_x then
+            love.graphics.setScissor(prev_sc_x, prev_sc_y, prev_sc_w, prev_sc_h)
+        else
+            love.graphics.setScissor()
+        end
+    end
 end
 
 function renderer.drawAchievementsTabContent(tab, scroll)
@@ -12645,19 +13160,8 @@ function renderer.drawAchievementsTabContent(tab, scroll)
                 end
 
                 local max_title_w = (has_reward and rew_box_x or right_margin) - text_x - math.floor(10 * scale)
-                local display_name = ach.name
                 love.graphics.setFont(font_label)
-                if max_title_w > 0 and font_label:getWidth(display_name) > max_title_w then
-                    while #display_name > 1 and font_label:getWidth(display_name .. "...") > max_title_w do
-                        local last = display_name:byte(#display_name)
-                        while #display_name > 1 and last >= 128 and last < 192 do
-                            display_name = display_name:sub(1, -2)
-                            last = display_name:byte(#display_name)
-                        end
-                        display_name = display_name:sub(1, -2)
-                    end
-                    display_name = display_name .. "..."
-                end
+                local display_name = renderer._text.truncateToWidth(ach.name, font_label, max_title_w)
 
                 if isUnlocked then
                     love.graphics.setColor(base_text_col[1], base_text_col[2], base_text_col[3], 1.0)
@@ -12668,62 +13172,14 @@ function renderer.drawAchievementsTabContent(tab, scroll)
 
                 local desc_limit_x = (has_coins and coin_box_x) or (has_reward and rew_box_x) or right_margin
                 local max_desc_w = desc_limit_x - text_x - math.floor(10 * scale)
-                local display_desc = ach.desc
+                local desc_y = current_y + math.floor(41 * scale)
 
-                love.graphics.setFont(font_help_label)
                 if isUnlocked then
                     love.graphics.setColor(base_text_col[1], base_text_col[2], base_text_col[3], 0.85)
                 else
                     love.graphics.setColor(base_text_col[1], base_text_col[2], base_text_col[3], 0.45)
                 end
-
-                local desc_w = font_help_label:getWidth(display_desc)
-                local desc_y = current_y + math.floor(41 * scale)
-
-                if max_desc_w > 0 and desc_w > max_desc_w then
-                    local overflow = desc_w - max_desc_w
-                    local speed = math.max(1, math.floor(30 * scale))
-                    local scroll_dur = overflow / speed
-                    local pause_dur = 1.6
-                    local return_dur = math.min(1.2, scroll_dur * 0.6)
-                    local cycle = pause_dur * 2 + scroll_dur + return_dur
-                    local ct = love.timer.getTime() % cycle
-
-                    local offset_x = 0
-                    if ct > pause_dur and ct <= pause_dur + scroll_dur then
-                        local p = (ct - pause_dur) / scroll_dur
-                        local ease_p = p * p * (3 - 2 * p)
-                        offset_x = math.floor(overflow * ease_p)
-                    elseif ct > pause_dur + scroll_dur and ct <= pause_dur * 2 + scroll_dur then
-                        offset_x = overflow
-                    elseif ct > pause_dur * 2 + scroll_dur then
-                        local p = (ct - (pause_dur * 2 + scroll_dur)) / return_dur
-                        local ease_p = p * p * (3 - 2 * p)
-                        offset_x = math.floor(overflow * (1 - ease_p))
-                    end
-
-                    local prev_sc_x, prev_sc_y, prev_sc_w, prev_sc_h = love.graphics.getScissor()
-                    local clip_x = math.floor(text_x)
-                    local clip_y = math.floor(desc_y - 2 * scale)
-                    local clip_w = math.floor(max_desc_w)
-                    local clip_h = math.floor(font_h + 4 * scale)
-
-                    if prev_sc_x then
-                        love.graphics.intersectScissor(clip_x, clip_y, clip_w, clip_h)
-                    else
-                        love.graphics.setScissor(clip_x, clip_y, clip_w, clip_h)
-                    end
-
-                    love.graphics.print(display_desc, text_x - offset_x, desc_y)
-
-                    if prev_sc_x then
-                        love.graphics.setScissor(prev_sc_x, prev_sc_y, prev_sc_w, prev_sc_h)
-                    else
-                        love.graphics.setScissor()
-                    end
-                else
-                    love.graphics.print(display_desc, text_x, desc_y)
-                end
+                renderer._text.drawMarquee(ach.desc, text_x, desc_y, max_desc_w, font_help_label, scale)
 
                 if has_reward then
                     if isUnlocked then
@@ -13647,6 +14103,51 @@ local function drawStoreItemIcon(item_id, cx, cy, radius, is_selected, alpha_ove
         roundedRect("line", cx - sr, cy - sr, sr * 2, sr * 2, sr * 0.2)
         love.graphics.line(cx - sr * 0.3, cy - sr, cx - sr * 0.3, cy + sr)
         love.graphics.line(cx + sr * 0.3, cy - sr, cx + sr * 0.3, cy + sr)
+    elseif item_id == "skin_obsidian" then
+        local sr = radius * 0.45
+        love.graphics.setLineWidth(math.max(1.8, math.floor(2 * scale)))
+        love.graphics.setColor(0.55, 0.58, 0.70, 0.9 * a_mul)
+        roundedRect("line", cx - sr, cy - sr, sr * 2, sr * 2, sr * 0.2)
+        love.graphics.line(cx - sr * 0.6, cy - sr * 0.2, cx, cy + sr * 0.2, cx + sr * 0.6, cy - sr * 0.4)
+    elseif item_id == "skin_blueprint" then
+        local sr = radius * 0.45
+        love.graphics.setLineWidth(math.max(1.6, math.floor(1.8 * scale)))
+        love.graphics.setColor(0.45, 0.84, 1.0, 0.9 * a_mul)
+        roundedRect("line", cx - sr, cy - sr, sr * 2, sr * 2, sr * 0.2)
+        love.graphics.line(cx - sr, cy, cx + sr, cy)
+        love.graphics.line(cx, cy - sr, cx, cy + sr)
+    elseif item_id == "skin_carbon" then
+        local sr = radius * 0.45
+        love.graphics.setLineWidth(math.max(1.8, math.floor(2 * scale)))
+        love.graphics.setColor(0.55, 0.58, 0.65, 0.9 * a_mul)
+        roundedRect("line", cx - sr, cy - sr, sr * 2, sr * 2, sr * 0.2)
+        love.graphics.line(cx - sr * 0.6, cy + sr * 0.6, cx + sr * 0.6, cy - sr * 0.6)
+        love.graphics.line(cx - sr * 0.6, cy, cx, cy - sr * 0.6)
+    elseif item_id == "skin_neon_grid" then
+        local sr = radius * 0.45
+        love.graphics.setLineWidth(math.max(1.8, math.floor(2 * scale)))
+        love.graphics.setColor(1.0, 0.22, 0.72, 0.9 * a_mul)
+        roundedRect("line", cx - sr, cy - sr, sr * 2, sr * 2, sr * 0.2)
+        love.graphics.setColor(0.12, 0.90, 1.0, 0.9 * a_mul)
+        love.graphics.line(cx - sr * 0.7, cy, cx + sr * 0.7, cy)
+        love.graphics.line(cx, cy - sr * 0.7, cx, cy + sr * 0.7)
+    elseif item_id == "skin_brass" then
+        local sr = radius * 0.45
+        love.graphics.setLineWidth(math.max(1.8, math.floor(2 * scale)))
+        love.graphics.setColor(0.88, 0.72, 0.34, 0.95 * a_mul)
+        roundedRect("line", cx - sr, cy - sr, sr * 2, sr * 2, sr * 0.2)
+        love.graphics.circle("fill", cx - sr * 0.5, cy - sr * 0.5, 2 * scale)
+        love.graphics.circle("fill", cx + sr * 0.5, cy + sr * 0.5, 2 * scale)
+    elseif item_id == "skin_chess" then
+        local sr = radius * 0.45
+        love.graphics.setLineWidth(math.max(1.8, math.floor(2 * scale)))
+        love.graphics.setColor(0.84, 0.76, 0.60, 0.95 * a_mul)
+        love.graphics.rectangle("fill", cx - sr, cy - sr, sr, sr)
+        love.graphics.rectangle("fill", cx, cy, sr, sr)
+        love.graphics.setColor(0.44, 0.29, 0.17, 0.95 * a_mul)
+        love.graphics.rectangle("fill", cx, cy - sr, sr, sr)
+        love.graphics.rectangle("fill", cx - sr, cy, sr, sr)
+        roundedRect("line", cx - sr, cy - sr, sr * 2, sr * 2, sr * 0.2)
     elseif item_id == "coin_rush" then
         -- Golden Ticket Icon
         local tw = radius * 0.85
@@ -13747,7 +14248,7 @@ renderer._store = {
         [1] = "Not Owned",
         [2] = "Owned",
         [3] = "Themes",
-        [4] = "Skins",
+        [4] = "Board Skins",
         [5] = "Companions",
         [6] = "Upgrades",
         [7] = "Boosters",
@@ -13821,43 +14322,49 @@ function renderer.getStoreItems()
     end
 
     local items = {
-        -- Mascots & Companions
-        {id="mascot_cat",   category="companion", cost=800,  name="Cat Companion",   desc="Animated cat companion Luna!"},
-        {id="mascot_dog",   category="companion", cost=1600, name="Dog Companion",   desc="Animated dog companion with 4 dog pals!"},
-
-        -- Permanent Upgrades
-        {id="extra_undo",    category="upgrade",   cost=200,  name="Extra Starting Undo",  desc="Permanently start Plus Mode with +1 Undo"},
-        {id="extra_swap",    category="upgrade",   cost=350,  name="Extra Starting Swap",  desc="Permanently start Plus Mode with +1 Swap"},
-        {id="extra_bomb",    category="upgrade",   cost=500,  name="Extra Starting Bomb",  desc="Permanently start Plus Mode with +1 Bomb"},
-        {id="jukebox",       category="upgrade",   cost=1000, name="Jukebox",              desc="Music Player & Manager"},
-        {id="theme_studio",  category="upgrade",   cost=1000, name="Theme Studio",         desc="Custom Theme Creator in Customization"},
-        {id="coin_multiplier",category="upgrade",  cost=1200,name="2x Coin Multiplier",    desc="Permanently double all earned Coins"},
-
         -- Boosters & Powerups
         {id="powerup_undo",  category="booster",   cost=40,   name="Purchase Undo (x" .. pu_undo .. " owned)",             desc="+1 Undo charge in your next Plus Mode game", consumable=true, ckey="powerup_undo_count"},
         {id="powerup_swap",  category="booster",   cost=50,   name="Purchase Swap (x" .. pu_swap .. " owned)",             desc="+1 Swap charge in your next Plus Mode game", consumable=true, ckey="powerup_swap_count"},
         {id="powerup_bomb",  category="booster",   cost=60,   name="Purchase Bomb (x" .. pu_bomb .. " owned)",             desc="+1 Bomb charge in your next Plus Mode game", consumable=true, ckey="powerup_bomb_count"},
         {id="start_128",     category="booster",   cost=60,   name="128 High-Tile Booster (x" .. booster_128 .. " owned)", desc="Classic only. Next game starts with a 128 tile", consumable=true, ckey="start_128_count"},
-        {id="start_256",     category="booster",   cost=120,  name="256 High-Tile Booster (x" .. booster_256 .. " owned)", desc="Classic only. Next game starts with a 256 tile", consumable=true, ckey="start_256_count"},
-        {id="start_512",     category="booster",   cost=250,  name="512 High-Tile Booster (x" .. booster_512 .. " owned)", desc="Classic only. Next game starts with a 512 tile", consumable=true, ckey="start_512_count"},
-        {id="coin_rush",     category="booster",   cost=100,  name="Coin Rush Ticket (x" .. coin_rush_count .. " owned)",  desc="Doubles all Coins earned in your next game", consumable=true, ckey="coin_rush_count"},
-        {id="second_chance", category="booster",   cost=200,  name="Second Chance Shield (x" .. shield_count .. " owned)", desc="Clear any row or col in your next game", consumable=true, ckey="second_chance_count"},
+        {id="start_256",     category="booster",   cost=100,  name="256 High-Tile Booster (x" .. booster_256 .. " owned)", desc="Classic only. Next game starts with a 256 tile", consumable=true, ckey="start_256_count"},
+        {id="start_512",     category="booster",   cost=200,  name="512 High-Tile Booster (x" .. booster_512 .. " owned)", desc="Classic only. Next game starts with a 512 tile", consumable=true, ckey="start_512_count"},
+        {id="coin_rush",     category="booster",   cost=80,   name="Coin Rush Ticket (x" .. coin_rush_count .. " owned)",  desc="Doubles score Coins earned in your next game", consumable=true, ckey="coin_rush_count"},
+        {id="second_chance", category="booster",   cost=150,  name="Second Chance Shield (x" .. shield_count .. " owned)", desc="Clear any row or col in your next game", consumable=true, ckey="second_chance_count"},
+
+        -- Permanent Upgrades
+        {id="extra_undo",    category="upgrade",   cost=200,  name="Extra Starting Undo",  desc="Permanently start Plus Mode with +1 Undo"},
+        {id="extra_swap",    category="upgrade",   cost=350,  name="Extra Starting Swap",  desc="Permanently start Plus Mode with +1 Swap"},
+        {id="extra_bomb",    category="upgrade",   cost=400,  name="Extra Starting Bomb",  desc="Permanently start Plus Mode with +1 Bomb"},
+        {id="coin_multiplier",category="upgrade",  cost=1000, name="2x Coin Multiplier",   desc="Permanently double score Coins earned"},
+
+        -- Mascots & Companions
+        {id="mascot_cat",   category="companion", cost=200,  name="Cat Companion",   desc="Animated cat companion Luna!"},
+        {id="mascot_dog",   category="companion", cost=800,  name="Dog Companion",   desc="Animated dog companion with 4 dog pals!"},
+
+        -- Utilities
+        {id="jukebox",       category="upgrade",   cost=800,  name="Jukebox",              desc="Music Player & Manager"},
+        {id="theme_studio",  category="upgrade",   cost=800,  name="Theme Studio",         desc="Custom Theme Creator in Customization"},
 
         -- Board Grid Skins
-        {id="skin_wood",     category="skin",      cost=100,  name="Wood Board",           desc="Classic arcade cabinet wooden grid texture"},
-        {id="skin_bamboo",   category="skin",      cost=150,  name="Bamboo Board",         desc="Natural woven bamboo grid texture"},
-        {id="skin_glass",    category="skin",      cost=200,  name="Glassmorphism Board",  desc="Sleek translucent glass grid"},
-        {id="skin_marble",   category="skin",      cost=200,  name="Marble Board",         desc="Polished white marble texture"},
-        {id="skin_matrix",   category="skin",      cost=250,  name="Matrix Board",         desc="Animated green digital code grid"},
-
-
+        {id="skin_wood",      category="skin",     cost=40,   name="Wood Board",           desc="Classic arcade cabinet wooden grid texture"},
+        {id="skin_bamboo",    category="skin",     cost=50,   name="Bamboo Board",         desc="Natural woven bamboo grid texture"},
+        {id="skin_brass",     category="skin",     cost=100,  name="Brushed Brass Board",  desc="Brushed gold plate with machined rivets"},
+        {id="skin_carbon",    category="skin",     cost=100,  name="Carbon Fiber Board",   desc="Woven carbon fiber grid with gunmetal trim"},
+        {id="skin_glass",     category="skin",     cost=100,  name="Glassmorphism Board",  desc="Sleek translucent glass grid"},
+        {id="skin_marble",    category="skin",     cost=100,  name="Marble Board",         desc="Polished white marble texture"},
+        {id="skin_obsidian",  category="skin",     cost=100,  name="Obsidian Board",       desc="Carved volcanic slate with ember veins"},
+        {id="skin_blueprint", category="skin",     cost=150,  name="Blueprint Board",      desc="Technical cyan drafting blueprint grid"},
+        {id="skin_chess",     category="skin",     cost=150,  name="Chess Board",          desc="Inlaid maple and walnut chessboard grid"},
+        {id="skin_matrix",    category="skin",     cost=200,  name="Matrix Board",         desc="Animated green digital code grid"},
+        {id="skin_neon_grid", category="skin",     cost=200,  name="Neon Grid Board",      desc="Animated synthwave magenta and cyan grid"},
 
         -- Themes
-        {id="theme_cosmic",  category="theme",     cost=1000, name="Cosmic Theme",           desc="Unlock deep space theme"},
-        {id="theme_cherry",  category="theme",     cost=1000, name="Cherry Theme",           desc="Unlock sakura blossom theme"},
-        {id="theme_gold_luxe",category="theme",    cost=1500,name="Gold Luxe Theme",         desc="Unlock ultra-luxurious gold theme"},
-        {id="theme_cyber_grid",category="theme",   cost=1800,name="Cyber Neon Grid Theme",   desc="Unlock futuristic cyber grid theme"},
-        {id="theme_synthwave",category="theme",    cost=2000,name="Synthwave 80s Theme",     desc="Unlock retro 80s retrowave theme"},
+        {id="theme_cosmic",  category="theme",     cost=200,  name="Cosmic Theme",           desc="Unlock deep space theme"},
+        {id="theme_cherry",  category="theme",     cost=250,  name="Cherry Theme",           desc="Unlock sakura blossom theme"},
+        {id="theme_gold_luxe",category="theme",    cost=300,  name="Gold Luxe Theme",        desc="Unlock ultra-luxurious gold theme"},
+        {id="theme_cyber_grid",category="theme",   cost=400,  name="Cyber Neon Grid Theme",  desc="Unlock futuristic cyber grid theme"},
+        {id="theme_synthwave",category="theme",    cost=500,  name="Synthwave 80s Theme",    desc="Unlock retro 80s retrowave theme"},
 
         -- Secret Master Code
         {id="secret_key",    category="secret",    cost=10000, name="Secret Passcode Reveal",desc=(_G.stats and _G.stats.purchased_items and _G.stats.purchased_items["secret_key"]) and "Enter code on Main Menu" or "Unlock master code to access Secret Menu"}
@@ -13918,12 +14425,22 @@ function renderer.getStoreItems()
         local filtered = {}
         for _, itm in ipairs(items) do if itm.category == "booster" then table.insert(filtered, itm) end end
         items = filtered
-    elseif sort_mode == 8 then
-        -- Price Low -> High
-        table.sort(items, function(a, b) return a.cost < b.cost end)
-    elseif sort_mode == 9 then
-        -- Price High -> Low
-        table.sort(items, function(a, b) return a.cost > b.cost end)
+    elseif sort_mode == 8 or sort_mode == 9 then
+        local order_idx = {}
+        for idx, itm in ipairs(items) do
+            order_idx[itm] = idx
+        end
+        if sort_mode == 8 then
+            table.sort(items, function(a, b)
+                if a.cost ~= b.cost then return a.cost < b.cost end
+                return order_idx[a] < order_idx[b]
+            end)
+        else
+            table.sort(items, function(a, b)
+                if a.cost ~= b.cost then return a.cost > b.cost end
+                return order_idx[a] < order_idx[b]
+            end)
+        end
     end
 
     sc.items = items
@@ -14196,13 +14713,53 @@ function renderer.drawStoreMenu(selection, skip_transition, content_only)
                 local text_x = icon_cx + icon_radius + math.floor(14 * scale)
                 local base_text_col = renderer.getContrastTextColor(board_color, ui_text, dark_text)
 
-                love.graphics.setFont(font_label)
-                love.graphics.setColor(base_text_col[1], base_text_col[2], base_text_col[3], (is_sel and 1.0 or 0.88) * card_alpha)
-                love.graphics.print(item.name, text_x, y + math.floor(5 * scale))
-
+                -- Compute pill width first so title and description clip before it
                 love.graphics.setFont(font_help_label)
+                local tag_text_color = base_text_col
+                local std_pill_w = math.floor(95 * scale)
+                local pill_font_h = font_help_label:getHeight()
+                local tag_h = pill_font_h + math.floor(8 * scale)
+                local tag_txt, is_equipped, pill_tw, c_icon_sz, content_w, pill_w
+                if purchased then
+                    tag_txt = "PURCHASED"
+                    is_equipped = false
+                    if item.id:match("^skin_") then
+                        local s_name = item.id:gsub("^skin_", "")
+                        if _G.board_skin == s_name then
+                            tag_txt = "EQUIPPED"
+                            is_equipped = true
+                        else
+                            tag_txt = "EQUIP"
+                        end
+                    elseif item.id:match("^mascot_") or item.id:match("^companion_") then
+                        local m_name = item.id:gsub("^mascot_", ""):gsub("^companion_", "")
+                        if _G.active_companion == m_name then
+                            tag_txt = "EQUIPPED"
+                            is_equipped = true
+                        else
+                            tag_txt = "EQUIP"
+                        end
+                    end
+                    pill_tw = font_help_label:getWidth(tag_txt)
+                    pill_w = math.max(std_pill_w, pill_tw + math.floor(16 * scale))
+                else
+                    tag_txt = tostring(item.cost)
+                    c_icon_sz = math.floor(15 * scale)
+                    pill_tw = font_help_label:getWidth(tag_txt)
+                    content_w = pill_tw + (coin_icon and (c_icon_sz + 4 * scale) or 0)
+                    pill_w = math.max(std_pill_w, content_w + math.floor(16 * scale))
+                end
+                local box_x = w - padding - pill_w - math.floor(15 * scale)
+                local box_y = y + math.floor((card_h - tag_h) / 2)
+                local max_text_w = box_x - text_x - math.floor(10 * scale)
+
+                love.graphics.setFont(font_label)
+                local display_name = renderer._text.truncateToWidth(item.name, font_label, max_text_w)
+                love.graphics.setColor(base_text_col[1], base_text_col[2], base_text_col[3], (is_sel and 1.0 or 0.88) * card_alpha)
+                love.graphics.print(display_name, text_x, y + math.floor(5 * scale))
+
                 love.graphics.setColor(base_text_col[1], base_text_col[2], base_text_col[3], (is_sel and 0.88 or 0.70) * card_alpha)
-                love.graphics.print(item.desc, text_x, y + math.floor(28 * scale))
+                renderer._text.drawMarquee(item.desc, text_x, y + math.floor(28 * scale), max_text_w, font_help_label, scale)
 
                 -- 4 Dog Breed Pills when Dog Companion is purchased
                 if item.id == "mascot_dog" and purchased then
@@ -14211,9 +14768,23 @@ function renderer.drawStoreMenu(selection, skip_transition, content_only)
                     local curr_px = start_px
                     local gap = math.floor(8 * scale)
                     local pill_h = math.floor(28 * scale)
-                    local font_h = font_help_label:getHeight()
 
                     love.graphics.setFont(font_help_label)
+
+                    local pill_bg_inactive = {
+                        (board_color[1] or 0.15) * 0.84 + (ui_text[1] or 1) * 0.16,
+                        (board_color[2] or 0.15) * 0.84 + (ui_text[2] or 1) * 0.16,
+                        (board_color[3] or 0.15) * 0.84 + (ui_text[3] or 1) * 0.16
+                    }
+                    local inactive_text_col = renderer.getContrastTextColor(pill_bg_inactive, ui_text, dark_text)
+                    local inactive_is_light = (0.299 * (inactive_text_col[1] or 1) + 0.587 * (inactive_text_col[2] or 1) + 0.114 * (inactive_text_col[3] or 1)) > 0.45
+                    local hr = hl_col[1] or 1
+                    local hg = hl_col[2] or 1
+                    local hb = hl_col[3] or 1
+                    hr = (hr <= 0.04045) and (hr / 12.92) or math.pow((hr + 0.055) / 1.055, 2.4)
+                    hg = (hg <= 0.04045) and (hg / 12.92) or math.pow((hg + 0.055) / 1.055, 2.4)
+                    hb = (hb <= 0.04045) and (hb / 12.92) or math.pow((hb + 0.055) / 1.055, 2.4)
+                    local hl_wcag_lum = 0.2126 * hr + 0.7152 * hg + 0.0722 * hb
 
                     for p_idx, breed in ipairs(_G.DOG_BREEDS) do
                         local is_active = (_G.active_dog_breed == breed.id)
@@ -14233,7 +14804,11 @@ function renderer.drawStoreMenu(selection, skip_transition, content_only)
                         if is_active then
                             love.graphics.setColor(hl_col[1], hl_col[2], hl_col[3], 0.95 * card_alpha)
                             roundedRect("fill", px, pill_y, pill_w, pill_h, math.floor(8 * scale))
-                            love.graphics.setColor(1, 1, 1, 0.9 * card_alpha)
+                            if hl_wcag_lum > 0.50 then
+                                love.graphics.setColor(0.06, 0.06, 0.06, 0.40 * card_alpha)
+                            else
+                                love.graphics.setColor(1, 1, 1, 0.90 * card_alpha)
+                            end
                             love.graphics.setLineWidth(math.floor(1.5 * scale))
                             roundedRect("line", px, pill_y, pill_w, pill_h, math.floor(8 * scale))
                         else
@@ -14265,24 +14840,24 @@ function renderer.drawStoreMenu(selection, skip_transition, content_only)
                             )
                         end
 
-                        -- Dog name label
+                        -- Center dog name optically using font ascent
                         local name_x = px + pad_left + icon_w + icon_text_gap
-                        local name_y = pill_y + math.floor((pill_h - font_h) / 2)
+                        local name_y = getFooterLabelY(pill_y, pill_h, font_help_label) - math.max(1, math.floor(1 * scale))
 
                         if is_active then
-                            local r_k, g_k, b_k = help_key_color[1] or 1, help_key_color[2] or 1, help_key_color[3] or 1
-                            local k_lum = 0.299 * r_k + 0.587 * g_k + 0.114 * b_k
-                            if k_lum > 0.6 then
-                                love.graphics.setColor(0.08, 0.08, 0.08, 1.0 * card_alpha)
+                            if _G.theme ~= "matrix" and hl_wcag_lum > 0.19 then
+                                love.graphics.setColor(0.06, 0.06, 0.06, 1.0 * card_alpha)
                             else
                                 love.graphics.setColor(1, 1, 1, 1.0 * card_alpha)
                             end
                             love.graphics.print(breed.name, name_x, name_y)
                         else
-                            love.graphics.setColor(0, 0, 0, 0.4 * card_alpha)
-                            love.graphics.print(breed.name, name_x + 1, name_y + 1)
+                            if inactive_is_light then
+                                love.graphics.setColor(0, 0, 0, 0.4 * card_alpha)
+                                love.graphics.print(breed.name, name_x + 1, name_y + 1)
+                            end
 
-                            love.graphics.setColor(base_text_col[1], base_text_col[2], base_text_col[3], 0.95 * card_alpha)
+                            love.graphics.setColor(inactive_text_col[1], inactive_text_col[2], inactive_text_col[3], 0.95 * card_alpha)
                             love.graphics.print(breed.name, name_x, name_y)
                         end
                     end
@@ -14300,38 +14875,9 @@ function renderer.drawStoreMenu(selection, skip_transition, content_only)
 
                 -- Price and purchase tag
                 love.graphics.setFont(font_help_label)
-                local tag_text_color = base_text_col
-
                 if purchased then
-                    local tag_txt = "PURCHASED"
-                    local is_equipped = false
-                    if item.id:match("^skin_") then
-                        local s_name = item.id:gsub("^skin_", "")
-                        if _G.board_skin == s_name then
-                            tag_txt = "EQUIPPED"
-                            is_equipped = true
-                        else
-                            tag_txt = "EQUIP"
-                        end
-                    elseif item.id:match("^mascot_") or item.id:match("^companion_") then
-                        local m_name = item.id:gsub("^mascot_", ""):gsub("^companion_", "")
-                        if _G.active_companion == m_name then
-                            tag_txt = "EQUIPPED"
-                            is_equipped = true
-                        else
-                            tag_txt = "EQUIP"
-                        end
-                    end
-
-                    local std_pill_w = math.floor(95 * scale)
-                    local tw = font_help_label:getWidth(tag_txt)
-                    local font_h = font_help_label:getHeight()
-                    local tag_h = font_h + math.floor(8 * scale)
-                    local pill_w = math.max(std_pill_w, tw + math.floor(16 * scale))
-                    local box_x = w - padding - pill_w - math.floor(15 * scale)
-                    local box_y = y + math.floor((card_h - tag_h) / 2)
-                    local text_x = box_x + math.floor((pill_w - tw) / 2)
-                    local text_y = box_y + math.floor((tag_h - font_h) / 2) - math.floor(1 * scale)
+                    local pill_text_x = box_x + math.floor((pill_w - pill_tw) / 2)
+                    local pill_text_y = box_y + math.floor((tag_h - pill_font_h) / 2) - math.floor(1 * scale)
 
                     if is_equipped then
                         love.graphics.setColor(help_key_color[1], help_key_color[2], help_key_color[3], 0.35 * card_alpha)
@@ -14341,21 +14887,10 @@ function renderer.drawStoreMenu(selection, skip_transition, content_only)
                     roundedRect("fill", box_x, box_y, pill_w, tag_h, math.floor(6 * scale))
 
                     love.graphics.setColor(tag_text_color[1], tag_text_color[2], tag_text_color[3], 1.0 * card_alpha)
-                    love.graphics.print(tag_txt, text_x, text_y)
+                    love.graphics.print(tag_txt, pill_text_x, pill_text_y)
                 else
-                    local std_pill_w = math.floor(95 * scale)
-                    local tag_txt = tostring(item.cost)
-                    local font_h = font_help_label:getHeight()
-                    local c_icon_sz = math.floor(15 * scale)
-                    local tw = font_help_label:getWidth(tag_txt)
-                    local content_w = tw + (coin_icon and (c_icon_sz + 4 * scale) or 0)
-                    local tag_h = font_h + math.floor(8 * scale)
-                    local pill_w = math.max(std_pill_w, content_w + math.floor(16 * scale))
-                    local box_x = w - padding - pill_w - math.floor(15 * scale)
-                    local box_y = y + math.floor((card_h - tag_h) / 2)
-
                     local content_x = box_x + math.floor((pill_w - content_w) / 2)
-                    local text_y = box_y + math.floor((tag_h - font_h) / 2) - math.floor(1 * scale)
+                    local text_y = box_y + math.floor((tag_h - pill_font_h) / 2) - math.floor(1 * scale)
                     local icon_y = box_y + math.floor((tag_h - c_icon_sz) / 2) + 0.5 * scale
 
                     local can_afford = (coins >= item.cost)
@@ -14382,7 +14917,7 @@ function renderer.drawStoreMenu(selection, skip_transition, content_only)
                         love.graphics.setShader(icon_shader)
                         local sw = c_icon_sz / coin_icon:getWidth()
                         local sh = c_icon_sz / coin_icon:getHeight()
-                        love.graphics.draw(coin_icon, content_x + tw + 4 * scale, icon_y, 0, sw, sh)
+                        love.graphics.draw(coin_icon, content_x + pill_tw + 4 * scale, icon_y, 0, sw, sh)
                         love.graphics.setShader()
                     end
                 end

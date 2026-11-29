@@ -103,7 +103,7 @@ DO_START() {
 
 	if [ "$FACTORY_RESET" -eq 1 ]; then
 		LED_CONTROL_CHANGE off
-		/opt/muos/script/system/factory.sh
+		/opt/muos/script/system/factory.sh || exit 1
 		(
 			trap '' HUP INT TERM
 			sleep 90

@@ -39,11 +39,15 @@ case "$ROM_TYPE" in
 esac
 
 LOG_INFO "$0" 0 "FACTORY RESET" "Formatting ROM Partition"
-if ! MAKE_FILESYSTEM "$ROM_TYPE" "$ROM_PART" "$ROM_LABEL"; then
+FORMAT_OUTPUT=$(MAKE_FILESYSTEM "$ROM_TYPE" "$ROM_PART" "$ROM_LABEL" 2>&1) || {
+	mkdir -p "$MUOS_LOG_DIR"
+	printf '%s\n' "$FORMAT_OUTPUT" >"$MUOS_LOG_DIR/factory-format.txt"
+	printf '%s\n' "$FORMAT_OUTPUT" >&2
 	LOG_ERROR "$0" 0 "FACTORY RESET" "$(printf "Could not format %s as %s" "$ROM_PART" "$ROM_TYPE")"
-	killall -q "mpv"
+	killall -q mpv muxmessage
 	CRITICAL_FAILURE format "$ROM_PART" "$ROM_TYPE"
-fi
+	exit 1
+}
 
 if [ -n "$ROM_NUM" ]; then
 	LOG_INFO "$0" 0 "FACTORY RESET" "Setting ROM Partition Flags"
@@ -56,8 +60,9 @@ LOG_INFO "$0" 0 "FACTORY RESET" "Mounting ROM Partition"
 if MOUNT_FILESYSTEM "$ROM_TYPE" "$ROM_MOUNT_OPTS" "$ROM_PART" "$ROM_MOUNT"; then
 	SET_VAR "device" "storage/rom/active" "1"
 else
-	killall -q "mpv"
+	killall -q mpv muxmessage
 	CRITICAL_FAILURE mount "$ROM_MOUNT" "$ROM_PART"
+	exit 1
 fi
 
 MUOS_DIR="$ROM_MOUNT/MUOS"
@@ -199,6 +204,7 @@ if umount "$ROM_MOUNT"; then
 	SET_VAR "device" "storage/rom/active" "0"
 else
 	LOG_ERROR "$0" 0 "FACTORY RESET" "$(printf "Could not unmount %s" "$ROM_MOUNT")"
-	killall -q "mpv"
+	killall -q mpv muxmessage
 	CRITICAL_FAILURE mount "Could not finalise $ROM_MOUNT"
+	exit 1
 fi

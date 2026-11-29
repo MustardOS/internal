@@ -260,7 +260,7 @@ MAKE_FILESYSTEM() {
 
 			mkfs."$MKFS_TYPE" -F -L "$MKFS_LABEL" "$MKFS_PART"
 			;;
-		exfat) mkfs.exfat -n "$MKFS_LABEL" "$MKFS_PART" ;;
+		exfat) mkfs.exfat -F -L "$MKFS_LABEL" "$MKFS_PART" ;;
 		vfat) mkfs.vfat -F 32 -n "$MKFS_LABEL" "$MKFS_PART" ;;
 		*) mkfs."$MKFS_TYPE" "$MKFS_PART" ;;
 	esac

@@ -133,7 +133,7 @@ if command -v ldconfig >/dev/null 2>&1; then
 fi
 
 LOG_INFO "$0" 0 "FACTORY RESET" "Initialising Factory Reset Script"
-/opt/muos/script/system/reset.sh
+/opt/muos/script/system/reset.sh || exit 1
 
 touch "/tmp/msg_finish"
 sleep 1

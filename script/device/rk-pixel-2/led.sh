@@ -99,7 +99,13 @@ LED_SWEEP() {
 LED_SETUP
 
 case "${1:-init}" in
-	boot) LED_SWEEP "$LED_SWEEP_UP" "$LED_BOOT_MAX_CYCLE" "$FIRST_PAINT_FLAG" ;;
+	boot)
+		LED_SWEEP "$LED_SWEEP_UP" "$LED_BOOT_MAX_CYCLE" "$FIRST_PAINT_FLAG"
+		# First paint can arrive after the frontend has set the power LED.
+		if [ -s "$MUOS_RUN_DIR/work_led_state" ] && [ ! -e "$MUOS_RUN_DIR/quiet_halt" ]; then
+			cat "$MUOS_RUN_DIR/work_led_state" >"$(LED_VALUE_PATH 44)"
+		fi
+		;;
 	shutdown)
 		LED_SWEEP "$LED_SWEEP_DOWN" "$LED_SHUTDOWN_CYCLE" ""
 

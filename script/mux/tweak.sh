@@ -64,6 +64,7 @@ else
 	/opt/muos/script/device/bright.sh "$C_BRIGHT"
 fi
 
+APPLY_POWER_LED menu
 LED_CONTROL_CHANGE restore
 
 if [ "$(GET_VAR "config" "settings/advanced/overdrive")" -eq 1 ]; then

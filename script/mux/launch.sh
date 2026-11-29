@@ -9,17 +9,14 @@ LOG_INFO "$0" 0 "LAUNCH" "$(printf "Content launch script started (PID: %s)" "$$
 
 ROM_MOUNT=$(GET_VAR "device" "storage/rom/mount")
 BOARD_NAME=$(GET_VAR "device" "board/name")
-LED_NORMAL=$(GET_VAR "device" "led/normal")
 RUMBLE_PATH=$(GET_VAR "device" "board/rumble")
 DPAD_SWAP=$(GET_VAR "device" "board/swap")
 USE_ACTIVITY=$(GET_VAR "config" "settings/advanced/activity")
-USE_LEDS=$(GET_VAR "config" "settings/advanced/led")
 DEV_MODE=$(GET_VAR "config" "boot/device_mode")
 SCREEN_INT_W=$(GET_VAR "device" "screen/internal/width")
 SCREEN_INT_H=$(GET_VAR "device" "screen/internal/height")
 SCREEN_EXT_W=$(GET_VAR "device" "screen/external/width")
 SCREEN_EXT_H=$(GET_VAR "device" "screen/external/height")
-LED_STATE="$MUOS_RUN_DIR/work_led_state"
 SWITCH_GO="$MUOS_RUN_DIR/content_switch"
 SWITCH_PENDING="$MUOS_RUN_DIR/content_switch_pending"
 SWITCH_ACTIVE=0
@@ -71,7 +68,7 @@ CLEANUP_AFTER_LAUNCH() {
 	STOP_STRAY_GPTOKEYB
 
 	if [ "$LAUNCH_RC" -ne 64 ] || [ ! -s "$SWITCH_GO" ]; then
-		RESTORE_DPAD_AND_LEDS "$BOARD_NAME" "$DPAD_SWAP" "$LED_NORMAL" "$LED_STATE"
+		RESET_DPAD_MODE "" "$BOARD_NAME" "$DPAD_SWAP"
 	fi
 	RESTORE_FRAMEBUFFER_MODE "$DEV_MODE" "$SCREEN_INT_W" "$SCREEN_INT_H" "$SCREEN_EXT_W" "$SCREEN_EXT_H"
 	RUN_DISCORD_PRESENCE clear
@@ -137,15 +134,6 @@ printf "%s\n%s\n%s" "$NAME" "$ASSIGN" "$CORE" >"$OVL_GO"
 [ -e "$OVERLAY_NOP" ] && rm -f "$OVERLAY_NOP"
 
 RUN_DISCORD_PRESENCE start
-
-case "$BOARD_NAME" in
-	rg*)
-		LOG_DEBUG "$0" 0 "LAUNCH" "$(printf "Applying LED state '%s' to '%s' and '%s'" "$USE_LEDS" "$LED_NORMAL" "$LED_STATE")"
-		printf "%s" "$USE_LEDS" >"$LED_NORMAL"
-		printf "%s" "$USE_LEDS" >"$LED_STATE"
-		;;
-	*) ;;
-esac
 
 if [ -s "$GOV_GO" ]; then
 	LOG_DEBUG "$0" 0 "LAUNCH" "$(printf "Applying performance '%s'" "$(cat "$GOV_GO")")"

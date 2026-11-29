@@ -22,6 +22,7 @@ AUDIO_WAIT_MAX=100
 RUN_CONTENT_LOADER() {
 	[ -s "$ROM_GO" ] || return 0
 
+	APPLY_POWER_LED game
 	/opt/muos/frontend/tool/muidle game
 
 	while [ -s "$ROM_GO" ]; do
@@ -30,6 +31,7 @@ RUN_CONTENT_LOADER() {
 		SET_DEFAULT_GOVERNOR
 	done
 
+	APPLY_POWER_LED menu
 	/opt/muos/frontend/tool/muidle menu
 
 	[ -s "$ACT_GO" ] || SAFE_WRITE "launcher" "$ACT_GO"
@@ -69,6 +71,7 @@ case "$BOARD_NAME" in
 		;;
 esac
 
+APPLY_POWER_LED menu
 LED_CONTROL_CHANGE restore &
 
 if [ "$SKIP" = "0" ] && ! IN_SAFE_MODE; then
@@ -172,9 +175,11 @@ while :; do
 					TRACK_APP=0
 					IS_ONE "$(GET_VAR "config" "settings/advanced/activity")" && TRACK_APP=1
 					[ "$TRACK_APP" -eq 1 ] && TRACK_RUNTIME=app "$MUOS_TRACK_BIN" "$APP_NAME" "app" "application/$APP_NAME" start
+					APPLY_POWER_LED game
 					/opt/muos/frontend/tool/muidle game
 					"$RUN_APP"/mux_launch.sh "$RUN_APP"
 					APP_RC=$?
+					APPLY_POWER_LED menu
 					/opt/muos/frontend/tool/muidle menu
 					[ "$TRACK_APP" -eq 1 ] && TRACK_EXIT="$APP_RC" "$MUOS_TRACK_BIN" "$APP_NAME" "app" "application/$APP_NAME" stop
 					CONTENT_UNSET

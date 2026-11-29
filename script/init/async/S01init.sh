@@ -74,7 +74,6 @@ DO_START() {
 	LOG_INFO "$0" 0 "BOOTING" "Setting OS Release"
 	/opt/muos/script/system/os_release.sh &
 
-	printf "1" >"$MUOS_RUN_DIR/work_led_state"
 	: >"$MUOS_RUN_DIR/net_start"
 
 	LOG_INFO "$0" 0 "BOOTING" "Starting Battery Watchdog"

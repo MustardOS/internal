@@ -14,6 +14,22 @@ LED_CONTROL_CHANGE() {
 	[ "$(GET_VAR "device" "led/rgb")" -eq 1 ] && "$MUOS_RGB_BIN" "$1"
 }
 
+APPLY_POWER_LED() {
+	POWER_LED_PATH=$(GET_VAR "device" "led/normal")
+	[ -w "$POWER_LED_PATH" ] && [ ! -e "$MUOS_RUN_DIR/quiet_halt" ] || return 0
+
+	# Legacy values 0 and 1 mean menus only and always on.
+	POWER_LED_MODE=$(GET_VAR "config" "settings/advanced/led")
+	case "$POWER_LED_MODE" in 0 | 1 | 2 | 3) ;; *) POWER_LED_MODE=0 ;; esac
+	case "$POWER_LED_MODE:$1" in
+		0:menu | 1:* | 2:game) POWER_LED_VALUE=1 ;;
+		*) POWER_LED_VALUE=0 ;;
+	esac
+
+	printf '%s' "$POWER_LED_VALUE" >"$MUOS_RUN_DIR/work_led_state"
+	printf '%s' "$POWER_LED_VALUE" >"$POWER_LED_PATH"
+}
+
 FBCON_DISABLE() {
 	# TODO: Add advanced option for blinkies! (for antiKk)
 	for VTCON in /sys/class/vtconsole/vtcon*; do

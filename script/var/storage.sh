@@ -158,28 +158,6 @@ APPLY_OPTIONAL_FILE() {
 	return 1
 }
 
-RESTORE_DPAD_AND_LEDS() {
-	RESTORE_BOARD_NAME=${1:-$(GET_VAR "device" "board/name")}
-	RESTORE_DPAD_SWAP=${2:-$(GET_VAR "device" "board/swap")}
-	RESTORE_LED_NORMAL=${3:-$(GET_VAR "device" "led/normal")}
-	RESTORE_LED_STATE=${4:-"$MUOS_RUN_DIR/work_led_state"}
-
-	[ "$(GET_VAR "device" "board/stick")" = "1" ] && return 0
-
-	case "$RESTORE_BOARD_NAME" in
-		rg*)
-			LOG_DEBUG "$0" 0 "LAUNCH" "Resetting DPAD swap and LED state for rg* board"
-			[ -n "$RESTORE_DPAD_SWAP" ] && printf "0" >"$RESTORE_DPAD_SWAP"
-			[ -e "$MUOS_RUN_DIR/quiet_halt" ] || printf "1" >"$RESTORE_LED_NORMAL"
-			printf "1" >"$RESTORE_LED_STATE"
-			;;
-		rk-pixel-2 | tui*)
-			[ -n "$RESTORE_DPAD_SWAP" ] && ENSURE_REMOVED_SYNC "$RESTORE_DPAD_SWAP"
-			;;
-		*) ;;
-	esac
-}
-
 RESTORE_FRAMEBUFFER_MODE() {
 	DEVICE_MODE_VALUE=${1:-$(GET_VAR "config" "boot/device_mode")}
 	INTERNAL_WIDTH=${2:-$(GET_VAR "device" "screen/internal/width")}

@@ -242,9 +242,7 @@ QUIET_HALT_PREPARE() {
 	DISPLAY_OFF
 
 	LED_CONTROL_CHANGE off
-	case "$BOARD_NAME" in
-		rg*) echo 0 >"$LED_NORMAL" ;;
-	esac
+	[ ! -w "$LED_NORMAL" ] || printf '0' >"$LED_NORMAL"
 }
 
 # Kernel sleep never comes back on the G350 and Vita Pro for whatever fuck reason
@@ -652,9 +650,7 @@ SLEEP() {
 		amixer -q -c 0 cset name="$SPEAKER_AMP_SWITCH" off >/dev/null 2>&1
 	fi
 
-	case "$BOARD_NAME" in
-		rg*) echo "0" >"$LED_NORMAL" ;;
-	esac
+	[ ! -w "$LED_NORMAL" ] || printf '0' >"$LED_NORMAL"
 
 	case "$RUMBLE_SETTING" in
 		3 | 5 | 6) RUMBLE "$RUMBLE_DEVICE" 0.3 ;;
@@ -721,9 +717,12 @@ RESUME() {
 
 	[ "$USB_FUNCTION" -ne 0 ] && /opt/muos/script/system/usb_gadget.sh resume
 
+	if [ -s "$LED_STATE" ] && [ -w "$LED_NORMAL" ]; then
+		cat "$LED_STATE" >"$LED_NORMAL"
+	fi
+
 	# Some stupid TrimUI GPU shenanigans
 	case "$BOARD_NAME" in
-		rg*) cat "$LED_STATE" >"$LED_NORMAL" ;;
 		mgx* | tui*)
 			setalpha 0
 			(

@@ -163,9 +163,16 @@ USB_CARD_PRESENT() {
 GET_SINK_ROW() {
 	MATCH_NAME=$1
 	WANT_USB=$2
+	MATCH_CARD=
+	case "$MATCH_NAME" in
+		alsa_output.*.*)
+			MATCH_REST=${MATCH_NAME#alsa_output.}
+			MATCH_CARD=alsa_output.${MATCH_REST%%.*}
+			;;
+	esac
 
 	pw-dump 2>/dev/null |
-		jq -r --arg name "$MATCH_NAME" --arg usb "$WANT_USB" '
+		jq -r --arg name "$MATCH_NAME" --arg card "$MATCH_CARD" --arg usb "$WANT_USB" '
 			[
 				.[] |
 				select(.type == "PipeWire:Interface:Node") |
@@ -184,7 +191,9 @@ GET_SINK_ROW() {
 				select(
 					if $usb == "1"
 					then (.name | startswith("alsa_output.usb-")) or (.card | ascii_downcase | contains("usb"))
-					else .name == $name
+					elif $usb == "any"
+					then (.name | startswith("alsa_output.")) and ((.name | startswith("alsa_output.usb-")) | not) and (.label != "HDMI Audio")
+					else .name == $name or ($card != "" and $card != $name and (.name | startswith($card + ".")))
 					end
 				)
 			) // empty |
@@ -390,6 +399,10 @@ FINALISE_AUDIO() {
 	fi
 
 	[ -n "$DEF_ID" ] || WAIT_FOR_SINK "$TARGET_NAME" 0 "$NODE_TIMEOUT"
+
+	if [ -z "$DEF_ID" ] && WAIT_FOR_SINK "" any 1; then
+		LOG_WARN "$0" 0 "PIPEWIRE" "$(printf "Target node '%s' did not appear, using built-in output '%s'" "$TARGET_NAME" "$DEF_LABEL")"
+	fi
 
 	if [ -z "$DEF_ID" ]; then
 		LOG_WARN "$0" 0 "PIPEWIRE" "$(printf "Target node '%s' not ready after timeout" "$TARGET_NAME")"

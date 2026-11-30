@@ -3,8 +3,6 @@
 # shellcheck disable=SC2016
 
 DETAIL_FILE="$LANDING_STATE/detail.json"
-DETAIL_INTEGRITY_DIR="$MUOS_RUN_DIR/integrity"
-DETAIL_INTEGRITY_SCRIPT="/opt/muos/script/system/tegridy.sh"
 DETAIL_USAGE_DIR="$MUOS_RUN_DIR/battery_usage"
 DETAIL_CATEGORIES="signature provenance scripts frontend device kernel modules dtb ramdisk bootloader boot_resources"
 
@@ -129,26 +127,7 @@ DETAIL_NETWORK_DOC() {
 		  "signal": $signal, "frequency": $frequency, "gateway": $gateway, "dns": $dns}' 2>/dev/null || printf 'null'
 }
 
-DETAIL_INTEGRITY_DOC() {
-	if [ ! -e "$DETAIL_INTEGRITY_DIR/complete" ]; then
-		[ -r "$DETAIL_INTEGRITY_SCRIPT" ] && sh "$DETAIL_INTEGRITY_SCRIPT" >/dev/null 2>&1 &
-		printf 'null'
-		return 0
-	fi
-
-	DI_OUT=
-	for DI_CATEGORY in $DETAIL_CATEGORIES; do
-		DI_CLEAN=false
-		[ "$(READ_FILE "$DETAIL_INTEGRITY_DIR/$DI_CATEGORY")" = "Clean" ] && DI_CLEAN=true
-		DI_OUT="${DI_OUT:+$DI_OUT,}\"$DI_CATEGORY\": $DI_CLEAN"
-	done
-
-	printf '{%s}' "$DI_OUT"
-}
-
 DETAIL_REFRESH_STATIC() {
-	DETAIL_INTEGRITY_DONE=0
-	[ -e "$DETAIL_INTEGRITY_DIR/complete" ] && DETAIL_INTEGRITY_DONE=1
 
 	[ -n "$DETAIL_SERIAL" ] || DETAIL_SERIAL=$(/opt/muos/script/system/serial.sh 2>/dev/null)
 
@@ -190,7 +169,6 @@ DETAIL_REFRESH_STATIC() {
 		--argjson gpu_max "$(DETAIL_NUMBER "${DR_GPU_RANGE##* }")" \
 		--argjson design "$(DETAIL_NUMBER "$(GET_VAR "device" "battery/size")")" \
 		--argjson network "$(DETAIL_NETWORK_DOC)" \
-		--argjson integrity "$(DETAIL_INTEGRITY_DOC)" \
 		--arg theme "$(GET_VAR "config" "theme/active")" \
 		--arg language "$(GET_VAR "config" "settings/general/language")" \
 		--arg zone "$DR_ZONE" \
@@ -201,16 +179,12 @@ DETAIL_REFRESH_STATIC() {
 			              "gpu": $gpu, "gpu_min": $gpu_min, "gpu_max": $gpu_max},
 			"battery": {"design": $design},
 			"network": $network,
-			"integrity": $integrity,
 			"frontend": {"theme": $theme, "language": $language, "zone": $zone}
 		}' 2>/dev/null) || DETAIL_STATIC=null
 	[ -n "$DETAIL_STATIC" ] || DETAIL_STATIC=null
 }
 
 DETAIL_WRITE() {
-	if [ "${DETAIL_INTEGRITY_DONE:-0}" = 0 ] && [ -e "$DETAIL_INTEGRITY_DIR/complete" ]; then
-		DETAIL_REFRESH_STATIC
-	fi
 	[ "$DETAIL_STATIC" != null ] || return 0
 
 	read -r DW_LOAD1 DW_LOAD5 DW_LOAD15 DW_TASKS _ </proc/loadavg 2>/dev/null

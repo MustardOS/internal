@@ -16,20 +16,6 @@
         5660: 132, 5680: 136, 5700: 140, 5745: 149, 5765: 153, 5785: 157, 5805: 161, 5825: 165
     };
 
-    const INTEGRITY = [
-        ["signature", "Release Signature"],
-        ["provenance", "Release Metadata"],
-        ["scripts", "System Scripts"],
-        ["frontend", "Frontend"],
-        ["device", "Device Package"],
-        ["kernel", "Kernel"],
-        ["modules", "Kernel Modules"],
-        ["dtb", "Device Tree"],
-        ["ramdisk", "Initial Ramdisk"],
-        ["bootloader", "Bootloader"],
-        ["boot_resources", "Boot Resources"]
-    ];
-
     let previous = null;
     let latest = null;
     let ticking = 0;
@@ -248,14 +234,6 @@
         ];
     }
 
-    function integrityRows(detail, keys) {
-        const integrity = detail.integrity;
-        return INTEGRITY.filter(([key]) => keys.includes(key)).map(([key, label]) => [
-            label,
-            t(integrity ? (integrity[key] ? "Clean" : "Modified") : "Checking...")
-        ]);
-    }
-
     function sections(detail) {
         const rates = traffic(detail);
         const list = [
@@ -273,11 +251,6 @@
         if (detail.network) {
             list.push(["Network", networkRows(detail.network)], ["Traffic", trafficRows(detail.network, rates)]);
         }
-
-        list.push(
-            ["System Modifications", integrityRows(detail, ["signature", "provenance", "scripts", "frontend", "device"])],
-            ["Boot Modifications", integrityRows(detail, ["kernel", "modules", "dtb", "ramdisk", "bootloader", "boot_resources"])]
-        );
 
         return list.filter(([, rows]) => rows.some(([, value]) => value));
     }

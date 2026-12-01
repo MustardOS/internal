@@ -1,0 +1,25 @@
+{
+  "systems": {
+    "Fantasy Console": {
+      "Pyxel": {
+        "catalogue": "Pyxel",
+        "lookup": 0,
+        "default": "pyxel",
+        "friendly": [
+          "pyxel"
+        ],
+        "bios": [],
+        "runtime": "external",
+        "extra": 1,
+        "external": {
+          "pyxel": {
+            "name": "Pyxel",
+            "core": "ext-pyxel",
+            "launcher": "pyxel.sh",
+            "stage_overlay": 1
+          }
+        }
+      }
+    }
+  }
+}

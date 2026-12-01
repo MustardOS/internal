@@ -1,0 +1,31 @@
+{
+  "systems": {
+    "Nintendo": {
+      "Nintendo 3DS": {
+        "catalogue": "Nintendo 3DS",
+        "lookup": 0,
+        "default": "azahar - standalone",
+        "friendly": [
+          "nintendo3ds",
+          "n3ds",
+          "3ds"
+        ],
+        "bios": [],
+        "runtime": "external",
+        "external": {
+          "azahar - standalone": {
+            "name": "Azahar - Standalone",
+            "core": "ext-azahar",
+            "launcher": "azahar.sh",
+            "require": {
+              "device": [
+                "rg-vita-pro"
+              ]
+            },
+            "stage_overlay": 1
+          }
+        }
+      }
+    }
+  }
+}

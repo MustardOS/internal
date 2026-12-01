@@ -1,0 +1,48 @@
+{
+  "systems": {
+    "Ports": {
+      "External - Ports": {
+        "catalogue": "External - Ports",
+        "lookup": 0,
+        "default": "external",
+        "friendly": [
+          "scripts",
+          "script",
+          "ports",
+          "port",
+          "externalports",
+          "externalport",
+          "external",
+          "apps",
+          "app"
+        ],
+        "bios": [],
+        "runtime": "external",
+        "external": {
+          "external": {
+            "name": "PortMaster",
+            "core": "external",
+            "launcher": "general.sh"
+          },
+          "frotz": {
+            "name": "Frotz",
+            "core": "ext-frotz",
+            "launcher": "frotz.sh",
+            "stage_overlay": 1
+          },
+          "portoverlay": {
+            "name": "PortOverlay",
+            "core": "ext-gen-overlay",
+            "launcher": "general.sh",
+            "stage_overlay": 1
+          },
+          "terminal": {
+            "name": "Terminal",
+            "core": "ext-terminal",
+            "launcher": "terminal.sh"
+          }
+        }
+      }
+    }
+  }
+}

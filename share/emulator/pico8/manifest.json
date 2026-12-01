@@ -1,0 +1,24 @@
+{
+  "systems": {
+    "Fantasy Console": {
+      "PICO-8": {
+        "external": {
+          "pico-8 - pixel-perfect - standalone": {
+            "name": "PICO-8 - Pixel-Perfect - Standalone",
+            "core": "ext-pico8-pixel",
+            "launcher": "pico8.sh",
+            "control": "modern",
+            "stage_overlay": 1
+          },
+          "pico-8 - standalone": {
+            "name": "PICO-8 - Standalone",
+            "core": "ext-pico8-scale",
+            "launcher": "pico8.sh",
+            "control": "modern",
+            "stage_overlay": 1
+          }
+        }
+      }
+    }
+  }
+}

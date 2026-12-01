@@ -1,0 +1,29 @@
+{
+  "systems": {
+    "Media": {
+      "Book Reader": {
+        "catalogue": "Book Reader",
+        "lookup": 0,
+        "default": "chutney",
+        "friendly": [
+          "books",
+          "book",
+          "comics",
+          "comic",
+          "manuals",
+          "manual",
+          "documents"
+        ],
+        "bios": [],
+        "runtime": "external",
+        "external": {
+          "chutney": {
+            "name": "Chutney",
+            "core": "ext-reader",
+            "launcher": "reader.sh"
+          }
+        }
+      }
+    }
+  }
+}

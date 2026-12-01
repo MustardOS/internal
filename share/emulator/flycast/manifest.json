@@ -1,0 +1,26 @@
+{
+  "systems": {
+    "Sega": {
+      "Sega Atomiswave Naomi": {
+        "external": {
+          "flycast": {
+            "name": "Flycast",
+            "core": "ext-flycast",
+            "launcher": "flycast.sh",
+            "stage_overlay": 1
+          }
+        }
+      },
+      "Sega Dreamcast": {
+        "external": {
+          "flycast": {
+            "name": "Flycast",
+            "core": "ext-flycast",
+            "launcher": "flycast.sh",
+            "stage_overlay": 1
+          }
+        }
+      }
+    }
+  }
+}

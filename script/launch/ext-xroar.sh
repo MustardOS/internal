@@ -16,9 +16,6 @@ FILE=${3%/}
 XROAR_BIN="xroar"
 XROAR_DIR="$MUOS_SHARE_DIR/emulator/$XROAR_BIN"
 
-LD_LIBRARY_PATH="$XROAR_DIR/libs:$LD_LIBRARY_PATH"
-export LD_LIBRARY_PATH
-
 HOME="$(GET_VAR "device" "board/home")"
 export HOME
 

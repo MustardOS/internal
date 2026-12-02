@@ -9,8 +9,15 @@ DEVICE=""
 for HANDLERS in $(sed -n 's/^H: Handlers=\(.*\)/\1/p' /proc/bus/input/devices | tr ' ' '_'); do
 	case "$HANDLERS" in
 		*js[0-9]*)
-			EVENT=$(printf '%s' "$HANDLERS" | tr '_' '\n' | grep '^event' | head -n 1)
-			[ -n "$EVENT" ] && DEVICE="/dev/input/$EVENT" && break
+			for EVENT in $(printf '%s' "$HANDLERS" | tr '_' '\n'); do
+				case "$EVENT" in
+					event[0-9]*)
+						[ -c "/dev/input/$EVENT" ] || continue
+						DEVICE="/dev/input/$EVENT"
+						break 2
+						;;
+				esac
+			done
 			;;
 	esac
 done

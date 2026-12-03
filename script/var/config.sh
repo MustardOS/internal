@@ -74,6 +74,13 @@ SET_VAR_DURABLE() {
 	sync
 }
 
+GLYPH_FIRST_CONNECT() {
+	[ "$(GET_VAR "config" "visual/${1}_first")" = 1 ] && return 0
+
+	SET_VAR "config" "visual/$1" 1
+	SET_VAR "config" "visual/${1}_first" 1
+}
+
 GET_VAR() {
 	BASE=
 	case "$1" in

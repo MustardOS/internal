@@ -1343,6 +1343,7 @@ CLEAR_PROXY() {
 }
 
 ON_CONNECTED() {
+	GLYPH_FIRST_CONNECT network
 	SETUP_PROXY
 
 	/opt/muos/script/system/hook.sh network_connect

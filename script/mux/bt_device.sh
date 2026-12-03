@@ -225,6 +225,7 @@ DO_CONNECT() {
 
 	if CONNECT_DEVICE "$MAC"; then
 		LOG_SUCCESS "$0" 0 "BTDEVICE" "$(printf "Connected to '%s'" "$MAC")"
+		GLYPH_FIRST_CONNECT bluetooth
 
 		MAC_CLEAN=$(printf "%s" "$MAC" | tr ':' '_')
 		STORED_TYPE=$(cat "$BT_DIR/type_$MAC_CLEAN" 2>/dev/null)

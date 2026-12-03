@@ -286,6 +286,7 @@ DO_CONNECT() {
 
 	if CONNECT_DEVICE "$MAC"; then
 		LOG_SUCCESS "$0" 0 "BTSCAN" "$(printf "Connected to '%s'" "$MAC")"
+		GLYPH_FIRST_CONNECT bluetooth
 
 		BT_ICON=$(timeout 5 bluetoothctl info "$MAC" 2>/dev/null | awk -F': ' '/^\tIcon:/ { print $2; exit }')
 		case "$BT_ICON" in

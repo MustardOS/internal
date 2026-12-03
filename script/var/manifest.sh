@@ -9,7 +9,6 @@ MUOS_MANIFEST_LOADED=1
 # user folder replaces that one system and takes the namespace of its own folder, and new system
 # keys add systems.
 CORE_MANIFEST_DIR="$MUOS_SHARE_DIR/info/manifest/core"
-CORE_MANIFEST_SYNC="$MUOS_STORE_DIR/info/manifest/coresync"
 CORE_MANIFEST_USER="$MUOS_STORE_DIR/info/manifest/core"
 
 CORE_MANIFEST_VALID() {
@@ -29,15 +28,14 @@ CORE_MANIFEST_FIND() {
 	return 1
 }
 
-# Prints the downloaded definition for a system, falling back to the image snapshot
+# Prints the definition this image ships for a system
 CORE_MANIFEST_BASE_FILE() {
 	case "$1" in "" | .* | */*) return 1 ;; esac
 
-	CORE_MANIFEST_FIND "$CORE_MANIFEST_SYNC" "$1" || CORE_MANIFEST_FIND "$CORE_MANIFEST_DIR" "$1"
+	CORE_MANIFEST_FIND "$CORE_MANIFEST_DIR" "$1"
 }
 
-# Prints the definition used for one system. User definitions win over downloaded
-# definitions, with the image snapshot retained only for offline bootstrap.
+# Prints the definition used for one system. User definitions win over the image's.
 CORE_MANIFEST_FILE() {
 	case "$1" in "" | .* | */*) return 1 ;; esac
 
@@ -65,24 +63,8 @@ CORE_MANIFEST_JOIN() {
 
 		if CM_USER=$(CORE_MANIFEST_FIND "$CORE_MANIFEST_USER" "$CM_KEY"); then
 			set -- "$@" "$CM_USER"
-		elif CM_SYNC=$(CORE_MANIFEST_FIND "$CORE_MANIFEST_SYNC" "$CM_KEY"); then
-			set -- "$@" "$CM_SYNC"
 		else
 			set -- "$@" "$CM_FILE"
-		fi
-	done
-
-	for CM_SYNC in "$CORE_MANIFEST_SYNC"/*/*.json; do
-		CM_KEY=${CM_SYNC##*/}
-		CM_KEY=${CM_KEY%.json}
-
-		CORE_MANIFEST_FIND "$CORE_MANIFEST_DIR" "$CM_KEY" >/dev/null && continue
-		[ "$(CORE_MANIFEST_FIND "$CORE_MANIFEST_SYNC" "$CM_KEY")" = "$CM_SYNC" ] || continue
-
-		if CM_USER=$(CORE_MANIFEST_FIND "$CORE_MANIFEST_USER" "$CM_KEY"); then
-			set -- "$@" "$CM_USER"
-		else
-			set -- "$@" "$CM_SYNC"
 		fi
 	done
 

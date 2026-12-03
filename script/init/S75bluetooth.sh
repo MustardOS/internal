@@ -11,7 +11,7 @@ SET_STATE() {
 
 case "${1:-start}" in
 	start | restart)
-		if IN_SAFE_MODE; then
+		if IN_SAFE_MODE || ! CAPABLE bluetooth; then
 			SET_STATE unavailable
 			exit 0
 		fi

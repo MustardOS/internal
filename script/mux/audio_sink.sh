@@ -115,7 +115,7 @@ DO_LIST() {
 		[ -z "$ID" ] && continue
 		[ "$BUILTIN" = "1" ] && printf "%s\n" "$NAME" >"$TMP_BUILTIN"
 		# HDMI audio is only valid in console (HDMI output) mode
-		[ "${CONSOLE_MODE:-0}" -ne 1 ] && [ "$NAME" = "HDMI Audio" ] && continue
+		{ [ "${CONSOLE_MODE:-0}" -ne 1 ] || ! CAPABLE hdmi; } && [ "$NAME" = "HDMI Audio" ] && continue
 		printf "%s\n" "$NAME" >>"$TMP_SINKS"
 		printf "%s\t%s\n" "$ID" "$NAME" >>"$TMP_SINKS_RAW"
 	done

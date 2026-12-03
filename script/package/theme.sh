@@ -6,6 +6,11 @@
 . /opt/muos/script/var/zip.sh
 . /opt/muos/script/var/ui.sh
 
+if ! CAPABLE theme; then
+	TASK_ERROR "theme_unsupported" "This system uses its standard theme only"
+	exit 1
+fi
+
 TASK_IS_NATIVE || FRONTEND stop
 
 COMMAND=$(basename "$0")

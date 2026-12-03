@@ -179,7 +179,11 @@ LAUNCH_RUNTIME() {
 			CORE_ID=${LAUNCH#ext-}
 			;;
 		*)
-			SET_RUNTIME "retroarch" "lr-" "libretro"
+			if CAPABLE retroarch; then
+				SET_RUNTIME "retroarch" "lr-" "libretro"
+			else
+				SET_RUNTIME "pickles" "mu-" "libretro"
+			fi
 			CORE_ID=$LAUNCH
 			;;
 	esac

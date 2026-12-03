@@ -94,7 +94,21 @@ GET_VAR() {
 
 	VAL=${VAL%"$CR"}
 
+	if [ "$BASE" = "$MUOS_CONF_DEVICE" ]; then
+		case "$2" in
+			board/network | board/bluetooth | board/hdmi | board/portmaster) CAPABLE "${2#board/}" || VAL=0 ;;
+		esac
+	fi
+
 	printf "%s" "$VAL"
+}
+
+CAPABLE() {
+	CAP_FILE="${MUOS_CAPABILITY:-/opt/muos/capability}/$1"
+	[ -r "$CAP_FILE" ] || return 0
+	CAP_VAL=
+	IFS= read -r CAP_VAL <"$CAP_FILE"
+	[ "${CAP_VAL%"$CR"}" != 0 ]
 }
 
 DEL_VAR() {

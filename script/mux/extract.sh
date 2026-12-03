@@ -307,6 +307,18 @@ FRONTEND_START_PROGRAM="${2:-archive}"
 LOG_INFO "$0" 0 "EXTRACT" "$(printf "Inspecting archive: '%s'" "$ARCHIVE_NAME")"
 TASK_STATUS "Inspecting Archive..."
 
+ARCHIVE_CAPABILITY=
+case "$ARCHIVE_NAME" in
+	*.muxthm | *.muxalt) ARCHIVE_CAPABILITY=theme ;;
+	*.muxapp | *.muxzip) ARCHIVE_CAPABILITY=application ;;
+	pico-8_*) ARCHIVE_CAPABILITY=external ;;
+esac
+if [ -n "$ARCHIVE_CAPABILITY" ] && ! CAPABLE "$ARCHIVE_CAPABILITY"; then
+	LOG_ERROR "$0" 0 "EXTRACT" "$(printf "Archive '%s' needs '%s', which this system does not support" "$ARCHIVE_NAME" "$ARCHIVE_CAPABILITY")"
+	TASK_ERROR "archive_unsupported" "$(printf "Archive '%s' cannot be installed on this system" "$ARCHIVE_NAME")"
+	ALL_DONE 1
+fi
+
 case "$ARCHIVE_NAME" in
 	pico-8_*)
 		LOG_INFO "$0" 0 "EXTRACT" "Detected PICO-8 archive"

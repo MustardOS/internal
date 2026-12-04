@@ -98,8 +98,20 @@ WAIT_FOR_PRIORITY_STORAGE() {
 	return 1
 }
 
+START_BATTERY_DAEMON() {
+	LOG_INFO "$0" 0 "BOOTING" "Starting Battery Watchdog"
+	BATTERY start || return 0
+
+	BATTERY_WAIT=0
+	while [ ! -s "$MUOS_RUN_DIR/battery/capacity" ] && [ "$BATTERY_WAIT" -lt 40 ]; do
+		sleep 0.05
+		BATTERY_WAIT=$((BATTERY_WAIT + 1))
+	done
+}
+
 DO_START() {
 	CAPTURE_G350_PSTORE
+	START_BATTERY_DAEMON
 
 	if [ "$FACTORY_RESET" -eq 1 ]; then
 		LED_CONTROL_CHANGE off

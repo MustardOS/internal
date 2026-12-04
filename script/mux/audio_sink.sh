@@ -88,8 +88,8 @@ DO_LIST() {
 
 	TAB=$(printf '\t')
 	CONSOLE_MODE=$(GET_VAR "config" "boot/device_mode")
-	PF_INTERNAL=$(GET_VAR "device" "audio/pf_internal")
-	PF_EXTERNAL=$(GET_VAR "device" "audio/pf_external")
+	PF_INTERNAL=$(AUDIO_NODE_NAME "$(GET_VAR "device" "audio/pf_internal")")
+	PF_EXTERNAL=$(AUDIO_NODE_NAME "$(GET_VAR "device" "audio/pf_external")")
 	TMP_BUILTIN="$MUOS_RUN_DIR/audio_builtin.tmp.$$"
 	: >"$TMP_BUILTIN"
 
@@ -241,9 +241,9 @@ DO_SET_BUILTIN() {
 	BOOT_CONSOLE_MODE=$(GET_VAR "config" "boot/device_mode")
 
 	if [ "${BOOT_CONSOLE_MODE:-0}" -eq 1 ]; then
-		TARGET_NAME=$(GET_VAR "device" "audio/pf_external")
+		TARGET_NAME=$(AUDIO_NODE_NAME "$(GET_VAR "device" "audio/pf_external")")
 	else
-		TARGET_NAME=$(GET_VAR "device" "audio/pf_internal")
+		TARGET_NAME=$(AUDIO_NODE_NAME "$(GET_VAR "device" "audio/pf_internal")")
 	fi
 
 	NODE_ID=$(pw-dump 2>/dev/null | jq -r --arg name "$TARGET_NAME" '

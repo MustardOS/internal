@@ -10,6 +10,19 @@ if command -v hwclock >/dev/null 2>&1 && [ -n "$RTC_CLOCK_DEV" ] && [ -e "$RTC_C
 	hwclock -f "$RTC_CLOCK_DEV" -w || LOG_WARN "$0" 0 "FACTORY RESET" "Unable to update the hardware clock"
 fi
 
+WARN_WAIT=0
+while [ ! -e "$MUOS_RUN_DIR/muwarn_started" ] && [ "$WARN_WAIT" -lt 80 ]; do
+	sleep 0.25
+	WARN_WAIT=$((WARN_WAIT + 1))
+done
+[ -e "$MUOS_RUN_DIR/muwarn_started" ] || LOG_WARN "$0" 0 "FACTORY RESET" "The disclaimer did not start, carrying on"
+
+WARN_WAIT=0
+while ! pgrep "muwarn" >/dev/null 2>&1 && [ "$WARN_WAIT" -lt 8 ]; do
+	sleep 0.25
+	WARN_WAIT=$((WARN_WAIT + 1))
+done
+
 while pgrep "muwarn" >/dev/null 2>&1; do sleep 0.25; done
 
 RUN_DEVICE_SCRIPT amp.sh

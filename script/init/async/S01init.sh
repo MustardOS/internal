@@ -65,6 +65,7 @@ DO_START() {
 
 	if [ "$FACTORY_RESET" -eq 1 ]; then
 		DEVICE_FACTORY_WARNING_START
+		: >"$MUOS_RUN_DIR/muwarn_started"
 	fi
 
 	IFS= read -r MU_UPTIME _ </proc/uptime

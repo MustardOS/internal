@@ -127,7 +127,7 @@ DEFAULT_SINK_IS_INTERNAL() {
 	[ -n "$PF_INTERNAL" ] || return 1
 	DEFAULT_SINK_NAME=$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null |
 		sed -n 's/.*node\.name = "\([^"]*\)".*/\1/p' | head -1)
-	[ "$DEFAULT_SINK_NAME" = "$PF_INTERNAL" ]
+	[ "$DEFAULT_SINK_NAME" = "$(AUDIO_NODE_NAME "$PF_INTERNAL")" ]
 }
 
 GET_TARGET_NODE() {
@@ -161,7 +161,7 @@ USB_CARD_PRESENT() {
 }
 
 GET_SINK_ROW() {
-	MATCH_NAME=$1
+	MATCH_NAME=$(AUDIO_NODE_NAME "$1")
 	WANT_USB=$2
 	MATCH_CARD=
 	case "$MATCH_NAME" in

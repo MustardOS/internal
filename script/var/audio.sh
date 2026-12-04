@@ -9,6 +9,31 @@ MIXER_INIT=
 MIXER_CONTROL=
 MIXER_DVOL=
 
+AUDIO_NODE_NAME() {
+	[ -n "$1" ] || return 0
+
+	AUDIO_NODE_FOUND=$(pw-dump 2>/dev/null | jq -r --arg want "$1" '
+		(map(select(.type == "PipeWire:Interface:Device")) |
+			map({key: (.id | tostring), value: .info.props}) | from_entries) as $devices |
+		first(
+			.[] |
+			select(.type == "PipeWire:Interface:Node") |
+			(.info.props["node.name"] // "") as $name |
+			($devices[(.info.props["device.id"] // -1) | tostring] // {}) as $device |
+			(($device["device.name"] // "") | ltrimstr("alsa_card.")) as $card |
+			($device["device.sysfs.path"] // "") as $sysfs |
+			($name | capture("^(?<kind>alsa_(output|input))\\.") // {kind: ""}).kind as $kind |
+			(if $kind != "" and $card != "" and $sysfs != "" and ($name | startswith($kind + "." + $card + "."))
+				then $kind + "." + (("/sys" + $sysfs) | gsub("[^A-Za-z0-9-]"; "_")) + ($name | ltrimstr($kind + "." + $card))
+				else "" end) as $legacy |
+			select($name == $want or $legacy == $want) |
+			$name
+		) // empty
+	' 2>/dev/null)
+
+	printf "%s\n" "${AUDIO_NODE_FOUND:-$1}"
+}
+
 ENSURE_AUDIO_OUTPUT() {
 	AUDIO_CARD="${1:-0}"
 	AUDIO_PATH=$(GET_VAR "device" "audio/path")

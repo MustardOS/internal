@@ -51,9 +51,12 @@ SUPPLICANT_SSIDS() {
 	timeout 5 wpa_cli -i "$IFCE" scan_results 2>/dev/null | awk -F '\t' 'NR > 1 { print $5 }'
 }
 
-# If we are already connected, do NOT touch network at all...
+# If we are already connected, do NOT touch network at all... The live state counts as well as the
+# saved profile, so a connection is never dropped because the profile was briefly cleared.
 WAS_ACTIVE=0
 [ -n "$(GET_VAR "config" "network/active")" ] && WAS_ACTIVE=1
+[ -n "$IFCE" ] && ip -4 -o addr show dev "$IFCE" 2>/dev/null | grep -q ' inet ' && WAS_ACTIVE=1
+[ "$(timeout 3 wpa_cli -i "$IFCE" status 2>/dev/null | sed -n 's/^wpa_state=//p')" = "COMPLETED" ] && WAS_ACTIVE=1
 BOARD_NAME=$(GET_VAR "device" "board/name")
 
 FINISH_SCAN() {

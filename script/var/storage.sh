@@ -200,11 +200,46 @@ EXFAT_NATIVE_READY() {
 	grep -qw exfat /proc/filesystems 2>/dev/null
 }
 
+EXFAT_FUSE="/sbin/mount.exfat-fuse"
+
+EXFAT_USES_FUSE() {
+	[ "$(GET_VAR "device" "storage/exfat")" = fuse ]
+}
+
+EXFAT_FUSE_READY() {
+	[ -x "$EXFAT_FUSE" ] || return 1
+	grep -qw fuse /proc/filesystems 2>/dev/null && return 0
+
+	modprobe -q fuse 2>/dev/null
+	grep -qw fuse /proc/filesystems 2>/dev/null
+}
+
+# Whether this device can mount exFAT with the driver it is meant to use
+EXFAT_READY() {
+	if EXFAT_USES_FUSE; then
+		EXFAT_FUSE_READY
+	else
+		EXFAT_NATIVE_READY
+	fi
+}
+
 MOUNT_FILESYSTEM() {
 	MFS_TYPE=$1
 	MFS_OPTIONS=$2
 	MFS_DEVICE=$3
 	MFS_TARGET=$4
+
+	if [ "$MFS_TYPE" = exfat ] && EXFAT_USES_FUSE; then
+		if ! EXFAT_FUSE_READY; then
+			printf '%s\n' "FUSE exFAT support is unavailable" >&2
+			return 1
+		fi
+
+		MFS_FUSE_OPTIONS=$(printf '%s' "$MFS_OPTIONS" |
+			awk -v RS=, '/^(rw|ro|noatime)$/ { out = out (out ? "," : "") $0 } END { print out }')
+		"$EXFAT_FUSE" ${MFS_FUSE_OPTIONS:+-o "$MFS_FUSE_OPTIONS"} "$MFS_DEVICE" "$MFS_TARGET"
+		return
+	fi
 
 	if [ "$MFS_TYPE" = exfat ]; then
 		if ! EXFAT_NATIVE_READY; then

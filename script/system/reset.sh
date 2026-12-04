@@ -13,6 +13,12 @@ NET_IFACE="$(GET_VAR "device" "network/iface")"
 
 ROM_PART="/dev/${ROM_DEV}${ROM_SEP}${ROM_NUM}"
 
+if [ "$ROM_TYPE" = exfat ] && ! EXFAT_READY; then
+	LOG_WARN "$0" 0 "FACTORY RESET" "This device cannot mount exFAT, formatting the storage as FAT32 instead"
+	ROM_TYPE=vfat
+	SET_VAR "device" "storage/rom/type" "$ROM_TYPE"
+fi
+
 case "$ROM_TYPE" in
 	exfat) ROM_MOUNT_OPTS="rw,noatime,nofail" ;;
 	vfat) ROM_MOUNT_OPTS="rw,utf8,noatime,nofail" ;;

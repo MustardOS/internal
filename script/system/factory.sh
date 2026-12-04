@@ -154,12 +154,22 @@ if [ -n "$FACTORY_AUDIO_PID" ]; then
 	kill "$FACTORY_AUDIO_PID" 2>/dev/null || true
 fi
 
-if [ -e /sbin/mount.exfat ] || [ -L /sbin/mount.exfat ] || [ -e /sbin/mount.exfat-fuse ]; then
+# Devices set to fuse in device storage/exfat keep fuse-exfat, as their kernel has no exFAT driver.
+if EXFAT_USES_FUSE; then
+	rm -f /sbin/mount.exfat
+	if EXFAT_FUSE_READY; then
+		LOG_INFO "$0" 0 "FACTORY RESET" "FUSE exFAT support active"
+	else
+		LOG_ERROR "$0" 0 "FACTORY RESET" "FUSE exFAT support unavailable"
+	fi
+elif [ -e /sbin/mount.exfat ] || [ -L /sbin/mount.exfat ] || [ -e /sbin/mount.exfat-fuse ]; then
 	LOG_INFO "$0" 0 "FACTORY RESET" "Removing unsupported FUSE exFAT helper"
 	rm -f /sbin/mount.exfat /sbin/mount.exfat-fuse
 fi
 
-if EXFAT_NATIVE_BUILTIN; then
+if EXFAT_USES_FUSE; then
+	:
+elif EXFAT_NATIVE_BUILTIN; then
 	LOG_INFO "$0" 0 "FACTORY RESET" "Built-in exFAT support active"
 elif EXFAT_NATIVE_READY; then
 	LOG_INFO "$0" 0 "FACTORY RESET" "Native exFAT module active"

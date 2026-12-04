@@ -329,6 +329,28 @@ REMOUNT_READ_ONLY() {
 	done
 }
 
+# fuse-exfat (devices whose device storage/exfat is fuse, such as the G350) only
+# writes the volume's clean flag when the filesystem is unmounted, and the read
+# only remount above skips FUSE. So those mounts alone are unmounted here,
+# newest first so binds of the storage go before the storage itself.
+UNMOUNT_FUSE_EXFAT() {
+	[ "$(GET_VAR "device" "storage/exfat")" = fuse ] || return 0
+
+	FUSE_LIST=$(awk '$1 ~ /^\/dev\// && $3 == "fuseblk" { print $2 }' /proc/mounts | awk '{ line[NR] = $0 } END { for (i = NR; i > 0; i--) print line[i] }')
+	[ -n "$FUSE_LIST" ] || return 0
+
+	for MOUNT_POINT in $FUSE_LIST; do
+		if RUN_WITH_TIMEOUT 5 1 umount "$MOUNT_POINT"; then
+			LOG_INFO "$0" 0 "HALT" "$(printf "Unmounted FUSE exFAT %s" "$MOUNT_POINT")"
+		else
+			LOG_WARN "$0" 0 "HALT" "$(printf "Could not unmount FUSE exFAT %s" "$MOUNT_POINT")"
+		fi
+	done
+}
+
+LOG_INFO "$0" 0 "HALT" "Unmounting FUSE exFAT filesystems"
+UNMOUNT_FUSE_EXFAT
+
 LOG_INFO "$0" 0 "HALT" "Remounting filesystems read only"
 REMOUNT_READ_ONLY
 RUN_WITH_TIMEOUT 5 1 sync || LOG_WARN "$0" 0 "HALT" "Final disk sync did not complete"

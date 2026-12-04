@@ -12,6 +12,13 @@ if [ -n "$LIBPACK_IMAGE" ] && /opt/muos/frontend/tool/mulibpack mount "$LIBPACK_
 	export LD_LIBRARY_PATH
 fi
 
+# 32-bit programs, mostly PortMaster ports, find their libraries and loader in this pack
+LIB32_IMAGE=/opt/muos/share/lib32.sqfs
+if [ -s "$LIB32_IMAGE" ] && ! mountpoint -q /usr/lib32; then
+	mkdir -p /usr/lib32
+	mount -t squashfs -o loop,ro,nodev "$LIB32_IMAGE" /usr/lib32 2>/dev/null
+fi
+
 G350_INITIALISE_RUMBLE_GPIO() {
 	[ "$(cat /opt/muos/device/config/board/name 2>/dev/null)" = rk-g350-v ] || return 0
 

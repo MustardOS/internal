@@ -30,7 +30,7 @@ LOG_INFO "$0" 0 "SDL_MAP" "$(printf "Linking SDL controller map: '%s'" "$SELECTE
 
 for LIB_D in lib lib32; do
 	BASE="/usr/$LIB_D"
-	[ -d "$BASE" ] || continue
+	[ -d "$BASE" ] && [ -w "$BASE" ] || continue
 
 	SDL_MAP_PATH="$BASE/gamecontrollerdb.txt"
 

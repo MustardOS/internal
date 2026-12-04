@@ -117,6 +117,10 @@ SETUP_SPEAKER_AMP() {
 	}
 }
 
+ENABLE_DEVICE_AMP() {
+	RUN_DEVICE_SCRIPT amp.sh start || LOG_WARN "$0" 0 "PIPEWIRE" "Unable to initialise the device amplifier"
+}
+
 SET_SPEAKER_AMP() {
 	[ -n "$SPEAKER_GPIO" ] || return 0
 	[ -w "$SPEAKER_GPIO_PATH/value" ] || return 1
@@ -406,6 +410,7 @@ FINALISE_AUDIO() {
 
 	if [ -z "$DEF_ID" ]; then
 		LOG_WARN "$0" 0 "PIPEWIRE" "$(printf "Target node '%s' not ready after timeout" "$TARGET_NAME")"
+		ENABLE_DEVICE_AMP
 		SET_VAR "device" "audio/ready" "1"
 
 		if [ "${WP_MINOR:-0}" -ge 5 ]; then
@@ -446,6 +451,7 @@ FINALISE_AUDIO() {
 		wpctl set-volume @DEFAULT_AUDIO_SINK@ "${APPLY_VOL}%" >/dev/null 2>&1
 	fi
 
+	ENABLE_DEVICE_AMP
 	sleep 0.1
 	wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 >/dev/null 2>&1
 
@@ -459,11 +465,7 @@ DO_START() {
 	SET_VAR "device" "audio/ready" "0"
 	SET_SAVED_AUDIO_VOLUME "$(GET_BOOT_AUDIO_VOLUME)"
 
-	# Finish device-specific amplifier setup before advertising audio as ready.
-	# Some amplifiers need retries after a cold start, and the frontend chime is
-	# intentionally one-shot, so background setup can otherwise swallow it.
-	RUN_DEVICE_SCRIPT amp.sh || LOG_WARN "$0" 0 "PIPEWIRE" "Unable to initialise the device amplifier"
-
+	RUN_DEVICE_SCRIPT amp.sh stop
 	SETUP_SPEAKER_AMP || LOG_WARN "$0" 0 "PIPEWIRE" "Unable to initialise the speaker amplifier"
 
 	LOG_INFO "$0" 0 "PIPEWIRE" "Restoring Default Sound System"
@@ -478,6 +480,7 @@ DO_START() {
 
 	if ! START_PIPEWIRE; then
 		LOG_ERROR "$0" 0 "PIPEWIRE" "Failed to start"
+		ENABLE_DEVICE_AMP
 		SET_VAR "device" "audio/ready" "1"
 		exit 1
 	fi
@@ -486,6 +489,7 @@ DO_START() {
 
 	if ! WAIT_UNTIL SOCKET_READY; then
 		LOG_WARN "$0" 0 "PIPEWIRE" "$(printf "PipeWire socket '%s' not ready after timeout" "$PW_SOCKET")"
+		ENABLE_DEVICE_AMP
 		SET_VAR "device" "audio/ready" "1"
 		exit 1
 	fi

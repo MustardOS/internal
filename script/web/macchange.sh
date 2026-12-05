@@ -5,7 +5,8 @@
 HAS_NETWORK=$(GET_VAR "device" "board/network")
 [ "$HAS_NETWORK" -eq 0 ] && exit 0
 
-IFCE=$(GET_VAR "device" "network/iface")
+IFCE=$(GET_VAR "device" "network/iface_active")
+[ -n "$IFCE" ] || IFCE=$(GET_VAR "device" "network/iface")
 
 /opt/muos/script/init/async/S02network.sh stop
 /opt/muos/script/init/async/S02network.sh start

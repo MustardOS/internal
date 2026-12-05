@@ -101,8 +101,17 @@ IS_ONE() {
 	[ "$1" = "1" ]
 }
 
+NET_IFACE_NAME() {
+	NIN_ACTIVE=$(GET_VAR "device" "network/iface_active")
+	if [ -n "$NIN_ACTIVE" ] && [ -d "/sys/class/net/$NIN_ACTIVE" ]; then
+		printf '%s\n' "$NIN_ACTIVE"
+	else
+		GET_VAR "device" "network/iface"
+	fi
+}
+
 NET_STATE_FILE() {
-	printf '/sys/class/net/%s/operstate' "$(GET_VAR "device" "network/iface")"
+	printf '/sys/class/net/%s/operstate' "$(NET_IFACE_NAME)"
 }
 
 RTC_CLOCK() {

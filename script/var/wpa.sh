@@ -21,7 +21,10 @@ WPA_NETWORK() {
 			[ "${#WPA_PSK}" -eq 64 ] ||
 				WPA_PSK=$(printf '%s\n' "$2" | wpa_passphrase "$1" | sed -n 's/^[[:space:]]*psk=\([0-9A-Fa-f]\{64\}\)$/\1/p')
 			[ -n "$WPA_PSK" ] || return 1
-			WPA_KEY="psk=$WPA_PSK"
+
+			WPA_KEY="key_mgmt=WPA-PSK WPA-PSK-SHA256
+	ieee80211w=1
+	psk=$WPA_PSK"
 			;;
 	esac
 

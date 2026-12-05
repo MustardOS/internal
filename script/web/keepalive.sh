@@ -1,26 +1,54 @@
 #!/bin/sh
 
 . /opt/muos/script/var/config.sh
+. /opt/muos/script/var/log.sh
 
-DNS_SERVER=$(sed -n 's/^nameserver[[:space:]]\+//p' /etc/resolv.conf | head -n 1)
+CHECK_INTERVAL=20
+FAIL_LIMIT=3
 
-if [ -z "$DNS_SERVER" ]; then
-	printf "No DNS server found in /etc/resolv.conf\n"
-	exit 1
-fi
+PID_FILE="$MUOS_RUN_DIR/keepalive.pid"
+NETWORK_SCRIPT=/opt/muos/script/init/async/S02network.sh
 
-FALLBACK_IP="8.8.8.8"
+IFCE=$(GET_VAR "device" "network/iface_active")
+[ -n "$IFCE" ] || IFCE=$(GET_VAR "device" "network/iface")
+[ -n "$IFCE" ] || exit 0
 
-while :; do
-	if ! ping -c 1 -s 8 "$DNS_SERVER" >/dev/null 2>&1; then
-		if ! ping -c 1 -s 8 "$FALLBACK_IP" >/dev/null 2>&1; then
-			printf "Network failure detected. Disconnecting...\n"
-			/opt/muos/script/init/async/S02network.sh disconnect
-			if [ "$(GET_VAR "config" "settings/network/monitor")" -eq 1 ]; then
-				printf "Trying to reconnect to network...\n"
-				/opt/muos/script/init/async/S02network.sh start
-			fi
+LINK_UP() {
+	ip -4 -o addr show dev "$IFCE" 2>/dev/null | grep -q ' inet ' || return 1
+	[ "$IFCE" = "eth0" ] && return 0
+
+	[ "$(timeout 3 wpa_cli -i "$IFCE" status 2>/dev/null | sed -n 's/^wpa_state=//p')" = "COMPLETED" ]
+}
+
+(
+	MY_PID=$$
+	printf '%s\n' "$MY_PID" >"$PID_FILE"
+
+	PROFILE=$(GET_VAR "config" "network/active")
+	FAILS=0
+
+	while :; do
+		sleep "$CHECK_INTERVAL"
+		[ "$(cat "$PID_FILE" 2>/dev/null)" = "$MY_PID" ] || exit 0
+
+		if LINK_UP; then
+			FAILS=0
+			ACTIVE=$(GET_VAR "config" "network/active")
+			[ -n "$ACTIVE" ] && PROFILE=$ACTIVE
+			continue
 		fi
-	fi
-	sleep 60
-done &
+
+		FAILS=$((FAILS + 1))
+		[ "$FAILS" -lt "$FAIL_LIMIT" ] && continue
+		FAILS=0
+
+		if [ "$(GET_VAR "config" "settings/network/monitor")" -eq 1 ] && [ -n "$PROFILE" ]; then
+			LOG_WARN "$0" 0 "NETWORK" "$(printf "Network link lost, connecting to '%s' again" "$PROFILE")"
+			# A successful connection starts a new keepalive, which takes over through the pid file
+			"$NETWORK_SCRIPT" connect "$PROFILE" && exit 0
+			LOG_WARN "$0" 0 "NETWORK" "Reconnecting failed, trying again later"
+		else
+			LOG_WARN "$0" 0 "NETWORK" "Network link lost, leaving wpa_supplicant to reconnect"
+		fi
+	done
+) </dev/null >/dev/null 2>&1 &

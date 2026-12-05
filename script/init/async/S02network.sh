@@ -221,6 +221,16 @@ IS_WIRELESS_INTERFACE() {
 		{ [ -d "$SCN_PATH/$1/wireless" ] || [ -L "$SCN_PATH/$1/phy80211" ]; }
 }
 
+RELOAD_REGDB() {
+	[ -e "$MUOS_RUN_DIR/regdb_reloaded" ] && return 0
+	: >"$MUOS_RUN_DIR/regdb_reloaded"
+	[ -e /lib/firmware/regulatory.db ] || return 0
+
+	if iw reg reload 2>/dev/null; then
+		LOG_INFO "$0" 0 "NETWORK" "Reloaded the wireless regulatory database"
+	fi
+}
+
 TUNE_WIRELESS_POWER() {
 	TUNE_IFACE=$1
 
@@ -750,40 +760,33 @@ WIFI_CONFIG() {
 
 	LOG_INFO "$0" 0 "NETWORK" "$(printf "Setting ESSID: %s" "$SSID")"
 
-	if [ -n "$PASS" ]; then
-		NET_STATUS "AUTHENTICATING"
-		/opt/muos/script/web/password.sh
-		[ "${RETRY_CURR:-0}" -eq 0 ] && WPA_FREQ_HINT "$SSID"
-		WPA_CONFIG_HEADER || {
-			LOG_ERROR "$0" 0 "NETWORK" "Failed to prepare WPA control interface"
-			FAIL_WITH "WPA_START_FAILED" "$RC_WPA_START_FAILED"
-			return $?
-		}
+	NET_STATUS "AUTHENTICATING"
+	/opt/muos/script/web/password.sh
+	[ "${RETRY_CURR:-0}" -eq 0 ] && WPA_FREQ_HINT "$SSID"
+	WPA_CONFIG_HEADER || {
+		LOG_ERROR "$0" 0 "NETWORK" "Failed to prepare WPA control interface"
+		FAIL_WITH "WPA_START_FAILED" "$RC_WPA_START_FAILED"
+		return $?
+	}
 
-		case "$NET_DRIVER_TYPE" in
-			wext)
-				LOG_INFO "$0" 0 "NETWORK" "Starting WPA Supplicant (wext)"
-				if ! "$WPA_SUPPLICANT" -B -i "$IFCE" -c "$WPA_CONFIG" -D wext; then
-					LOG_ERROR "$0" 0 "NETWORK" "Failed to start WPA Supplicant (wext)"
-					FAIL_WITH "WPA_START_FAILED" "$RC_WPA_START_FAILED"
-					return $?
-				fi
-				;;
-			nl80211)
-				LOG_INFO "$0" 0 "NETWORK" "Starting WPA Supplicant (nl80211)"
-				if ! "$WPA_SUPPLICANT" -B -i "$IFCE" -c "$WPA_CONFIG" -D nl80211; then
-					LOG_ERROR "$0" 0 "NETWORK" "Failed to start WPA Supplicant (nl80211)"
-					FAIL_WITH "WPA_START_FAILED" "$RC_WPA_START_FAILED"
-					return $?
-				fi
-				;;
-		esac
-	else
-		LOG_INFO "$0" 0 "NETWORK" "Connecting to open network"
-		iwconfig "$IFCE" mode Managed
-		iwconfig "$IFCE" essid -- "$SSID"
-		iwconfig "$IFCE" key off
-	fi
+	case "$NET_DRIVER_TYPE" in
+		wext)
+			LOG_INFO "$0" 0 "NETWORK" "Starting WPA Supplicant (wext)"
+			if ! "$WPA_SUPPLICANT" -B -i "$IFCE" -c "$WPA_CONFIG" -D wext; then
+				LOG_ERROR "$0" 0 "NETWORK" "Failed to start WPA Supplicant (wext)"
+				FAIL_WITH "WPA_START_FAILED" "$RC_WPA_START_FAILED"
+				return $?
+			fi
+			;;
+		nl80211)
+			LOG_INFO "$0" 0 "NETWORK" "Starting WPA Supplicant (nl80211)"
+			if ! "$WPA_SUPPLICANT" -B -i "$IFCE" -c "$WPA_CONFIG" -D nl80211; then
+				LOG_ERROR "$0" 0 "NETWORK" "Failed to start WPA Supplicant (nl80211)"
+				FAIL_WITH "WPA_START_FAILED" "$RC_WPA_START_FAILED"
+				return $?
+			fi
+			;;
+	esac
 
 	NET_STATUS "ASSOCIATING"
 	WAIT_NETWORK_ASSOC || return $?
@@ -1223,6 +1226,7 @@ TRY_CONNECT() {
 		}
 
 		IS_WIRELESS_INTERFACE "$IFCE" && TUNE_WIRELESS_POWER "$IFCE"
+		IS_WIRELESS_INTERFACE "$IFCE" && RELOAD_REGDB
 	else
 		FAIL_WITH "FAILED" "$RC_FAIL"
 		return $?

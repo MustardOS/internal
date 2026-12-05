@@ -89,7 +89,7 @@ DETAIL_NETWORK_DOC() {
 		return 0
 	}
 
-	DN_IFACE=$(GET_VAR "device" "network/iface")
+	DN_IFACE=$(NET_IFACE_NAME)
 	DN_MAC=$(READ_FILE "/sys/class/net/$DN_IFACE/address")
 	[ -n "$DN_MAC" ] || DN_MAC=$(READ_FILE "/opt/muos/config/network/mac")
 
@@ -212,7 +212,7 @@ DETAIL_WRITE() {
 	[ -n "$DW_GPU_SPEED" ] || DW_GPU_SPEED=$(READ_UINT /sys/kernel/debug/clk/pll_gpu/clk_rate)
 
 	DW_BATTERY_PATH=$(GET_VAR "device" "battery/capacity")
-	DW_IFACE=$(GET_VAR "device" "network/iface")
+	DW_IFACE=$(NET_IFACE_NAME)
 
 	DW_TMP=$(mktemp "$LANDING_STATE/.detail.XXXXXX") || return 1
 

@@ -9,7 +9,7 @@ ROM_TYPE="$(GET_VAR "device" "storage/rom/type")"
 ROM_MOUNT="$(GET_VAR "device" "storage/rom/mount")"
 
 NETWORK_ENABLED="$(GET_VAR "device" "board/network")"
-NET_IFACE="$(GET_VAR "device" "network/iface")"
+NET_IFACE="$(NET_IFACE_NAME)"
 
 ROM_PART="/dev/${ROM_DEV}${ROM_SEP}${ROM_NUM}"
 

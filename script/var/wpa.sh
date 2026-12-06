@@ -22,8 +22,15 @@ WPA_NETWORK() {
 				WPA_PSK=$(printf '%s\n' "$2" | wpa_passphrase "$1" | sed -n 's/^[[:space:]]*psk=\([0-9A-Fa-f]\{64\}\)$/\1/p')
 			[ -n "$WPA_PSK" ] || return 1
 
-			WPA_KEY="key_mgmt=WPA-PSK WPA-PSK-SHA256
-	ieee80211w=1
+			WPA_METHODS="WPA-PSK WPA-PSK-SHA256"
+			WPA_PMF=1
+			if [ "${4:-auto}" = "disabled" ]; then
+				WPA_METHODS="WPA-PSK"
+				WPA_PMF=0
+			fi
+
+			WPA_KEY="key_mgmt=$WPA_METHODS
+	ieee80211w=$WPA_PMF
 	psk=$WPA_PSK"
 			;;
 	esac

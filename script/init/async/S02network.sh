@@ -221,6 +221,20 @@ IS_WIRELESS_INTERFACE() {
 		{ [ -d "$SCN_PATH/$1/wireless" ] || [ -L "$SCN_PATH/$1/phy80211" ]; }
 }
 
+DISCONNECT_WIRELESS() {
+	case "$NET_DRIVER_TYPE" in
+		wext) iwconfig "$IFCE" ap off ;;
+		*) iw dev "$IFCE" disconnect ;;
+	esac
+}
+
+DISABLE_POWER_SAVE() {
+	case "$NET_DRIVER_TYPE" in
+		wext) iwconfig "$IFCE" power off ;;
+		*) iw dev "$IFCE" set power_save off ;;
+	esac
+}
+
 RELOAD_REGDB() {
 	[ -e "$MUOS_RUN_DIR/regdb_reloaded" ] && return 0
 	: >"$MUOS_RUN_DIR/regdb_reloaded"
@@ -245,7 +259,7 @@ TUNE_WIRELESS_POWER() {
 	for TUNE_CONTROL in "$SCN_PATH/$TUNE_IFACE/device/power/control" "$SCN_PATH/$TUNE_IFACE/device/../power/control"; do
 		[ -w "$TUNE_CONTROL" ] && printf 'on' >"$TUNE_CONTROL"
 	done
-	if [ -L "$SCN_PATH/$TUNE_IFACE/phy80211" ]; then
+	if [ "$NET_DRIVER_TYPE" != wext ] && [ -L "$SCN_PATH/$TUNE_IFACE/phy80211" ]; then
 		iw dev "$TUNE_IFACE" set power_save off 2>/dev/null
 		iw dev "$TUNE_IFACE" set txpower auto 2>/dev/null
 	else
@@ -378,8 +392,8 @@ UNLOAD_MODULE() {
 
 	if [ -n "$IFCE" ] && [ -d "$SCN_PATH/$IFCE" ]; then
 		if IS_WIRELESS_INTERFACE "$IFCE"; then
-			iw dev "$IFCE" disconnect
-			iw dev "$IFCE" set power_save off
+			DISCONNECT_WIRELESS
+			DISABLE_POWER_SAVE
 		fi
 		ip addr flush dev "$IFCE"
 		ip route del default dev "$IFCE" 2>/dev/null
@@ -674,6 +688,7 @@ WAIT_CARRIER() {
 }
 
 SAVE_LAST_FREQ() {
+	[ "$NET_DRIVER_TYPE" = wext ] && return 0
 	[ "$IFCE" = "eth0" ] && return 0
 
 	SAVE_FREQ=$(iw dev "$IFCE" link 2>/dev/null | awk '/^[[:space:]]*freq:/ { print int($2); exit }')
@@ -714,6 +729,7 @@ WAIT_NETWORK_ASSOC() {
 			wext)
 				OUT=$(iwconfig "$IFCE")
 				case "$OUT" in
+					*'Not-Associated'* | *'Access Point: 00:00:00:00:00:00'* | *'ESSID:""'*) ;;
 					*'ESSID:"'*)
 						LOG_INFO "$0" 0 "NETWORK" "WiFi Associated!"
 						WAIT_WPA_COMPLETED || return $?
@@ -761,7 +777,10 @@ WIFI_CONFIG() {
 	LOG_INFO "$0" 0 "NETWORK" "$(printf "Setting ESSID: %s" "$SSID")"
 
 	NET_STATUS "AUTHENTICATING"
-	/opt/muos/script/web/password.sh
+	/opt/muos/script/web/password.sh "${PROFILE_PMF:-auto}" || {
+		FAIL_WITH "WPA_START_FAILED" "$RC_WPA_START_FAILED"
+		return $?
+	}
 	[ "${RETRY_CURR:-0}" -eq 0 ] && WPA_FREQ_HINT "$SSID"
 	WPA_CONFIG_HEADER || {
 		LOG_ERROR "$0" 0 "NETWORK" "Failed to prepare WPA control interface"
@@ -939,7 +958,7 @@ NORMALISE_PRIORITY() {
 }
 
 APPEND_WPA_PROFILE() {
-	WPA_NETWORK "$1" "$2" "$3" >>"$WPA_CONFIG"
+	WPA_NETWORK "$1" "$2" "$3" "$4" >>"$WPA_CONFIG"
 }
 
 LOAD_PROFILE_BY_SSID() {
@@ -1004,6 +1023,7 @@ LOAD_PROFILE_BY_NAME() {
 	[ -n "$SSID" ] || return 1
 
 	NET_PROF_TYPE=$(PARSE_INI "$NET_PROF" "network" "type")
+	PROFILE_PMF=$(PARSE_INI "$NET_PROF" "network" "pmf")
 	PASS=$(PARSE_INI "$NET_PROF" "network" "pass")
 	ADDR=$(PARSE_INI "$NET_PROF" "network" "address")
 	SUBN=$(PARSE_INI "$NET_PROF" "network" "subnet")
@@ -1033,12 +1053,16 @@ LOAD_PROFILE_BY_NAME() {
 	return 0
 }
 
+WEXT_SCAN_SSIDS() {
+	timeout 10 iwlist "$IFCE" scan 2>/dev/null | sed -n 's/^[[:space:]]*ESSID:"\(.*\)"$/\1/p'
+}
+
 SCAN_SETTLE() {
 	SCAN_RESULT=
 
 	[ "$IFCE" = "eth0" ] && return 0
 
-	if [ -s "$LAST_FREQ_FILE" ]; then
+	if [ "$NET_DRIVER_TYPE" != wext ] && [ -s "$LAST_FREQ_FILE" ]; then
 		IFS= read -r LAST_FREQ <"$LAST_FREQ_FILE"
 		case "$LAST_FREQ" in
 			"" | *[!0-9\ ]*) ;;
@@ -1055,18 +1079,34 @@ SCAN_SETTLE() {
 
 	I=0
 	while [ "$I" -lt "${SCAN_SETTLE_TRIES:-8}" ]; do
-		if SCAN_RAW=$(iw dev "$IFCE" scan 2>/dev/null); then
+		if [ "$NET_DRIVER_TYPE" = wext ]; then
+			SCAN_RESULT=$(WEXT_SCAN_SSIDS)
+		elif SCAN_RAW=$(iw dev "$IFCE" scan 2>/dev/null); then
 			SCAN_RESULT=$(printf '%s\n' "$SCAN_RAW" | sed -n 's/^[[:space:]]*SSID: //p')
 			return 0
+		else
+			SCAN_RAW=$(iw dev "$IFCE" scan dump 2>/dev/null)
+			SCAN_RESULT=$(printf '%s\n' "$SCAN_RAW" | sed -n 's/^[[:space:]]*SSID: //p')
 		fi
-		SCAN_RAW=$(iw dev "$IFCE" scan dump 2>/dev/null)
-		SCAN_RESULT=$(printf '%s\n' "$SCAN_RAW" | sed -n 's/^[[:space:]]*SSID: //p')
 		[ -n "$SCAN_RESULT" ] && return 0
 		I=$((I + 1))
 		sleep 1
 	done
 
 	return 0
+}
+
+AUTO_PROFILE_SSID() {
+	NET_PROF_AC=$(PARSE_INI "$1" "network" "autoconnect")
+	[ "${NET_PROF_AC:-1}" -eq 1 ] || return 1
+	PARSE_INI "$1" "network" "ssid"
+}
+
+HAS_AUTO_PROFILE() {
+	for NET_PROF in "$MUOS_STORE_DIR/network"/*.ini; do
+		[ -f "$NET_PROF" ] && [ -n "$(AUTO_PROFILE_SSID "$NET_PROF")" ] && return 0
+	done
+	return 1
 }
 
 # Pick the highest-priority auto-connect profile whose SSID is currently in range, and print its
@@ -1078,6 +1118,8 @@ SELECT_BEST_PROFILE() {
 
 	if [ -n "${SCAN_RESULT:-}" ]; then
 		SCAN_OUT=$SCAN_RESULT
+	elif [ "$NET_DRIVER_TYPE" = wext ]; then
+		SCAN_OUT=$(WEXT_SCAN_SSIDS)
 	else
 		SCAN_OUT=$(iw dev "$IFCE" scan 2>/dev/null | sed -n 's/^[[:space:]]*SSID: //p')
 	fi
@@ -1090,10 +1132,7 @@ SELECT_BEST_PROFILE() {
 	for NET_PROF in "$PROFILE_DIR"/*.ini; do
 		[ -f "$NET_PROF" ] || continue
 
-		NET_PROF_AC=$(PARSE_INI "$NET_PROF" "network" "autoconnect")
-		[ "${NET_PROF_AC:-1}" -eq 1 ] || continue
-
-		NET_PROF_SSID=$(PARSE_INI "$NET_PROF" "network" "ssid")
+		NET_PROF_SSID=$(AUTO_PROFILE_SSID "$NET_PROF")
 		[ -n "$NET_PROF_SSID" ] || continue
 
 		printf '%s\n' "$SCAN_OUT" | grep -Fxq "$NET_PROF_SSID" || continue
@@ -1127,17 +1166,15 @@ BUILD_PROFILE_WPA_CONFIG() {
 	for NET_PROF in "$PROFILE_DIR"/*.ini; do
 		[ -f "$NET_PROF" ] || continue
 
-		NET_PROF_AC=$(PARSE_INI "$NET_PROF" "network" "autoconnect")
-		[ "${NET_PROF_AC:-1}" -eq 1 ] || continue
-
-		NET_PROF_SSID=$(PARSE_INI "$NET_PROF" "network" "ssid")
+		NET_PROF_SSID=$(AUTO_PROFILE_SSID "$NET_PROF")
 		[ -n "$NET_PROF_SSID" ] || continue
 
 		NET_PROF_PASS=$(PARSE_INI "$NET_PROF" "network" "pass")
 		NET_PROF_PR=$(PARSE_INI "$NET_PROF" "network" "priority")
 		NET_PROF_WPA=$(NORMALISE_PRIORITY "$NET_PROF_PR")
 
-		if APPEND_WPA_PROFILE "$NET_PROF_SSID" "$NET_PROF_PASS" "$NET_PROF_WPA"; then
+		NET_PROF_PMF=$(PARSE_INI "$NET_PROF" "network" "pmf")
+		if APPEND_WPA_PROFILE "$NET_PROF_SSID" "$NET_PROF_PASS" "$NET_PROF_WPA" "$NET_PROF_PMF"; then
 			NET_PROFILE_COUNT=$((NET_PROFILE_COUNT + 1))
 		fi
 	done
@@ -1216,7 +1253,7 @@ TRY_CONNECT() {
 	DESTROY_DHCPCD
 
 	if [ -d "/sys/class/net/$IFCE" ]; then
-		IS_WIRELESS_INTERFACE "$IFCE" && iw dev "$IFCE" disconnect
+		IS_WIRELESS_INTERFACE "$IFCE" && DISCONNECT_WIRELESS
 		ip addr flush dev "$IFCE"
 		ip route del default dev "$IFCE" 2>/dev/null
 
@@ -1402,6 +1439,11 @@ DO_START() {
 
 	[ "${CONNECT_ON_BOOT:-0}" -eq 0 ] && [ "$CONNECT_MODE" != "connect" ] && return 0
 
+	if [ "$CONNECT_MODE" != "connect" ] && [ "$IFCE" != "eth0" ] && ! HAS_AUTO_PROFILE; then
+		LOG_INFO "$0" 0 "NETWORK" "No saved Wi-Fi profile enables automatic connection"
+		return 0
+	fi
+
 	: >"$NET_CONNECTING"
 
 	if [ "$CONNECT_MODE" != "connect" ]; then
@@ -1544,13 +1586,13 @@ DO_STOP() {
 	ip route del default dev "$IFCE" 2>/dev/null
 
 	if [ "$STOP_MODE" = "full" ]; then
-		IS_WIRELESS_INTERFACE "$IFCE" && iw dev "$IFCE" disconnect
+		IS_WIRELESS_INTERFACE "$IFCE" && DISCONNECT_WIRELESS
 		ip link set dev "$IFCE" down
 	elif IS_WIRELESS_INTERFACE "$IFCE"; then
 		# WiFi and Bluetooth share the same hardware on several devices. A normal
 		# disconnect must leave that hardware awake so Bluetooth remains usable.
 		ip link set dev "$IFCE" up
-		iw dev "$IFCE" set power_save off
+		DISABLE_POWER_SAVE
 	fi
 
 	LOG_INFO "$0" 0 "NETWORK" "Stopping Network Services"

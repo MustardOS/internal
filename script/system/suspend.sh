@@ -20,7 +20,7 @@ RECENT_WAKE_STALE="${RECENT_WAKE_STALE:-60}"
 MUXRETRO_SAVE_WAIT_STEPS="${MUXRETRO_SAVE_WAIT_STEPS:-100}"
 
 BOARD_NAME=$(GET_VAR "device" "board/name")
-HAS_NETWORK=$(GET_VAR "device" "board/network")
+HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
 NET_NAME=$(GET_VAR "device" "network/name")
 CPU_GOV_PATH="$(GET_VAR "device" "cpu/governor")"
 LED_NORMAL="$(GET_VAR "device" "led/normal")"

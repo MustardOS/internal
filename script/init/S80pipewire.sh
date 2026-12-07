@@ -10,7 +10,7 @@ SPEAKER_GPIO=$(GET_VAR "device" "audio/speaker_gpio")
 
 SPEAKER_GPIO_PATH="/sys/class/gpio/gpio${SPEAKER_GPIO}"
 
-BOARD_HDMI=$(GET_VAR "device" "board/hdmi")
+BOARD_HDMI=$(BOARD_HAS hdmi && echo 1 || echo 0)
 if [ "${BOARD_HDMI:-0}" -eq 1 ]; then
 	HDMI_PATH=$(GET_VAR "device" "screen/hdmi")
 	HDMI_VALUE=0
@@ -91,7 +91,7 @@ RESTORE_CONF() {
 
 PRIME_AUDIO_OUTPUT() {
 	command -v aplay >/dev/null 2>&1 || return 1
-	aplay -q -D pipewire -t raw -f S16_LE -r 48000 -c 2 -s 240000 /dev/zero >/dev/null 2>&1 &
+	aplay -q -D "${PRIME_DEVICE:-pipewire}" -t raw -f S16_LE -r 48000 -c 2 -s 240000 /dev/zero >/dev/null 2>&1 &
 	AUDIO_PRIME_PID=$!
 	sleep 0.5
 	kill -0 "$AUDIO_PRIME_PID" 2>/dev/null
@@ -668,6 +668,183 @@ PRINT_STATUS() {
 
 	return 1
 }
+
+ALSA_CONF="/etc/asound.conf"
+ALSA_RATE=44100
+
+ALSA_FIND_CARD() {
+	for AFC_CARD in /sys/class/sound/card[0-9]*; do
+		[ -e "$AFC_CARD" ] || continue
+		AFC_PATH=$(readlink -f "$AFC_CARD")
+		AFC_LEGACY=$(printf '%s' "$AFC_PATH" | sed 's/[^A-Za-z0-9-]/_/g')
+		AFC_DEVICE=$(basename "$(dirname "$(dirname "$AFC_PATH")")")
+		case "$PF_INTERNAL" in
+			*"$AFC_LEGACY"* | *".platform-$AFC_DEVICE."*)
+				printf '%s\n' "${AFC_CARD##*card}"
+				return 0
+				;;
+		esac
+	done
+
+	printf '0\n'
+}
+
+ALSA_WRITE_CONF() {
+	cat >"$ALSA_CONF.tmp" <<ALSA_CONF_EOF || return 1
+pcm.!default {
+	type asym
+	playback.pcm "mustardos_out"
+	capture.pcm "mustardos_in"
+}
+
+pcm.mustardos_out {
+	type plug
+	slave.pcm "mustardos_volume"
+}
+
+pcm.mustardos_volume {
+	type softvol
+	slave.pcm "mustardos_mix"
+	control {
+		name "$ALSA_SOFTVOL"
+		card $1
+	}
+	min_dB -60.0
+	max_dB 18.0
+	resolution 256
+}
+
+pcm.mustardos_mix {
+	type dmix
+	ipc_key 5150
+	ipc_perm 0666
+	slave {
+		pcm "hw:$1,0"
+		rate $ALSA_RATE
+		period_size 256
+		buffer_size 1024
+	}
+}
+
+pcm.mustardos_in {
+	type plug
+	slave.pcm {
+		type dsnoop
+		ipc_key 5151
+		ipc_perm 0666
+		slave.pcm "hw:$1,0"
+	}
+}
+
+ctl.!default {
+	type hw
+	card $1
+}
+ALSA_CONF_EOF
+	mv -f "$ALSA_CONF.tmp" "$ALSA_CONF"
+}
+
+ALSA_STORE() {
+	[ -e "$ALSA_MUTE_FILE" ] && return 0
+	alsactl -U -f "$DEVICE_CONTROL_DIR/asound.state" store >/dev/null 2>&1
+}
+
+ALSA_START() {
+	SET_VAR "device" "audio/ready" "0"
+	SET_SAVED_AUDIO_VOLUME "$(GET_BOOT_AUDIO_VOLUME)"
+
+	RUN_DEVICE_SCRIPT amp.sh stop
+	SETUP_SPEAKER_AMP || LOG_WARN "$0" 0 "AUDIO" "Unable to initialise the speaker amplifier"
+
+	ALSA_CARD_NUM=$(ALSA_FIND_CARD)
+	printf '%s\n' "$ALSA_CARD_NUM" >"$ALSA_CARD_FILE"
+	LOG_INFO "$0" 0 "AUDIO" "$(printf "Using plain ALSA on card %s" "$ALSA_CARD_NUM")"
+
+	RESTORE_CONF "$MUOS_SHARE_DIR/conf/rootfs/alsa.conf" "/usr/share/alsa/alsa.conf"
+	if ! ALSA_WRITE_CONF "$ALSA_CARD_NUM"; then
+		LOG_ERROR "$0" 0 "AUDIO" "Could not write the ALSA configuration"
+		SET_VAR "device" "audio/ready" "1"
+		exit 1
+	fi
+
+	alsactl -U -f "$DEVICE_CONTROL_DIR/asound.state" restore >/dev/null 2>&1
+	RECOVER_AUDIO_HARDWARE
+	ENSURE_AUDIO_OUTPUT "$ALSA_CARD_NUM"
+	RESET_MIXER
+
+	rm -f "$ALSA_MUTE_FILE"
+	aplay -q -D default -t raw -f S16_LE -r "$ALSA_RATE" -c 2 -s 2205 /dev/zero >/dev/null 2>&1
+	AUDIO_SET_VOLUME "$(GET_BOOT_RUNTIME_PERCENT)"
+
+	ENABLE_DEVICE_AMP
+	SET_VAR "device" "audio/ready" "1"
+	LOG_SUCCESS "$0" 0 "AUDIO" "Plain ALSA audio is ready"
+}
+
+ALSA_STOP() {
+	ALSA_STORE
+	AUDIO_SET_MUTE 1
+
+	QUIESCE_AUDIO_HARDWARE
+	SET_SPEAKER_AMP 0 || LOG_WARN "$0" 0 "AUDIO" "Unable to disable the speaker amplifier"
+
+	SET_VAR "device" "audio/ready" "0"
+}
+
+ALSA_PRIME() {
+	PRIME_DEVICE=default
+	case "$BOARD_NAME" in
+		rg-vita-pro)
+			PRIME_AUDIO_OUTPUT || {
+				LOG_WARN "$0" 0 "AUDIO" "Audio output priming did not complete"
+				exit 1
+			}
+			exit 0
+			;;
+		tui*) ;;
+		*) exit 0 ;;
+	esac
+
+	AUDIO_SET_MUTE 1
+	PRIME_AUDIO_OUTPUT || LOG_WARN "$0" 0 "AUDIO" "Audio output priming did not complete"
+	SET_SPEAKER_AMP 1 || LOG_WARN "$0" 0 "AUDIO" "Unable to enable the speaker amplifier"
+	AUDIO_SET_MUTE 0
+}
+
+ALSA_STATUS() {
+	READY=$(GET_VAR "device" "audio/ready")
+	printf "Audio:\t\t\tplain ALSA (no PipeWire)\n"
+	printf "Card:\t\t\t%s\n" "$(ALSA_CARD)"
+	printf "Volume Control:\t\t%s\n" "$(AUDIO_OUTPUT_READY && printf "available" || printf "missing")"
+	printf "Volume:\t\t\t%s\n" "$(AUDIO_VOLUME_STATE || printf "unknown")"
+	printf "MustardOS Ready:\t%s\n" "$([ "$READY" = "1" ] && printf "yes" || printf "no")"
+
+	AUDIO_OUTPUT_READY
+}
+
+if ! AUDIO_USES_PIPEWIRE; then
+	case "${1:-}" in
+		start) ALSA_START ;;
+		stop) ALSA_STOP ;;
+		restart)
+			ALSA_STOP
+			ALSA_START
+			;;
+		reload) AUDIO_SET_VOLUME "$(GET_SAVED_AUDIO_VOLUME)" ;;
+		prime) ALSA_PRIME ;;
+		speaker-off) DO_SPEAKER_OFF ;;
+		store) ALSA_STORE ;;
+		status)
+			ALSA_STATUS
+			exit "$?"
+			;;
+		*)
+			printf "Usage: %s {start|stop|restart|reload|prime|speaker-off|store|status}\n" "$0"
+			exit 1
+			;;
+	esac
+	exit 0
+fi
 
 case "${1:-}" in
 	start) DO_START ;;

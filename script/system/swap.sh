@@ -32,10 +32,25 @@ CREATE_ZRAM() {
 	fi
 }
 
+SWAP_ROOM() {
+	ROOM_FREE=$(df -Pk /opt 2>/dev/null | awk 'NR == 2 { print int($4 / 1024) }')
+	ROOM_FILE=0
+	[ -e "$SWAP_FILE" ] && ROOM_FILE=$(($(du -b "$SWAP_FILE" | awk '{print $1}') / 1048576))
+	ROOM_RESERVE=$(GET_VAR "config" "system/swap_reserve")
+	case "$ROOM_RESERVE" in '' | *[!0-9]*) ROOM_RESERVE=256 ;; esac
+	ROOM=$(((${ROOM_FREE:-0} + ROOM_FILE - ROOM_RESERVE) / 128 * 128))
+	[ "$ROOM" -gt 0 ] || ROOM=0
+	printf '%s' "$ROOM"
+}
+
 CREATE_SWAP() {
 	if [ "$2" -eq 1 ]; then
 		LOG_INFO "$1" 0 "SWAPFILE" "Creating Swapfile"
-		dd if=/dev/zero of="$SWAP_FILE" bs=1M count="$SWAP_SIZE"
+		if ! dd if=/dev/zero of="$SWAP_FILE" bs=1M count="$SWAP_SIZE"; then
+			LOG_WARN "$1" 0 "SWAPFILE" "Not enough room for the Swapfile"
+			rm -f "$SWAP_FILE"
+			return 1
+		fi
 	fi
 
 	if ! grep -q "^$SWAP_FILE" /proc/swaps; then
@@ -89,6 +104,14 @@ else
 		fi
 	else
 		CREATE_ZRAM "$0" "1"
+	fi
+fi
+
+if [ "$SWAP_SIZE" -gt 0 ]; then
+	SWAP_LIMIT=$(SWAP_ROOM)
+	if [ "$SWAP_SIZE" -gt "$SWAP_LIMIT" ]; then
+		LOG_WARN "$0" 0 "SWAPFILE" "$(printf "Swapfile capped from %sMB to %sMB to keep room on the rootfs" "$SWAP_SIZE" "$SWAP_LIMIT")"
+		SWAP_SIZE=$SWAP_LIMIT
 	fi
 fi
 

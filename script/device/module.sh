@@ -3,7 +3,7 @@
 . /opt/muos/script/var/log.sh
 
 BOARD_NAME=$(GET_VAR "device" "board/name")
-HAS_NETWORK=$(GET_VAR "device" "board/network")
+HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
 NET_NAME=$(GET_VAR "device" "network/name")
 
 G350_SET_RUMBLE_GPIO_OFF() {

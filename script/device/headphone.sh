@@ -25,7 +25,7 @@ SWITCH_OUTPUT_VOLUME() {
 	[ "$ON_BUILTIN" -eq 1 ] || return 0
 
 	if LOAD_SINK_VOLUME; then
-		wpctl set-volume @DEFAULT_AUDIO_SINK@ "$(GET_SAVED_AUDIO_VOLUME)%" >/dev/null 2>&1
+		AUDIO_SET_VOLUME "$(GET_SAVED_AUDIO_VOLUME)"
 	else
 		SAVE_SINK_VOLUME
 	fi

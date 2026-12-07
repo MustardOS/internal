@@ -3,7 +3,7 @@
 [ -n "$MUOS_LOG_LOADED" ] || . /opt/muos/script/var/log.sh
 
 HDMI_PATH=$(GET_VAR "device" "screen/hdmi")
-BOARD_HDMI=$(GET_VAR "device" "board/hdmi")
+BOARD_HDMI=$(BOARD_HAS hdmi && echo 1 || echo 0)
 
 INTERNAL_WIDTH=$(GET_VAR "device" "screen/internal/width")
 INTERNAL_HEIGHT=$(GET_VAR "device" "screen/internal/height")

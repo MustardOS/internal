@@ -103,7 +103,7 @@ DO_START() {
 		rg-vita*) ;; # Add this at some stage...
 		rg*)
 			NET_NAME=$(GET_VAR "device" "network/name")
-			HAS_NETWORK=$(GET_VAR "device" "board/network")
+			HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
 			if [ "${HAS_NETWORK:-0}" -ne 0 ] && [ -n "$NET_NAME" ]; then
 				LOG_INFO "$0" 0 "BLUETOOTH" "Preparing shared wireless hardware..."
 				if ! /opt/muos/script/init/async/S02network.sh load; then

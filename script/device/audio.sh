@@ -21,16 +21,7 @@ OVD=$(GET_VAR "config" "settings/advanced/overdrive")
 [ "$OVD" = "1" ] && MAX=200
 
 GET_STATE() {
-	wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null |
-		awk '
-			{
-				for (i = 1; i <= NF; i++) {
-					if (v == "" && $i ~ /^[0-9.]+$/) v = int(($i * 100) + 0.5)
-				}
-				m = /MUTED/ ? 1 : 0
-			}
-			END { if (v != "") print v, m }
-		'
+	AUDIO_VOLUME_STATE
 }
 
 NORMALISE_VALUE() {
@@ -46,8 +37,8 @@ NORMALISE_VALUE() {
 SET_CURRENT() {
 	VALUE=$(NORMALISE_VALUE "$1")
 
-	wpctl set-volume @DEFAULT_AUDIO_SINK@ "${VALUE}%"
-	[ "${2:-1}" = "0" ] || wpctl set-mute @DEFAULT_AUDIO_SINK@ 0
+	AUDIO_SET_VOLUME "$VALUE"
+	[ "${2:-1}" = "0" ] || AUDIO_SET_MUTE 0
 
 	SET_SAVED_AUDIO_VOLUME "$VALUE"
 	[ "${MUOS_VOLUME_RESTORE:-0}" = "1" ] || SAVE_SINK_VOLUME

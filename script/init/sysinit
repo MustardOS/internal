@@ -68,7 +68,9 @@ RUN_BOOT_SERVICE_AFTER_PAINT() {
 RUN_CRITICAL_START() {
 	RUN_INIT_RECORDED start "$INIT_DIR/S10udev.sh" &
 	UDEV_PID=$!
-	RUN_INIT_RECORDED start "$INIT_DIR/S30dbus.sh" &
+	if CAPABLE network || CAPABLE bluetooth || CAPABLE pipewire; then
+		RUN_INIT_RECORDED start "$INIT_DIR/S30dbus.sh" &
+	fi
 	DBUS_PID=$!
 
 	if ! wait "$UDEV_PID"; then

@@ -18,7 +18,7 @@ esac
 FACTORY_RESET=$(GET_VAR "config" "boot/factory_reset")
 BOARD_NAME=$(GET_VAR "device" "board/name")
 
-HAS_NETWORK=$(GET_VAR "device" "board/network")
+HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
 NET_MODULE=$(GET_VAR "device" "network/module")
 case "$NET_MODULE" in
 	/*) ;;

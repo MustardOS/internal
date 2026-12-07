@@ -110,6 +110,10 @@ GET_VAR() {
 	printf "%s" "$VAL"
 }
 
+BOARD_HAS() {
+	[ "$(GET_VAR "device" "board/$1")" = "1" ] && CAPABLE "$1"
+}
+
 CAPABLE() {
 	CAP_FILE="${MUOS_CAPABILITY:-/opt/muos/capability}/$1"
 	[ -r "$CAP_FILE" ] || return 0

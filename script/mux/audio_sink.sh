@@ -285,6 +285,21 @@ DO_SAVE_NODE() {
 	SAVE_ACTIVE_SINK "$NODE_ID"
 }
 
+if ! AUDIO_USES_PIPEWIRE; then
+	case "${1:-}" in
+		list)
+			printf "Built-in Audio\n" >"$AUDIO_SINKS"
+			printf "0\tBuilt-in Audio\n" >"$AUDIO_SINKS_RAW"
+			printf "Built-in Audio\n" >"$AUDIO_BUILTIN_FILE"
+			;;
+		set | set-builtin)
+			LOAD_SINK_VOLUME
+			RESTORE_AUDIO_VOLUME
+			;;
+	esac
+	exit 0
+fi
+
 case "${1:-}" in
 	list) DO_LIST ;;
 	set) DO_SET "$2" ;;

@@ -26,6 +26,7 @@ LAUNCH_RC=1
 
 RUN_DISCORD_PRESENCE() {
 	DISCORD_MODE=$1
+	BOARD_HAS network && command -v python >/dev/null 2>&1 || return 0
 	DISCORD_DIR="$ROM_MOUNT/MUOS/discord"
 	PC_IP_FILE="$DISCORD_DIR/pc_ip.txt"
 

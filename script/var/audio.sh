@@ -34,6 +34,87 @@ AUDIO_NODE_NAME() {
 	printf "%s\n" "${AUDIO_NODE_FOUND:-$1}"
 }
 
+ALSA_CARD_FILE="$MUOS_RUN_DIR/alsa_card"
+ALSA_VOLUME_FILE="$MUOS_RUN_DIR/alsa_volume"
+ALSA_MUTE_FILE="$MUOS_RUN_DIR/alsa_muted"
+ALSA_SOFTVOL="MustardOS"
+
+AUDIO_USES_PIPEWIRE() {
+	CAPABLE pipewire
+}
+
+ALSA_CARD() {
+	ALSA_CARD_NUM=
+	[ -r "$ALSA_CARD_FILE" ] && IFS= read -r ALSA_CARD_NUM <"$ALSA_CARD_FILE"
+	printf "%s\n" "${ALSA_CARD_NUM:-0}"
+}
+
+AUDIO_OUTPUT_READY() {
+	if AUDIO_USES_PIPEWIRE; then
+		wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1
+	else
+		amixer -c "$(ALSA_CARD)" sget "$ALSA_SOFTVOL" >/dev/null 2>&1
+	fi
+}
+
+ALSA_APPLY_VOLUME() {
+	if [ "${1:-0}" -le 0 ]; then
+		amixer -q -c "$(ALSA_CARD)" sset "$ALSA_SOFTVOL" 0 >/dev/null 2>&1
+		return
+	fi
+
+	ALSA_DB=$(awk -v p="$1" 'BEGIN { printf "%.2f", 60 * log(p / 100) / log(10) }')
+	amixer -q -c "$(ALSA_CARD)" sset "$ALSA_SOFTVOL" -- "${ALSA_DB}dB" >/dev/null 2>&1
+}
+
+AUDIO_SET_VOLUME() {
+	if AUDIO_USES_PIPEWIRE; then
+		wpctl set-volume @DEFAULT_AUDIO_SINK@ "${1}%" >/dev/null 2>&1
+		return
+	fi
+
+	printf "%s\n" "$1" >"$ALSA_VOLUME_FILE"
+	[ -e "$ALSA_MUTE_FILE" ] || ALSA_APPLY_VOLUME "$1"
+}
+
+AUDIO_VOLUME_STATE() {
+	if AUDIO_USES_PIPEWIRE; then
+		wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null |
+			awk '
+				{
+					for (i = 1; i <= NF; i++) {
+						if (v == "" && $i ~ /^[0-9.]+$/) v = int(($i * 100) + 0.5)
+					}
+					m = /MUTED/ ? 1 : 0
+				}
+				END { if (v != "") print v, m }
+			'
+		return
+	fi
+
+	[ -r "$ALSA_VOLUME_FILE" ] || return 1
+	ALSA_LEVEL=
+	IFS= read -r ALSA_LEVEL <"$ALSA_VOLUME_FILE"
+	[ -n "$ALSA_LEVEL" ] || return 1
+	printf "%s %s\n" "$ALSA_LEVEL" "$([ -e "$ALSA_MUTE_FILE" ] && echo 1 || echo 0)"
+}
+
+AUDIO_SET_MUTE() {
+	if AUDIO_USES_PIPEWIRE; then
+		wpctl set-mute @DEFAULT_AUDIO_SINK@ "$1" >/dev/null 2>&1
+		return
+	fi
+
+	if [ "$1" = 1 ]; then
+		: >"$ALSA_MUTE_FILE"
+		ALSA_APPLY_VOLUME 0
+	else
+		rm -f "$ALSA_MUTE_FILE"
+		ALSA_LEVEL=$(AUDIO_VOLUME_STATE | cut -d ' ' -f 1)
+		ALSA_APPLY_VOLUME "${ALSA_LEVEL:-$(GET_SAVED_AUDIO_VOLUME)}"
+	fi
+}
+
 ENSURE_AUDIO_OUTPUT() {
 	AUDIO_CARD="${1:-0}"
 	AUDIO_PATH=$(GET_VAR "device" "audio/path")
@@ -131,8 +212,7 @@ GET_BOOT_AUDIO_VOLUME() {
 }
 
 GET_ACTIVE_AUDIO_VOLUME() {
-	ACTIVE_AUDIO_VOLUME=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null |
-		awk '/Volume:/{printf "%.0f", $2 * 100; exit}')
+	ACTIVE_AUDIO_VOLUME=$(AUDIO_VOLUME_STATE | cut -d ' ' -f 1)
 	[ -n "$ACTIVE_AUDIO_VOLUME" ] || ACTIVE_AUDIO_VOLUME=$(GET_SAVED_AUDIO_VOLUME)
 	printf "%s\n" "$ACTIVE_AUDIO_VOLUME"
 }
@@ -212,11 +292,11 @@ RESTORE_AUDIO_VOLUME() {
 	SAVED_VOL=$(GET_SAVED_AUDIO_VOLUME)
 
 	for _ in 1 2 3 4 5 6 7 8 9 10; do
-		wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1 && break
+		AUDIO_OUTPUT_READY && break
 		sleep 0.5
 	done
 
-	wpctl set-mute @DEFAULT_AUDIO_SINK@ 0
+	AUDIO_SET_MUTE 0
 	MUOS_VOLUME_RESTORE=1 /opt/muos/script/device/audio.sh "$SAVED_VOL"
 }
 
@@ -240,7 +320,7 @@ VOLUME_RAMP() {
 	esac
 
 	for _ in 1 2 3 4 5 6 7 8 9 10; do
-		wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1 && break
+		AUDIO_OUTPUT_READY && break
 		sleep 0.5
 	done
 
@@ -250,13 +330,13 @@ VOLUME_RAMP() {
 		up)
 			[ -z "$TARGET" ] && TARGET=$(GET_SAVED_AUDIO_VOLUME)
 			[ "$CUR_PCT" -gt "$TARGET" ] && CUR_PCT="$TARGET"
-			wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 >/dev/null 2>&1
+			AUDIO_SET_MUTE 0
 
 			while [ "$CUR_PCT" -lt "$TARGET" ]; do
 				CUR_PCT=$((CUR_PCT + STEP))
 				[ "$CUR_PCT" -gt "$TARGET" ] && CUR_PCT="$TARGET"
 
-				wpctl set-volume @DEFAULT_AUDIO_SINK@ "${CUR_PCT}%" >/dev/null 2>&1
+				AUDIO_SET_VOLUME "$CUR_PCT"
 				sleep "$DELAY"
 			done
 			;;
@@ -267,11 +347,11 @@ VOLUME_RAMP() {
 				CUR_PCT=$((CUR_PCT - STEP))
 				[ "$CUR_PCT" -lt "$TARGET" ] && CUR_PCT="$TARGET"
 
-				wpctl set-volume @DEFAULT_AUDIO_SINK@ "${CUR_PCT}%" >/dev/null 2>&1
+				AUDIO_SET_VOLUME "$CUR_PCT"
 				sleep "$DELAY"
 			done
 
-			[ "$TARGET" -eq 0 ] && wpctl set-mute @DEFAULT_AUDIO_SINK@ 1 >/dev/null 2>&1
+			[ "$TARGET" -eq 0 ] && AUDIO_SET_MUTE 1
 			;;
 	esac
 

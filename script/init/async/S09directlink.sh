@@ -7,7 +7,7 @@ case "${1:-start}" in
 	start | restart) IN_SAFE_MODE && exit 0 ;;
 esac
 
-HAS_NETWORK=$(GET_VAR "device" "board/network")
+HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
 HAS_UDC=$(GET_VAR "device" "board/udc")
 
 DO_START() {

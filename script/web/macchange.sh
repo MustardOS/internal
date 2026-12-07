@@ -2,7 +2,7 @@
 
 . /opt/muos/script/var/config.sh
 
-HAS_NETWORK=$(GET_VAR "device" "board/network")
+HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
 [ "$HAS_NETWORK" -eq 0 ] && exit 0
 
 IFCE=$(GET_VAR "device" "network/iface_active")

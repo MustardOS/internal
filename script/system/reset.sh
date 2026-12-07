@@ -8,7 +8,7 @@ ROM_NUM="$(GET_VAR "device" "storage/rom/num")"
 ROM_TYPE="$(GET_VAR "device" "storage/rom/type")"
 ROM_MOUNT="$(GET_VAR "device" "storage/rom/mount")"
 
-NETWORK_ENABLED="$(GET_VAR "device" "board/network")"
+NETWORK_ENABLED=$(BOARD_HAS network && echo 1 || echo 0)
 NET_IFACE="$(NET_IFACE_NAME)"
 
 ROM_PART="/dev/${ROM_DEV}${ROM_SEP}${ROM_NUM}"

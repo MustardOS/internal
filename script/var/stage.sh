@@ -8,6 +8,7 @@ SETUP_STAGE_OVERLAY() {
 	# Disable any stage overlay system for Console Mode, sorry not sorry!
 	[ "$(GET_VAR "config" "boot/device_mode")" -eq 1 ] && return 0
 
+	CAPABLE stage_overlay || return 0
 	[ "$(GET_VAR "config" "settings/advanced/stage_overlay")" -eq 0 ] && return 0
 
 	[ -z "${MUX_LIB-}" ] && return 0

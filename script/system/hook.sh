@@ -14,6 +14,7 @@ case "$HOOK_EVENT" in
 		;;
 esac
 
+CAPABLE hook || exit 0
 IS_ONE "$(GET_VAR "config" "settings/advanced/user_init")" || exit 0
 
 HOOK_DIR="$MUOS_STORE_DIR/hook/$HOOK_EVENT"

@@ -87,7 +87,9 @@ RUN_FRONTEND_READY_MAINTENANCE() {
 
 WAIT_FOR_PRIORITY_STORAGE() {
 	WAIT_COUNT=0
-	while [ ! -e "$MUOS_STORE_DIR/mount_ready" ] && [ "$WAIT_COUNT" -lt 150 ]; do
+	while [ ! -e "$MUOS_STORE_DIR/mount_ready" ] && [ "$WAIT_COUNT" -lt 600 ]; do
+		[ -s /tmp/muos/mount_failure ] && return 1
+		[ "$WAIT_COUNT" -eq 150 ] && LOG_WARN "$0" 0 "BOOTING" "Priority storage is taking longer than usual, still waiting"
 		sleep 0.1
 		WAIT_COUNT=$((WAIT_COUNT + 1))
 	done

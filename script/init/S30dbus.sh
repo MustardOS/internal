@@ -7,6 +7,8 @@ BT_DBUS_CONF_DST="/etc/dbus-1/system.d/bluetooth.conf"
 
 RET_VAL=0
 
+command -v dbus-daemon >/dev/null 2>&1 || exit 0
+
 START() {
 	if [ -f "$BT_DBUS_CONF_SRC" ]; then
 		mkdir -p "$(dirname "$BT_DBUS_CONF_DST")"

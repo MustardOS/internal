@@ -690,6 +690,15 @@ ALSA_FIND_CARD() {
 }
 
 ALSA_WRITE_CONF() {
+	if [ -d /proc/sysvipc ]; then
+		ALSA_OUT_SLAVE=mustardos_mix
+		ALSA_IN_SLAVE=mustardos_snoop
+	else
+		ALSA_OUT_SLAVE="hw:$1,0"
+		ALSA_IN_SLAVE="hw:$1,0"
+		LOG_WARN "$0" 0 "AUDIO" "The kernel has no System V IPC, so one program plays at a time without dmix"
+	fi
+
 	cat >"$ALSA_CONF.tmp" <<ALSA_CONF_EOF || return 1
 pcm.!default {
 	type asym
@@ -704,7 +713,7 @@ pcm.mustardos_out {
 
 pcm.mustardos_volume {
 	type softvol
-	slave.pcm "mustardos_mix"
+	slave.pcm "$ALSA_OUT_SLAVE"
 	control {
 		name "$ALSA_SOFTVOL"
 		card $1
@@ -728,12 +737,14 @@ pcm.mustardos_mix {
 
 pcm.mustardos_in {
 	type plug
-	slave.pcm {
-		type dsnoop
-		ipc_key 5151
-		ipc_perm 0666
-		slave.pcm "hw:$1,0"
-	}
+	slave.pcm "$ALSA_IN_SLAVE"
+}
+
+pcm.mustardos_snoop {
+	type dsnoop
+	ipc_key 5151
+	ipc_perm 0666
+	slave.pcm "hw:$1,0"
 }
 
 ctl.!default {

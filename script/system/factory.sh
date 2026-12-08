@@ -127,14 +127,6 @@ printf 0 >"/tmp/msg_progress"
 LOG_INFO "$0" 0 "FACTORY RESET" "Starting Hotkey Daemon"
 HOTKEY start
 
-/opt/muos/frontend/module/muxmessage 0 "$MUOS_SHARE_DIR/media/message.json" -d 5
-
-FACTORY_AUDIO_PID=
-if command -v mpv >/dev/null 2>&1; then
-	mpv --really-quiet "$MUOS_SHARE_DIR/media/factory.mp3" &
-	FACTORY_AUDIO_PID=$!
-fi
-
 LOG_INFO "$0" 0 "FACTORY RESET" "Setting ARMHF Requirements"
 ARMHF="ld-linux-armhf.so.3"
 if [ ! -e "/lib/${ARMHF}" ] && [ -e "/lib32/${ARMHF}" ]; then
@@ -145,37 +137,9 @@ if command -v ldconfig >/dev/null 2>&1; then
 	ldconfig -v >"/opt/muos/ldconfig.log"
 fi
 
-LOG_INFO "$0" 0 "FACTORY RESET" "Initialising Factory Reset Script"
-/opt/muos/script/system/reset.sh || exit 1
-
-touch "/tmp/msg_finish"
-sleep 1
-if [ -n "$FACTORY_AUDIO_PID" ]; then
-	kill "$FACTORY_AUDIO_PID" 2>/dev/null || true
-fi
-
-# Devices set to fuse in device storage/exfat keep fuse-exfat, as their kernel has no exFAT driver.
-if EXFAT_USES_FUSE; then
-	rm -f /sbin/mount.exfat
-	if EXFAT_FUSE_READY; then
-		LOG_INFO "$0" 0 "FACTORY RESET" "FUSE exFAT support active"
-	else
-		LOG_ERROR "$0" 0 "FACTORY RESET" "FUSE exFAT support unavailable"
-	fi
-elif [ -e /sbin/mount.exfat ] || [ -L /sbin/mount.exfat ] || [ -e /sbin/mount.exfat-fuse ]; then
-	LOG_INFO "$0" 0 "FACTORY RESET" "Removing unsupported FUSE exFAT helper"
-	rm -f /sbin/mount.exfat /sbin/mount.exfat-fuse
-fi
-
-if EXFAT_USES_FUSE; then
-	:
-elif EXFAT_NATIVE_BUILTIN; then
-	LOG_INFO "$0" 0 "FACTORY RESET" "Built-in exFAT support active"
-elif EXFAT_NATIVE_READY; then
-	LOG_INFO "$0" 0 "FACTORY RESET" "Native exFAT module active"
-else
-	LOG_ERROR "$0" 0 "FACTORY RESET" "Native exFAT support unavailable; FUSE fallback is disabled"
-fi
+LOG_INFO "$0" 0 "FACTORY RESET" "Initialising Factory Reset Script behind the supporter credits"
+/opt/muos/script/system/reset.sh &
+RESET_PID=$!
 
 CREDITS_DIR="/tmp/mustardos"
 CREDITS_COMPLETE="$CREDITS_DIR/mucredits.complete"
@@ -210,5 +174,40 @@ else
 fi
 
 rm -f "$CREDITS_COMPLETE"
+
+if kill -0 "$RESET_PID" 2>/dev/null; then
+	LOG_INFO "$0" 0 "FACTORY RESET" "The credits finished first, showing install progress until it is done"
+	/opt/muos/frontend/module/muxmessage 0 "$MUOS_SHARE_DIR/media/message.json" -d 5
+fi
+
+RESET_RC=0
+wait "$RESET_PID" || RESET_RC=$?
+touch "/tmp/msg_finish"
+sleep 1
+[ "$RESET_RC" -eq 0 ] || exit 1
+
+# Devices set to fuse in device storage/exfat keep fuse-exfat, as their kernel has no exFAT driver.
+if EXFAT_USES_FUSE; then
+	rm -f /sbin/mount.exfat
+	if EXFAT_FUSE_READY; then
+		LOG_INFO "$0" 0 "FACTORY RESET" "FUSE exFAT support active"
+	else
+		LOG_ERROR "$0" 0 "FACTORY RESET" "FUSE exFAT support unavailable"
+	fi
+elif [ -e /sbin/mount.exfat ] || [ -L /sbin/mount.exfat ] || [ -e /sbin/mount.exfat-fuse ]; then
+	LOG_INFO "$0" 0 "FACTORY RESET" "Removing unsupported FUSE exFAT helper"
+	rm -f /sbin/mount.exfat /sbin/mount.exfat-fuse
+fi
+
+if EXFAT_USES_FUSE; then
+	:
+elif EXFAT_NATIVE_BUILTIN; then
+	LOG_INFO "$0" 0 "FACTORY RESET" "Built-in exFAT support active"
+elif EXFAT_NATIVE_READY; then
+	LOG_INFO "$0" 0 "FACTORY RESET" "Native exFAT module active"
+else
+	LOG_ERROR "$0" 0 "FACTORY RESET" "Native exFAT support unavailable; FUSE fallback is disabled"
+fi
+
 
 SET_VAR_DURABLE "config" "boot/factory_reset" "0"

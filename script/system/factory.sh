@@ -133,13 +133,6 @@ if [ ! -e "/lib/${ARMHF}" ] && [ -e "/lib32/${ARMHF}" ]; then
 	LOG_INFO "$0" 0 "BOOTING" "Configuring Dynamic Linker Run Time Bindings"
 	ln -s "/lib32/${ARMHF}" "/lib/${ARMHF}"
 fi
-if command -v ldconfig >/dev/null 2>&1; then
-	ldconfig -v >"/opt/muos/ldconfig.log"
-fi
-
-LOG_INFO "$0" 0 "FACTORY RESET" "Initialising Factory Reset Script behind the supporter credits"
-/opt/muos/script/system/reset.sh &
-RESET_PID=$!
 
 CREDITS_DIR="/tmp/mustardos"
 CREDITS_COMPLETE="$CREDITS_DIR/mucredits.complete"
@@ -149,6 +142,15 @@ rm -f "$CREDITS_COMPLETE"
 /opt/muos/frontend/module/mucredits &
 CREDITS_PID=$!
 CREDITS_GRACE=0
+
+LOG_INFO "$0" 0 "FACTORY RESET" "Initialising Factory Reset Script behind the supporter credits"
+(
+	if command -v ldconfig >/dev/null 2>&1; then
+		ldconfig -v >"/opt/muos/ldconfig.log"
+	fi
+	exec /opt/muos/script/system/reset.sh
+) &
+RESET_PID=$!
 
 while [ -r "/proc/$CREDITS_PID/stat" ]; do
 	read -r _ _ CREDITS_STATE _ <"/proc/$CREDITS_PID/stat" 2>/dev/null || break

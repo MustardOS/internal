@@ -104,6 +104,17 @@ if [ -z "$NAME" ] || [ -z "$CORE" ] || [ -z "$ASSIGN" ] || [ -z "$LAUNCH" ] || [
 	exit 1
 fi
 
+if [ ! -e "$ROM" ]; then
+	ARCHIVE_MOUNT=${R_DIR1%/}
+	ARCHIVE_CACHE="${ARCHIVE_MOUNT%/*}/MUOS/cache/archive"
+	if ARCHIVE_ROM=$(/opt/muos/frontend/tool/muarchive resolve "$ROM" "$ARCHIVE_CACHE"); then
+		LOG_INFO "$0" 0 "LAUNCH" "$(printf "Extracted '%s' from its archive to '%s'" "$ROM_NAME" "$ARCHIVE_ROM")"
+		ROM=$ARCHIVE_ROM
+	else
+		LOG_ERROR "$0" 0 "LAUNCH" "$(printf "Could not extract '%s' from its archive" "$ROM")"
+	fi
+fi
+
 LOG_DEBUG "$0" 0 "LAUNCH" "Parsed ROM_GO file:"
 LOG_DEBUG "$0" 0 "LAUNCH" "$(printf "\tNAME = '%s'" "$NAME")"
 LOG_DEBUG "$0" 0 "LAUNCH" "$(printf "\tCORE = '%s'" "$CORE")"

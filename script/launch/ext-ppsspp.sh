@@ -23,15 +23,12 @@ case "$(GET_VAR "device" "board/name")" in
 		# Prevent blackscreen due to "an issue with the ordering of the RGBA 8888 or something like that" (acmeplus 2025)
 		setalpha 0
 
-		# Keep this until we build with Vulkan
-		RESET_GRAPHICS_BACKEND
-
 		# PowerVR returns no core GLES functions through eglGetProcAddress, which hides GLES 3 from PPSSPP
 		case "$(GET_VAR "device" "board/name")" in
 			tui*) export LD_PRELOAD="$PPSSPP_DIR/libs/libeglproc.so${LD_PRELOAD:+:$LD_PRELOAD}" ;;
 		esac
 		;;
-	rg*) RESET_GRAPHICS_BACKEND ;;
+	gcs* | rg*) RESET_GRAPHICS_BACKEND ;;
 esac
 
 case "$FILE" in

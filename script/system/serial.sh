@@ -6,6 +6,10 @@ if [ -z "$SERIAL" ] && [ -r /sys/firmware/devicetree/base/serial-number ]; then
 	SERIAL=$(tr -d '\000[:space:]' </sys/firmware/devicetree/base/serial-number)
 fi
 
+if [ -z "$SERIAL" ] && [ -r /sys/class/sunxi_info/sys_info ]; then
+	SERIAL=$(sed -n 's/^sunxi_serial[[:space:]]*:[[:space:]]*//p' /sys/class/sunxi_info/sys_info)
+fi
+
 if [ -z "$SERIAL" ] && [ -r /var/lib/dbus/machine-id ]; then
 	IFS= read -r SERIAL </var/lib/dbus/machine-id
 fi
@@ -36,4 +40,5 @@ if [ -z "$SERIAL" ]; then
 fi
 
 SERIAL=$(printf "%s" "$SERIAL" | tr -d '[:space:]')
+[ "${#SERIAL}" -gt 16 ] && SERIAL=$(printf "%s" "$SERIAL" | md5sum | cut -c1-16)
 printf "%s" "$SERIAL"

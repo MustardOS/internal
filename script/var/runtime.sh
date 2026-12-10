@@ -153,17 +153,18 @@ BOOT_GUARD_CONFIRM_LATER() {
 WATCHDOG_START() {
 	WATCHDOG_DEV="/dev/watchdog"
 	WATCHDOG_TIMEOUT=60
+	WATCHDOG_FEED=5
 
 	[ -e "$WATCHDOG_DEV" ] || return 0
 	pgrep -f "watchdog.*$WATCHDOG_DEV" >/dev/null 2>&1 && return 0
 
 	if command -v watchdog >/dev/null 2>&1; then
-		watchdog -T "$WATCHDOG_TIMEOUT" -t "$((WATCHDOG_TIMEOUT / 3))" "$WATCHDOG_DEV" 2>/dev/null
+		watchdog -T "$WATCHDOG_TIMEOUT" -t "$WATCHDOG_FEED" "$WATCHDOG_DEV" 2>/dev/null
 		return 0
 	fi
 
 	if command -v busybox >/dev/null 2>&1; then
-		busybox watchdog -T "$WATCHDOG_TIMEOUT" -t "$((WATCHDOG_TIMEOUT / 3))" "$WATCHDOG_DEV" 2>/dev/null
+		busybox watchdog -T "$WATCHDOG_TIMEOUT" -t "$WATCHDOG_FEED" "$WATCHDOG_DEV" 2>/dev/null
 		return 0
 	fi
 
@@ -171,7 +172,7 @@ WATCHDOG_START() {
 		exec 9>"$WATCHDOG_DEV" 2>/dev/null || exit 0
 		while :; do
 			printf "\0" >&9 2>/dev/null || break
-			sleep "$((WATCHDOG_TIMEOUT / 3))"
+			sleep "$WATCHDOG_FEED"
 		done
 	) &
 }

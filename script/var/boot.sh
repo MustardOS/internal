@@ -260,6 +260,12 @@ EXEC_MUX() {
 
 	SET_VAR "system" "foreground_process" "$MODULE"
 	"/opt/muos/frontend/module/$MODULE" "$@"
+	MODULE_RC=$?
+
+	if [ "$MODULE_RC" -ne 0 ] && [ ! -f "$SAFE_QUIT" ]; then
+		LOG_ERROR "$0" 0 "FRONTEND" "$(printf "%s exited with status %s before quitting cleanly" "$MODULE" "$MODULE_RC")"
+		return "$MODULE_RC"
+	fi
 
 	while [ ! -f "$SAFE_QUIT" ]; do sleep 0.05; done
 }

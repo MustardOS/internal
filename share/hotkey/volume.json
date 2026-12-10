@@ -1,5 +1,7 @@
 {
   "devices": [
+    "gcs-h36s",
+    "mgx-zero28",
     "rk-pixel-2",
     "rg-vita-pro",
     "rg28xx-h",

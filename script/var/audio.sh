@@ -147,14 +147,11 @@ RESET_MIXER() {
 	if [ -z "$MIXER_INIT" ]; then
 		MIXER_INIT=1
 		MIXER_CONTROL=$(GET_VAR "device" "audio/control")
-		MIXER_MAX=$(GET_VAR "device" "audio/max")
-		[ -n "$MIXER_MAX" ] || MIXER_MAX=100
-
-		case "$(GET_VAR "device" "board/name")" in
-			rg-vita*) MIXER_DVOL=skip ;;
-			mgx* | tui*) MIXER_DVOL=0 ;;
-			*) MIXER_DVOL=$MIXER_MAX ;;
-		esac
+		MIXER_DVOL=$(GET_VAR "device" "audio/reset_level")
+		if [ -z "$MIXER_DVOL" ]; then
+			MIXER_DVOL=$(GET_VAR "device" "audio/max")
+			[ -n "$MIXER_DVOL" ] || MIXER_DVOL=100
+		fi
 	fi
 
 	[ -n "$MIXER_CONTROL" ] || return 1

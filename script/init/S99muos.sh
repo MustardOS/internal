@@ -111,6 +111,15 @@ START_BATTERY_DAEMON() {
 	done
 }
 
+WAIT_FOR_MODULES() {
+	MODULE_WAIT=0
+	while [ ! -e "$MUOS_RUN_DIR/module_ready" ] && [ "$MODULE_WAIT" -lt 100 ]; do
+		sleep 0.1
+		MODULE_WAIT=$((MODULE_WAIT + 1))
+	done
+	[ -e "$MUOS_RUN_DIR/module_ready" ] || LOG_WARN "$0" 0 "BOOTING" "Device modules are still loading, starting anyway"
+}
+
 DO_START() {
 	CAPTURE_G350_PSTORE
 	START_BATTERY_DAEMON
@@ -150,6 +159,8 @@ DO_START() {
 	[ -d /opt/device/common/pack ] && /opt/muos/script/system/libpack.sh after-paint </dev/null >/dev/null 2>&1 &
 	LOG_INFO "$0" 0 "BOOTING" "Removing Temporary Downloads"
 	rm -rf "/opt/muos/temp_dl"
+
+	WAIT_FOR_MODULES
 
 	if [ "${CONSOLE_MODE:-0}" -eq 0 ]; then
 		LOG_INFO "$0" 0 "BOOTING" "Detecting Charge Mode"

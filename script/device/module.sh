@@ -21,6 +21,18 @@ G350_SET_RUMBLE_GPIO_OFF() {
 GCS_GPU_STACK() {
 	GCS_DEVICE=/opt/muos/device
 
+	# udev loads the rootfs pvrsrvkm by its device alias during boot, so swap it out unless
+	# the stock module was the one loaded here.  Nothing has opened the GPU by this point.
+	GCS_MARK=/run/muos/gcs_gpu_stock
+	if [ ! -e "$GCS_MARK" ] && grep -q '^pvrsrvkm ' /proc/modules; then
+		rmmod dc_sunxi 2>/dev/null
+		if ! rmmod pvrsrvkm; then
+			LOG_ERROR "$0" 0 "MODULE" "Could not unload the rootfs pvrsrvkm, keeping the rootfs GPU modules"
+			modprobe -q dc_sunxi
+			return 1
+		fi
+	fi
+
 	while IFS=: read -r GCS_SOURCE GCS_TARGET; do
 		[ -f "$GCS_DEVICE/$GCS_SOURCE" ] && [ -e "$GCS_TARGET" ] || continue
 		grep -q " $GCS_TARGET " /proc/mounts || mount --bind "$GCS_DEVICE/$GCS_SOURCE" "$GCS_TARGET"
@@ -37,14 +49,6 @@ gpu/lib/libPVRScopeServices.so:/usr/lib/libPVRScopeServices.so
 gpu/lib/libsrv_um.so:/usr/lib/libsrv_um.so
 gpu/lib/libusc.so:/usr/lib/libusc.so
 EOF
-
-	# udev loads the rootfs pvrsrvkm by its device alias during boot, so swap it out unless
-	# the stock module was the one loaded here.  Nothing has opened the GPU by this point.
-	GCS_MARK=/run/muos/gcs_gpu_stock
-	if [ ! -e "$GCS_MARK" ] && grep -q '^pvrsrvkm ' /proc/modules; then
-		rmmod dc_sunxi 2>/dev/null
-		rmmod pvrsrvkm || LOG_ERROR "$0" 0 "MODULE" "Could not unload the rootfs pvrsrvkm"
-	fi
 
 	for GCS_MODULE in pvrsrvkm:pvrsrvkm.ko dc_sunxi:dc_sunxi.ko sunxi_backlight:sunxi-backlight.ko; do
 		grep -q "^${GCS_MODULE%%:*} " /proc/modules && continue
@@ -133,6 +137,17 @@ case "$1" in
 				modprobe -q fuse
 				modprobe -q simplepad
 				modprobe -q dc_sunxi
+
+				UINPUT_BUILD="#1 SMP PREEMPT Wed Jan 29 05:14:51 UTC 2025"
+				UINPUT_KO="/opt/muos/device/module/uinput.ko"
+				if [ ! -e /dev/uinput ]; then
+					if [ "$(uname -v)" = "$UINPUT_BUILD" ] && [ -f "$UINPUT_KO" ]; then
+						grep -q '^uinput ' /proc/modules || insmod "$UINPUT_KO"
+					else
+						LOG_WARN "$0" 0 "MODULE" "uinput skipped: kernel build does not match"
+					fi
+				fi
+
 				if ! pidof muinput >/dev/null 2>&1; then
 					/opt/muos/frontend/daemon/muinput &
 				fi

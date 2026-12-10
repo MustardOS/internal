@@ -27,6 +27,7 @@ while pgrep "muwarn" >/dev/null 2>&1; do sleep 0.25; done
 
 RUN_DEVICE_SCRIPT amp.sh
 /opt/muos/script/device/speaker.sh
+/opt/muos/script/init/S80pipewire.sh prime || LOG_WARN "$0" 0 "FACTORY RESET" "Audio output priming did not complete"
 
 AUTO_INSTALL_FS=""
 OEM_WIFI_STASH="$MUOS_RUN_DIR/oem_wifi.conf"

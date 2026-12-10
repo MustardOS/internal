@@ -49,8 +49,18 @@ fi
 INIT_DIR="/opt/muos/script/init"
 
 RUN_ASYNC_START() {
+	RUN_INIT_RECORDED start "$INIT_DIR/async/S00entropy.sh"
 	RUN_INIT_RECORDED start "$INIT_DIR/async/S06mount.sh"
-	RUN_INIT_DIR_BOUNDED start "$INIT_DIR/async" forward "S06mount.sh $MUOS_INIT_DEFERRED"
+	RUN_INIT_DIR_BOUNDED start "$INIT_DIR/async" forward "S00entropy.sh S06mount.sh $MUOS_INIT_DEFERRED"
+}
+
+BLOCK_BOARD_MODULES() {
+	BOARD_MODULE_BLOCK=$(GET_VAR "device" "board/module_blacklist")
+	[ -n "$BOARD_MODULE_BLOCK" ] || return 0
+	mkdir -p /run/modprobe.d
+	for BOARD_MODULE in $BOARD_MODULE_BLOCK; do
+		printf 'blacklist %s\n' "$BOARD_MODULE"
+	done >/run/modprobe.d/muos-board.conf
 }
 
 RUN_BOOT_SERVICE() {
@@ -98,6 +108,7 @@ case "${1:-start}" in
 		LED_QUIET
 		RUN_DEVICE_SCRIPT led.sh boot &
 		BOOT_GUARD_ARM
+		BLOCK_BOARD_MODULES
 
 		{
 			timeout 10 "$MUOS_VAR_BIN" build ||

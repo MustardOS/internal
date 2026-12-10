@@ -56,6 +56,7 @@ DO_START() {
 	fi
 
 	/opt/muos/script/device/module.sh load
+	: >"$MUOS_RUN_DIR/module_ready"
 
 	DEVICE_DISPLAY_START() { :; }
 	DEVICE_FACTORY_WARNING_START() { /opt/muos/frontend/module/muwarn & }

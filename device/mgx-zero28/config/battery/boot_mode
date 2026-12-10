@@ -1,1 +1,1 @@
-/sys/class/power_supply/axp2202-usb/online
+i2c:6:0x34:0x20:0x04

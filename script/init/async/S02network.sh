@@ -777,7 +777,7 @@ WIFI_CONFIG() {
 	LOG_INFO "$0" 0 "NETWORK" "$(printf "Setting ESSID: %s" "$SSID")"
 
 	NET_STATUS "AUTHENTICATING"
-	/opt/muos/script/web/password.sh "${PROFILE_PMF:-auto}" || {
+	/opt/muos/script/web/password.sh || {
 		FAIL_WITH "WPA_START_FAILED" "$RC_WPA_START_FAILED"
 		return $?
 	}
@@ -958,7 +958,7 @@ NORMALISE_PRIORITY() {
 }
 
 APPEND_WPA_PROFILE() {
-	WPA_NETWORK "$1" "$2" "$3" "$4" >>"$WPA_CONFIG"
+	WPA_NETWORK "$1" "$2" "$3" >>"$WPA_CONFIG"
 }
 
 LOAD_PROFILE_BY_SSID() {
@@ -1023,7 +1023,6 @@ LOAD_PROFILE_BY_NAME() {
 	[ -n "$SSID" ] || return 1
 
 	NET_PROF_TYPE=$(PARSE_INI "$NET_PROF" "network" "type")
-	PROFILE_PMF=$(PARSE_INI "$NET_PROF" "network" "pmf")
 	PASS=$(PARSE_INI "$NET_PROF" "network" "pass")
 	ADDR=$(PARSE_INI "$NET_PROF" "network" "address")
 	SUBN=$(PARSE_INI "$NET_PROF" "network" "subnet")
@@ -1173,8 +1172,7 @@ BUILD_PROFILE_WPA_CONFIG() {
 		NET_PROF_PR=$(PARSE_INI "$NET_PROF" "network" "priority")
 		NET_PROF_WPA=$(NORMALISE_PRIORITY "$NET_PROF_PR")
 
-		NET_PROF_PMF=$(PARSE_INI "$NET_PROF" "network" "pmf")
-		if APPEND_WPA_PROFILE "$NET_PROF_SSID" "$NET_PROF_PASS" "$NET_PROF_WPA" "$NET_PROF_PMF"; then
+		if APPEND_WPA_PROFILE "$NET_PROF_SSID" "$NET_PROF_PASS" "$NET_PROF_WPA"; then
 			NET_PROFILE_COUNT=$((NET_PROFILE_COUNT + 1))
 		fi
 	done

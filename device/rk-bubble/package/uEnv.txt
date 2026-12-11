@@ -1,0 +1,12 @@
+verbosity=1
+console=ttyFIQ0
+overlay_prefix=rockchip
+rootfstype=ext4
+fdtfile=rockchip/rk3566-gkd-geek-bbg.dtb
+fdtfilehdmi=rockchip/rk3566-gkd-geek-bbg-hdmi.dtb
+overlays=rk3568-fiq-debugger-uart2m0 rk3568-disable-npu
+rootuuid=ef9541cf-1e93-486b-bc48-c149e15900c2
+kernelversion=4.19.193-51-rockchip-gb2c01b3d79f2
+kernelimg=Image
+docker_optimizations=off
+extraargs=rdinit=/muos-no-initramfs root=PARTUUID=fbfecfa1-6654-53b5-82b2-944d7e84d4f5 init=/sbin/init quiet fbcon=nodefer vt.global_cursor_default=0

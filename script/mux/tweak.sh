@@ -84,7 +84,7 @@ GADGET_WD() {
 
 USB_FUNC="$(GET_VAR "config" "settings/advanced/usb_function")"
 LOG_INFO "$0" 0 "TWEAK" "$(printf "USB function mode: %s" "$USB_FUNC")"
-SET_PIXEL_USB_ROLE "$USB_FUNC"
+SET_OTG_USB_ROLE "$USB_FUNC"
 case "$USB_FUNC" in
 	0)
 		# Disable and remove all usb functions and then stop...

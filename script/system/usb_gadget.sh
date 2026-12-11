@@ -81,6 +81,7 @@ IS_RUNNING() {
 
 ENSURE_CONFIG_FS() {
 	[ -d "/sys/kernel/config" ] || mount -t configfs none "/sys/kernel/config" 2>/dev/null
+	[ -d "/sys/kernel/config/usb_gadget" ] || modprobe -q libcomposite 2>/dev/null
 }
 
 RESOLVE_UDC() {
@@ -384,10 +385,10 @@ ENSURE_DESIRED_STATE() {
 	case "$CUR_FUNC" in
 		none)
 			[ -d "$GADGET" ] && STOP_GADGET
-			SET_PIXEL_USB_ROLE 0
+			SET_OTG_USB_ROLE 0
 			;;
 		adb | mtp)
-			SET_PIXEL_USB_ROLE "$(GET_VAR "config" "settings/advanced/usb_function")" || return 1
+			SET_OTG_USB_ROLE "$(GET_VAR "config" "settings/advanced/usb_function")" || return 1
 			USB_FUNCTION="$CUR_FUNC"
 			FUNCTION_AVAILABLE "$USB_FUNCTION" || {
 				LOG_ERROR "$0" 0 "USB" "$(printf "USB function '%s' is unavailable on this rootfs" "$USB_FUNCTION")"

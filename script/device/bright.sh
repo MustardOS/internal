@@ -28,19 +28,6 @@ SAFE_BRIGHT=10
 TRANSIENT=0
 [ "${2:-}" = transient ] && TRANSIENT=1
 
-# This is the most stupidest thing yet, some devices actually invert
-# their brightness method, so now we have to invert our calculations
-INVERT_BRIGHT=$(GET_VAR "device" "screen/bright_invert")
-
-MAP_BRIGHT() {
-	V=$1
-	[ "${INVERT_BRIGHT:-0}" -eq 0 ] && {
-		printf "%s" "$V"
-		return
-	}
-	printf "%s" $((MAX_BRIGHT - V))
-}
-
 SET_BLANK() {
 	TARGET_BLANK=$1
 	FORCE_BLANK=${2:-0}
@@ -70,7 +57,7 @@ SET_CURRENT() {
 	# 1=force reapply display value to LCD
 	FORCE=${2:-0}
 
-	HW_BRIGHT=$(MAP_BRIGHT "$NEW_BRIGHT")
+	HW_BRIGHT=$NEW_BRIGHT
 
 	DESIRED_BLANK=$([ "$NEW_BRIGHT" -eq 0 ] && printf 4 || printf 0)
 	CURRENT_BLANK=$(cat "$FB_BLANK" 2>/dev/null || printf 0)
@@ -83,7 +70,7 @@ SET_CURRENT() {
 	fi
 
 	if [ "$NEW_BRIGHT" -le 0 ]; then
-		DISPLAY_WRITE disp0 setbl "$(MAP_BRIGHT 0)"
+		DISPLAY_WRITE disp0 setbl 0
 	else
 		# Additional checks to reapply to LCD if forced OR changed (but only when >0)
 		if [ "$FORCE" -eq 1 ] || [ "$NEW_BRIGHT" -ne "$CURR_BRIGHT" ]; then

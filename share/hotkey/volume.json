@@ -2,7 +2,9 @@
   "devices": [
     "gcs-h36s",
     "mgx-zero28",
+    "rk-bubble",
     "rk-pixel-2",
+    "rk-xu-mini-m",
     "rg-vita-pro",
     "rg28xx-h",
     "rg34xx-h",

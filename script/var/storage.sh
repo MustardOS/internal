@@ -32,8 +32,8 @@ ENSURE_REMOVED_SYNC() {
 	done
 }
 
-SET_PIXEL_USB_ROLE() {
-	[ "$(GET_VAR "device" "board/name")" = "rk-pixel-2" ] || return 0
+SET_OTG_USB_ROLE() {
+	[ "$(GET_VAR "device" "board/otg_role")" = 1 ] || return 0
 
 	case "${1:-$(GET_VAR "config" "settings/advanced/usb_function")}" in
 		0) USB_ROLE="otg" ;;
@@ -45,11 +45,11 @@ SET_PIXEL_USB_ROLE() {
 		[ -w "$OTG_MODE" ] || continue
 		[ "$(cat "$OTG_MODE" 2>/dev/null)" = "$USB_ROLE" ] && return 0
 		printf "%s" "$USB_ROLE" >"$OTG_MODE" || return 1
-		LOG_INFO "$0" 0 "USB" "$(printf "Pixel 2 USB role set: %s" "$USB_ROLE")"
+		LOG_INFO "$0" 0 "USB" "$(printf "USB role set: %s" "$USB_ROLE")"
 		return 0
 	done
 
-	LOG_WARN "$0" 0 "USB" "Pixel 2 USB role control not found"
+	LOG_WARN "$0" 0 "USB" "USB role control not found"
 	return 1
 }
 

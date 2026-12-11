@@ -84,7 +84,7 @@ FB_SWITCH() {
 	FB_ACTUAL_WIDTH="${FB_WIDTH}"
 	FB_ACTUAL_HEIGHT="${FB_HEIGHT}"
 
-	if [ "$(GET_VAR "device" "board/name")" = "rg28xx-h" ]; then
+	if [ "$(GET_VAR "device" "screen/fb_swap")" = "1" ]; then
 		HDMI_NODE_VAL=0
 		if [ -r "${HDMI_NODE}" ]; then
 			IFS= read -r HDMI_NODE_VAL <"${HDMI_NODE}"
@@ -239,10 +239,20 @@ DISPLAY_SYSFS_BACKLIGHT() {
 # Typically used for brightness on most devices but has
 # HDMI mode support for those who use it, unfortunately
 # Usage: DISPLAY_WRITE NAME COMMAND PARAM
+BRIGHT_PANEL() {
+	if [ "$1" = disp0 ] && [ "$(GET_VAR "device" "screen/bright_invert")" = 1 ]; then
+		printf "%s" $(($(GET_VAR "device" "screen/bright") - $2))
+	else
+		printf "%s" "$2"
+	fi
+}
+
 DISPLAY_WRITE() {
 	DW_NAME="${1}"
 	DW_CMD="${2}"
 	DW_PARAM="${3}"
+
+	[ "$DW_CMD" = "setbl" ] && DW_PARAM=$(BRIGHT_PANEL "$DW_NAME" "$DW_PARAM")
 
 	# Only brightness belongs on a sysfs backlight, output switching must reach the display driver
 	if [ "$DW_CMD" = "setbl" ] && DISPLAY_SYSFS_BACKLIGHT; then
@@ -270,7 +280,7 @@ DISPLAY_READ() {
 	DR_CMD="${2}"
 
 	if [ "$DR_CMD" = "getbl" ] && DISPLAY_SYSFS_BACKLIGHT; then
-		IFS= read -r BL_VAL <"$BL_PATH_CACHE/brightness" && printf "%s\n" "$BL_VAL"
+		IFS= read -r BL_VAL <"$BL_PATH_CACHE/brightness" && printf "%s\n" "$(BRIGHT_PANEL "$DR_NAME" "$BL_VAL")"
 		return
 	fi
 
@@ -279,7 +289,12 @@ DISPLAY_READ() {
 			printf "%s" "${DR_NAME}" >/sys/kernel/debug/dispdbg/name
 			printf "%s" "${DR_CMD}" >/sys/kernel/debug/dispdbg/command
 			printf "1\n" >/sys/kernel/debug/dispdbg/start
-			cat /sys/kernel/debug/dispdbg/info
+			if [ "$DR_CMD" = "getbl" ]; then
+				DR_VAL=$(cat /sys/kernel/debug/dispdbg/info)
+				printf "%s\n" "$(BRIGHT_PANEL "$DR_NAME" "$DR_VAL")"
+			else
+				cat /sys/kernel/debug/dispdbg/info
+			fi
 			;;
 	esac
 }

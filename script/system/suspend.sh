@@ -245,14 +245,11 @@ QUIET_HALT_PREPARE() {
 	[ ! -w "$LED_NORMAL" ] || printf '0' >"$LED_NORMAL"
 }
 
-# Kernel sleep never comes back on the G350 and Vita Pro for whatever fuck reason
+# Kernel sleep never comes back on boards with board/kernel_sleep set to 0
 USERSPACE_SLEEP_ONLY() {
 	[ "$(GET_VAR "config" "settings/power/sleep_mode")" -eq 1 ] 2>/dev/null && return 0
 
-	case "$BOARD_NAME" in
-		rk-g350-v | rg-vita-pro) return 0 ;;
-		*) return 1 ;;
-	esac
+	[ "$(GET_VAR "device" "board/kernel_sleep")" = 0 ]
 }
 
 USERSPACE_SLEEP() {

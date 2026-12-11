@@ -6,11 +6,8 @@ MUOS_THEME_LOADED=1
 
 # Degrees a raw screen capture is turned to be upright, for panels mounted sideways
 SCREEN_CAPTURE_ROTATION() {
-	case "$(GET_VAR "device" "board/name")" in
-		mgx*) printf '270' ;;
-		rg-vita* | rg28xx-h | rk-pixel-2) printf '90' ;;
-		*) printf '0' ;;
-	esac
+	CAPTURE_ROTATION=$(GET_VAR "device" "screen/capture_rotate")
+	printf '%s' "${CAPTURE_ROTATION:-0}"
 }
 
 THEME_DIR_FOR() {

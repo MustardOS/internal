@@ -4,7 +4,7 @@ if mount -t ext4 -o rw,noatime /dev/mmcblk0p2 "$MUOS_ROOT" && [ -x "$MUOS_ROOT/s
 	[ -n "$TEE_PID" ] && kill "$TEE_PID" 2>/dev/null
 	redirect_output_to_screen
 	delete_descriptors
-	umount /flash
+	umount -l /flash
 	for MUOS_MOVE in dev proc sys run; do
 		[ -d "/$MUOS_MOVE" ] && [ -d "$MUOS_ROOT/$MUOS_MOVE" ] && /usr/bin/busybox mount --move "/$MUOS_MOVE" "$MUOS_ROOT/$MUOS_MOVE"
 	done

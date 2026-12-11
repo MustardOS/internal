@@ -212,6 +212,8 @@ DRAW_SPLASH() {
 
 if [ "$QUIET_HALT" -eq 1 ]; then
 	LOG_INFO "$0" 0 "HALT" "Woken by the shutdown alarm, skipping the splash"
+elif [ "$(GET_VAR "device" "screen/halt_splash")" = 0 ]; then
+	LOG_INFO "$0" 0 "HALT" "This display cannot draw a splash once the frontend has closed, skipping it"
 else
 	DRAW_SPLASH
 fi

@@ -41,9 +41,14 @@ SET_OTG_USB_ROLE() {
 		*) return 0 ;;
 	esac
 
-	for OTG_MODE in /sys/devices/platform/*/*usb2-phy*/otg_mode; do
+	for OTG_MODE in /sys/devices/platform/*/*usb2-phy*/otg_mode /sys/devices/platform/*usb2-phy*/otg_mode; do
 		[ -w "$OTG_MODE" ] || continue
-		[ "$(cat "$OTG_MODE" 2>/dev/null)" = "$USB_ROLE" ] && return 0
+		OTG_CURRENT=$(cat "$OTG_MODE" 2>/dev/null)
+		case "$OTG_CURRENT" in
+			otg | host | peripheral) ;;
+			*) continue ;;
+		esac
+		[ "$OTG_CURRENT" = "$USB_ROLE" ] && return 0
 		printf "%s" "$USB_ROLE" >"$OTG_MODE" || return 1
 		LOG_INFO "$0" 0 "USB" "$(printf "USB role set: %s" "$USB_ROLE")"
 		return 0

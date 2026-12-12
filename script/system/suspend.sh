@@ -719,19 +719,17 @@ RESUME() {
 	fi
 
 	# Some stupid TrimUI GPU shenanigans
-	case "$BOARD_NAME" in
-		mgx* | tui*)
-			setalpha 0
-			(
-				ALPHA_TRY=0
-				while [ "$ALPHA_TRY" -lt 20 ]; do
-					sleep 0.2
-					setalpha 0
-					ALPHA_TRY=$((ALPHA_TRY + 1))
-				done
-			) &
-			;;
-	esac
+	if [ "$(GET_VAR "device" "screen/set_alpha")" = "1" ]; then
+		setalpha 0
+		(
+			ALPHA_TRY=0
+			while [ "$ALPHA_TRY" -lt 20 ]; do
+				sleep 0.2
+				setalpha 0
+				ALPHA_TRY=$((ALPHA_TRY + 1))
+			done
+		) &
+	fi
 
 	CPU_WAIT=0
 	while [ ! -w "$CPU_GOV_PATH" ] && [ "$CPU_WAIT" -lt 30 ]; do

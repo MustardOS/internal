@@ -1,0 +1,1 @@
+rtk_hciattach -n -s 115200 ttyS1 xradio

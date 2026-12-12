@@ -70,14 +70,15 @@ DO_START() {
 				modprobe synaptics_dsx_i2c
 			fi
 			;;
-		mgx* | tui*)
-			# Modified GPU parameters
-			echo 0 >/sys/module/pvrsrvkm/parameters/PVRDebugLevel
-
-			# Some stupid TrimUI GPU shenanigans
-			setalpha 0
-			;;
 	esac
+
+	if [ "$(GET_VAR "device" "screen/set_alpha")" = "1" ]; then
+		# Modified GPU parameters
+		echo 0 >/sys/module/pvrsrvkm/parameters/PVRDebugLevel
+
+		# Some stupid TrimUI GPU shenanigans
+		setalpha 0
+	fi
 
 	/opt/muos/script/var/process.sh start device-maintenance "$INIT_SELF" maintenance-ready "$(EMULATOR_VARIANT)"
 }

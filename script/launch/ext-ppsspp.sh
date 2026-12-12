@@ -21,7 +21,7 @@ case "$(GET_VAR "device" "board/name")" in
 		;;
 	mgx* | tui*)
 		# Prevent blackscreen due to "an issue with the ordering of the RGBA 8888 or something like that" (acmeplus 2025)
-		setalpha 0
+		[ "$(GET_VAR "device" "screen/set_alpha")" != "1" ] || setalpha 0
 
 		# PowerVR returns no core GLES functions through eglGetProcAddress, which hides GLES 3 from PPSSPP
 		case "$(GET_VAR "device" "board/name")" in

@@ -91,54 +91,11 @@ case "$ROM_TYPE" in
 esac
 
 LOG_INFO "$0" 0 "FACTORY RESET" "Generating Filesystem Paths"
-DIRS='
-application
-chutney
-hook/awake
-hook/content_finish
-hook/content_start
-hook/network_connect
-hook/network_disconnect
-hook/shutdown
-hook/sleep
-hook/startup
-info/catalogue
-info/collection
-info/history
-info/launch
-info/layout
-info/name
-info/track
-lab
-log/boot
-log/profile
-log/dmesg
-log/retroarch
-network
-package/catalogue
-package/config
-pickles
-profile
-save/drastic/backup
-save/drastic/savestates
-save/drastic-legacy/backup
-save/drastic-legacy/savestates
-save/file/OpenBOR-Ext
-save/file/PPSSPP-Ext
-save/file/YabaSanshiro-Ext
-save/pico8/bbs
-save/pico8/cdata
-save/pico8/cstore
-save/pico8/desktop
-save/state/PPSSPP-Ext
-save/state/YabaSanshiro-Ext
-screenshot
-wasabi
-'
-
-for D in $DIRS; do
-	mkdir -p "$MUOS_DIR/$D"
-done
+while read -r USER_DIR USER_CAP; do
+	[ -n "$USER_DIR" ] || continue
+	[ -z "$USER_CAP" ] || CAPABLE "$USER_CAP" || continue
+	mkdir -p "$MUOS_DIR/$USER_DIR"
+done <"$MUOS_SHARE_DIR/conf/userdata.dirs"
 
 OEM_WIFI_STASH="$MUOS_RUN_DIR/oem_wifi.conf"
 if [ -f "$OEM_WIFI_STASH" ]; then
@@ -150,10 +107,12 @@ fi
 
 /opt/muos/script/system/profile.sh flush "$MUOS_DIR/log/profile"
 
-LOG_INFO "$0" 0 "FACTORY RESET" "Generating Default RetroArch Config Archive"
-ARCHIVE="$MUOS_DIR/package/config/MustardOS Default.muxcfg"
-SRC_DIR="$MUOS_SHARE_DIR/info/config"
-(cd "$SRC_DIR" && zip -r -9 -q -y -X "$ARCHIVE" .)
+if CAPABLE retroarch; then
+	LOG_INFO "$0" 0 "FACTORY RESET" "Generating Default RetroArch Config Archive"
+	ARCHIVE="$MUOS_DIR/package/config/MustardOS Default.muxcfg"
+	SRC_DIR="$MUOS_SHARE_DIR/info/config"
+	(cd "$SRC_DIR" && zip -r -9 -q -y -X "$ARCHIVE" .)
+fi
 
 LOG_INFO "$0" 0 "FACTORY RESET" "Copying Default Friendly Name Files"
 SRC_DIR="$MUOS_SHARE_DIR/info"
@@ -168,6 +127,12 @@ LOG_INFO "$0" 0 "FACTORY RESET" "Copying Default MustardOS Themes"
 SRC_DIR="$MUOS_SHARE_DIR/theme"
 DST_DIR="$MUOS_DIR/theme"
 cp -a "$SRC_DIR"/. "$DST_DIR/"
+
+LOG_INFO "$0" 0 "FACTORY RESET" "Writing Boot Logo from the Active Theme"
+(
+	. /opt/muos/script/var/theme.sh
+	UPDATE_BOOTLOGO
+) >/dev/null 2>&1 || LOG_WARN "$0" 0 "FACTORY RESET" "The boot logo could not be written from the active theme"
 
 PM_DIR="/mnt/mmc/MUOS/PortMaster"
 PM_ZIP="$MUOS_SHARE_DIR/archive/muos.portmaster.zip"
@@ -197,7 +162,11 @@ if [ "$NETWORK_ENABLED" -eq 1 ]; then
 	fi
 
 	LOG_INFO "$0" 0 "FACTORY RESET" "Setting Hostname"
-	HN="$(hostname)-$(/opt/muos/script/system/serial.sh | tail -c 6)"
+	HN_SUFFIX=$(/opt/muos/script/system/serial.sh | tail -c 6)
+	HN_BASE=$(cat "$MUOS_SHARE_DIR/conf/rootfs/hostname" 2>/dev/null)
+	[ -n "$HN_BASE" ] || HN_BASE=$(hostname)
+	HN_BASE=${HN_BASE%%-"$HN_SUFFIX"*}
+	HN="$HN_BASE-$HN_SUFFIX"
 	hostname "$HN"
 	printf "%s" "$HN" >/etc/hostname
 fi

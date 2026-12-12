@@ -1,0 +1,1 @@
+aic_hciattach -n ttyAS1 aic

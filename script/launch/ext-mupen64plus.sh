@@ -189,7 +189,9 @@ esac
 case "$(GET_VAR "device" "board/name")" in
 	mgx* | tui*)
 		case "$CORE" in
-			ext-mupen64plus-glidemk2 | ext-mupen64plus-glidemk2-full) setalpha 0 ;;
+			ext-mupen64plus-glidemk2 | ext-mupen64plus-glidemk2-full)
+				[ "$(GET_VAR "device" "screen/set_alpha")" != "1" ] || setalpha 0
+				;;
 		esac
 		;;
 esac

@@ -2,15 +2,15 @@
 
 . /opt/muos/script/var/boot.sh
 . /opt/muos/script/var/runtime.sh
+. /opt/muos/script/var/storage.sh
 
 DEVICE_FRONTEND_START() { :; }
 DEVICE_FRONTEND_EXEC() { EXEC_MUX "$@"; }
 # shellcheck source=/dev/null
 DEVICE_FRONTEND_SCRIPT=$(DEVICE_SCRIPT frontend.sh) && . "$DEVICE_FRONTEND_SCRIPT"
 
-LOG_INFO "$0" 0 "BOOTING" "Waiting for Pipewire Init"
 if [ "$(GET_VAR "config" "settings/advanced/audio_ready")" -eq 1 ]; then
-	until [ "$(GET_VAR "device" "audio/ready")" -eq 1 ]; do sleep 0.1; done
+	WAIT_FOR_AUDIO_READY 100 || LOG_WARN "$0" 0 "BOOTING" "Audio is not ready, starting the installer without it"
 fi
 
 LOG_INFO "$0" 0 "FRONTEND" "Starting Frontend Installer"

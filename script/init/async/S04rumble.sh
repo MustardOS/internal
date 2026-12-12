@@ -10,9 +10,14 @@ RUMBLE_SETTING=$(GET_VAR "config" "settings/advanced/rumble")
 DO_START() {
 	case "$BOARD_NAME" in
 		mgx* | tui*)
-			[ -e /sys/class/gpio/gpio227 ] || printf "227" >/sys/class/gpio/export
-			printf "out" >/sys/class/gpio/gpio227/direction
-			printf "0" >/sys/class/gpio/gpio227/value
+			case "$RUMBLE_PIN" in
+				/sys/class/gpio/gpio*/value)
+					RUMBLE_GPIO=${RUMBLE_PIN%/value}
+					[ -e "$RUMBLE_GPIO" ] || printf "%s" "${RUMBLE_GPIO#/sys/class/gpio/gpio}" >/sys/class/gpio/export
+					printf "out" >"$RUMBLE_GPIO/direction"
+					printf "0" >"$RUMBLE_PIN"
+					;;
+			esac
 			;;
 		rk-g350-v)
 			G350_RUMBLE_GPIO=/sys/class/gpio/gpio15

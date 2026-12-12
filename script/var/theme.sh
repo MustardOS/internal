@@ -21,12 +21,18 @@ DEVICE_THEME_FIX() {
 	ROLE="$1"
 	IMAGE="$2"
 
-	case "$(GET_VAR "device" "board/name")" in
-		rg28xx-h)
-			convert "$IMAGE" -rotate 270 "$IMAGE"
-			printf "Rotated '%s' image: %s\n" "$ROLE" "$IMAGE"
-			;;
+	FIX_ROTATE=$(GET_VAR "device" "screen/bootlogo_rotate")
+	case "$FIX_ROTATE" in
+		'' | 0) return 0 ;;
 	esac
+
+	case "$IMAGE" in
+		*.bmp) FIX_OUT="BMP3:$IMAGE" ;;
+		*) FIX_OUT=$IMAGE ;;
+	esac
+
+	magick "$IMAGE" -rotate "$FIX_ROTATE" "$FIX_OUT" &&
+		printf "Rotated '%s' image: %s\n" "$ROLE" "$IMAGE"
 }
 
 THEME_PNG_IMAGE() {
@@ -308,12 +314,6 @@ SHOW_SPLASH() {
 	ROTATE=$(GET_VAR "device" "screen/splash_rotate")
 	case "$ROTATE" in
 		0 | 90 | 180 | 270) ;;
-		"")
-			case "$(GET_VAR "device" "board/name")" in
-				rg28xx-h | rg-vita-pro) ROTATE=270 ;;
-				*) ROTATE=0 ;;
-			esac
-			;;
 		*) ROTATE=0 ;;
 	esac
 
@@ -388,7 +388,10 @@ EOF
 
 	[ -z "$BACKGROUND_GRADIENT_COLOUR" ] && BACKGROUND_GRADIENT_COLOUR="$BACKGROUND_COLOUR"
 
+	SPLASH_FB=$(GET_VAR "device" "screen/splash_fb")
+
 	set -- -r "$ROTATE" -s "$SCALE" -g "${BACKGROUND_COLOUR}:${BACKGROUND_GRADIENT_COLOUR}"
+	[ -n "$SPLASH_FB" ] && set -- "$@" -f "$SPLASH_FB"
 	[ -n "$READY_PATH" ] && set -- "$@" -n "$READY_PATH"
 
 	# Always leave a trace, and not as a .log since boot wipes those before it can be read
@@ -403,6 +406,7 @@ EOF
 	if [ "$ROLE" = content ]; then
 		set -- -r "$ROTATE" -s "$SCALE" -g "${BACKGROUND_COLOUR}:${BACKGROUND_GRADIENT_COLOUR}" \
 			-l "$MUOS_LOG_DIR/musplash.trace"
+		[ -n "$SPLASH_FB" ] && set -- "$@" -f "$SPLASH_FB"
 		[ "$CONTENT_PLAY" -eq 1 ] 2>/dev/null && set -- "$@" -p
 		case "$CONTENT_SECONDS" in
 			finish | press) set -- "$@" -d "$CONTENT_SECONDS" ;;

@@ -125,12 +125,26 @@ ENSURE_AUDIO_OUTPUT() {
 		amixer -q -c "$AUDIO_CARD" sset Speaker on 2>/dev/null
 	fi
 
-	case "$(GET_VAR "device" "board/name")" in
-		rg*) ;;
-		*) return 0 ;;
-	esac
+	AUDIO_OUTPUTS=$(GET_VAR "device" "audio/outputs")
+	AUDIO_OUTPUTS_HP=$(GET_VAR "device" "audio/outputs_hp")
+	AUDIO_OUTPUTS_OFF=
 
-	for AUDIO_SWITCH in LINEOUT SPK; do
+	if [ -n "$AUDIO_OUTPUTS_HP" ]; then
+		if [ -e "$HEADPHONE_FLAG" ]; then
+			AUDIO_OUTPUTS_OFF=$AUDIO_OUTPUTS
+			AUDIO_OUTPUTS=$AUDIO_OUTPUTS_HP
+		else
+			AUDIO_OUTPUTS_OFF=$AUDIO_OUTPUTS_HP
+		fi
+	fi
+
+	for AUDIO_SWITCH in $AUDIO_OUTPUTS_OFF; do
+		amixer -q -c "$AUDIO_CARD" sset "$AUDIO_SWITCH" off 2>/dev/null
+	done
+
+	[ -n "$AUDIO_OUTPUTS" ] || return 0
+
+	for AUDIO_SWITCH in $AUDIO_OUTPUTS; do
 		AUDIO_STATE=$(amixer -c "$AUDIO_CARD" sget "$AUDIO_SWITCH" 2>/dev/null) || continue
 		[ -n "$AUDIO_STATE" ] || continue
 
@@ -141,6 +155,25 @@ ENSURE_AUDIO_OUTPUT() {
 				;;
 		esac
 	done
+}
+
+AUDIO_WARMUP() {
+	WARMUP_CARD="${1:-0}"
+	WARMUP_MS=$(GET_VAR "device" "audio/warmup")
+	case "$WARMUP_MS" in
+		'' | 0 | *[!0-9]*) return 0 ;;
+	esac
+
+	for WARMUP_SWITCH in $(GET_VAR "device" "audio/warmup_off"); do
+		amixer -q -c "$WARMUP_CARD" sset "$WARMUP_SWITCH" off 2>/dev/null
+	done
+
+	WARMUP_SAMPLES=$((48000 * WARMUP_MS / 1000))
+	if [ "${2:-}" = alsa ]; then
+		timeout 5 aplay -q -D default -t raw -f S16_LE -r 48000 -c 2 -s "$WARMUP_SAMPLES" /dev/zero >/dev/null 2>&1
+	else
+		timeout 5 pw-play --raw --format s16 --rate 48000 --channels 2 -n "$WARMUP_SAMPLES" /dev/zero >/dev/null 2>&1
+	fi
 }
 
 RESET_MIXER() {

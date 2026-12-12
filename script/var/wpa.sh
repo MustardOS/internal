@@ -37,3 +37,23 @@ WPA_NETWORK() {
 
 	printf 'network={\n\tssid=%s\n\tscan_ssid=1\n\t%s\n\tpriority=%s\n}\n' "$WPA_SSID" "$WPA_KEY" "$3"
 }
+
+WIFI_POWER_SAVE() {
+	WPS_IFACE=$(GET_VAR "device" "network/iface")
+	[ -n "$WPS_IFACE" ] && [ -d "/sys/class/net/$WPS_IFACE" ] || return 0
+	[ -L "/sys/class/net/$WPS_IFACE/phy80211" ] || [ -d "/sys/class/net/$WPS_IFACE/wireless" ] || return 0
+
+	if [ -L "/sys/class/net/$WPS_IFACE/phy80211" ] && command -v iw >/dev/null 2>&1; then
+		iw dev "$WPS_IFACE" set power_save "$1" 2>/dev/null
+	else
+		iwconfig "$WPS_IFACE" power "$1" 2>/dev/null
+	fi
+}
+
+WIFI_POWER_SAVE_SYNC() {
+	if [ -e "$IS_IDLE" ]; then
+		WIFI_POWER_SAVE on
+	else
+		WIFI_POWER_SAVE off
+	fi
+}

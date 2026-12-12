@@ -80,6 +80,8 @@ case "$1" in
 	0 | 1)
 		SWITCH_OUTPUT_VOLUME "$1" "${2:-0}"
 
+		[ -z "$(GET_VAR "device" "audio/outputs_hp")" ] || ENSURE_AUDIO_OUTPUT "$(cat "$ALSA_CARD_FILE" 2>/dev/null)"
+
 		[ "$BOARD" = "rk-pixel-2" ] || exit 0
 
 		if [ "$1" -eq 1 ]; then

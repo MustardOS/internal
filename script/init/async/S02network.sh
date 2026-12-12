@@ -229,10 +229,11 @@ DISCONNECT_WIRELESS() {
 }
 
 DISABLE_POWER_SAVE() {
-	case "$NET_DRIVER_TYPE" in
-		wext) iwconfig "$IFCE" power off ;;
-		*) iw dev "$IFCE" set power_save off ;;
-	esac
+	if [ "$NET_DRIVER_TYPE" != wext ] && command -v iw >/dev/null 2>&1; then
+		iw dev "$IFCE" set power_save off
+	else
+		iwconfig "$IFCE" power off
+	fi
 }
 
 RELOAD_REGDB() {
@@ -259,13 +260,29 @@ TUNE_WIRELESS_POWER() {
 	for TUNE_CONTROL in "$SCN_PATH/$TUNE_IFACE/device/power/control" "$SCN_PATH/$TUNE_IFACE/device/../power/control"; do
 		[ -w "$TUNE_CONTROL" ] && printf 'on' >"$TUNE_CONTROL"
 	done
-	if [ "$NET_DRIVER_TYPE" != wext ] && [ -L "$SCN_PATH/$TUNE_IFACE/phy80211" ]; then
+	if [ "$NET_DRIVER_TYPE" != wext ] && [ -L "$SCN_PATH/$TUNE_IFACE/phy80211" ] && command -v iw >/dev/null 2>&1; then
 		iw dev "$TUNE_IFACE" set power_save off 2>/dev/null
 		iw dev "$TUNE_IFACE" set txpower auto 2>/dev/null
 	else
 		iwconfig "$TUNE_IFACE" power off 2>/dev/null
 		iwconfig "$TUNE_IFACE" txpower auto 2>/dev/null
 	fi
+
+	APPLY_TX_POWER "$TUNE_IFACE"
+}
+
+APPLY_TX_POWER() {
+	TX_IFACE=$1
+	TX_DBM=$(GET_VAR "device" "network/txpower")
+	case "$TX_DBM" in
+		'' | *[!0-9]*) return 0 ;;
+	esac
+
+	if [ "$NET_DRIVER_TYPE" != wext ] && [ -L "$SCN_PATH/$TX_IFACE/phy80211" ] && command -v iw >/dev/null 2>&1; then
+		iw dev "$TX_IFACE" set txpower fixed "$((TX_DBM * 100))" 2>/dev/null && return 0
+	fi
+
+	iwconfig "$TX_IFACE" txpower "$TX_DBM" 2>/dev/null
 }
 
 INTERFACE_USES_CONFIGURED_DRIVER() {
@@ -404,17 +421,10 @@ UNLOAD_MODULE() {
 	killall -q dhcpcd udhcpc
 	sleep 2
 
-	# We no longer remove the network module for any H700 based devices!
-	# Bluetooth relies on the same chipset...
-	case "$BOARD_NAME" in
-		rg*) ;;
-		*)
-			if MODULE_LOADED "$NET_NAME"; then
-				modprobe -qr "$NET_NAME"
-				sleep 2
-			fi
-			;;
-	esac
+	if [ "$(GET_VAR "device" "network/keep_module")" != 1 ] && MODULE_LOADED "$NET_NAME"; then
+		modprobe -qr "$NET_NAME"
+		sleep 2
+	fi
 
 	[ -f "$RESOLV_CONF.bak" ] && mv -f "$RESOLV_CONF.bak" "$RESOLV_CONF"
 
@@ -807,6 +817,8 @@ WIFI_CONFIG() {
 			;;
 	esac
 
+	APPLY_TX_POWER "$IFCE"
+
 	NET_STATUS "ASSOCIATING"
 	WAIT_NETWORK_ASSOC || return $?
 	WAIT_CARRIER || return $?
@@ -816,6 +828,13 @@ WIFI_CONFIG() {
 
 IP_DHCP() {
 	NET_STATUS "WAITING_IP"
+
+	DHCPCD_BROADCAST=
+	UDHCPC_BROADCAST=
+	if [ "$(GET_VAR "device" "network/dhcp_broadcast")" = 1 ]; then
+		DHCPCD_BROADCAST=-J
+		UDHCPC_BROADCAST=-B
+	fi
 
 	if command -v dhcpcd >/dev/null 2>&1; then
 		LOG_INFO "$0" 0 "NETWORK" "dhcpcd was found!"
@@ -828,7 +847,7 @@ IP_DHCP() {
 
 		rm -f "$DHCPCD_LOG"
 
-		if ! dhcpcd -4 -q -f "$DHCP_CONF_RUN" "$IFCE" >"$DHCPCD_LOG" 2>&1; then
+		if ! dhcpcd -4 -q $DHCPCD_BROADCAST -f "$DHCP_CONF_RUN" "$IFCE" >"$DHCPCD_LOG" 2>&1; then
 			LOG_ERROR "$0" 0 "NETWORK" "$(printf "dhcpcd failed using %s" "$DHCP_CONF_RUN")"
 			LOG_DHCPCD_OUTPUT
 			FAIL_WITH "DHCP_FAILED" "$RC_DHCP_FAILED"
@@ -838,7 +857,7 @@ IP_DHCP() {
 		LOG_INFO "$0" 0 "NETWORK" "udhcpc was found!"
 		DHCP_HOSTNAME=$(hostname 2>/dev/null)
 		[ -n "$DHCP_HOSTNAME" ] || DHCP_HOSTNAME="muos"
-		if ! timeout 20 udhcpc -i "$IFCE" -F "$DHCP_HOSTNAME" -n -q -t 5 -T 3 >/dev/null 2>&1; then
+		if ! timeout 20 udhcpc $UDHCPC_BROADCAST -i "$IFCE" -F "$DHCP_HOSTNAME" -n -q -t 5 -T 3 >/dev/null 2>&1; then
 			LOG_ERROR "$0" 0 "NETWORK" "udhcpc failed to acquire a lease"
 			FAIL_WITH "DHCP_FAILED" "$RC_DHCP_FAILED"
 			return $?
@@ -1211,6 +1230,8 @@ WIFI_CONFIG_PROFILES() {
 			;;
 	esac
 
+	APPLY_TX_POWER "$IFCE"
+
 	NET_STATUS "ASSOCIATING"
 	WAIT_NETWORK_ASSOC || return $?
 	WAIT_CARRIER || return $?
@@ -1286,6 +1307,8 @@ TRY_CONNECT() {
 			IP_STATIC || return $?
 		fi
 	fi
+
+	IS_WIRELESS_INTERFACE "$IFCE" && WIFI_POWER_SAVE_SYNC
 
 	IP=$(ip -4 -o addr show dev "$IFCE" | awk '{split($4, a, "/"); print a[1]; exit}')
 	if [ -n "$IP" ]; then

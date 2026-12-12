@@ -1,0 +1,42 @@
+application application
+chutney
+hook/awake hook
+hook/content_finish hook
+hook/content_start hook
+hook/network_connect hook
+hook/network_disconnect hook
+hook/shutdown hook
+hook/sleep hook
+hook/startup hook
+info/catalogue
+info/collection
+info/history
+info/launch
+info/layout
+info/name
+info/track
+lab
+log/boot
+log/profile
+log/dmesg
+log/retroarch retroarch
+network network
+package/catalogue catalogue
+package/config retroarch
+pickles
+profile
+save/drastic/backup external
+save/drastic/savestates external
+save/drastic-legacy/backup external
+save/drastic-legacy/savestates external
+save/file/OpenBOR-Ext external
+save/file/PPSSPP-Ext external
+save/file/YabaSanshiro-Ext external
+save/pico8/bbs external
+save/pico8/cdata external
+save/pico8/cstore external
+save/pico8/desktop external
+save/state/PPSSPP-Ext external
+save/state/YabaSanshiro-Ext external
+screenshot
+wasabi

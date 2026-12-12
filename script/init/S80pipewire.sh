@@ -497,6 +497,7 @@ DO_START() {
 	LOG_SUCCESS "$0" 0 "PIPEWIRE" "$(printf "PipeWire socket is available (%s)" "$PW_SOCKET")"
 	wpctl set-mute @DEFAULT_AUDIO_SINK@ 1 >/dev/null 2>&1
 
+	AUDIO_WARMUP 0
 	ENSURE_AUDIO_OUTPUT 0
 
 	wpctl set-volume @DEFAULT_AUDIO_SINK@ "$(GET_SAVED_AUDIO_VOLUME)%" >/dev/null 2>&1
@@ -780,6 +781,7 @@ ALSA_START() {
 
 	alsactl -U -f "$DEVICE_CONTROL_DIR/asound.state" restore >/dev/null 2>&1
 	RECOVER_AUDIO_HARDWARE
+	AUDIO_WARMUP "$ALSA_CARD_NUM" alsa
 	ENSURE_AUDIO_OUTPUT "$ALSA_CARD_NUM"
 	RESET_MIXER
 

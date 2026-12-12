@@ -4,6 +4,7 @@
 MUOS_DISPLAY_LOADED=1
 [ -n "${MUOS_CONFIG_LOADED-}" ] || . "${MUOS_VAR_DIR:-/opt/muos/script/var}/config.sh"
 [ -n "${MUOS_GOVERNOR_LOADED-}" ] || . "${MUOS_VAR_DIR:-/opt/muos/script/var}/governor.sh"
+[ -n "${MUOS_WPA_LOADED-}" ] || . "${MUOS_VAR_DIR:-/opt/muos/script/var}/wpa.sh"
 
 RGB_EXTERNAL() {
 	[ "$(GET_VAR "config" "settings/rgb/mode")" = 10 ]
@@ -310,6 +311,8 @@ DISPLAY_IDLE() {
 
 	: >"$IS_IDLE"
 
+	WIFI_POWER_SAVE on
+
 	# muhotkey has dropped the CPU to the idle governor, so release the clocks a
 	# performance session pinned alongside it and remember to pin them again.
 	if [ -s "$MUOS_RUN_DIR/dmc_governor" ]; then
@@ -332,6 +335,8 @@ DISPLAY_ACTIVE() {
 	printf 0 >"$IDLE_STATE"
 
 	[ -e "$IS_IDLE" ] && rm -f "$IS_IDLE"
+
+	WIFI_POWER_SAVE off
 
 	if [ -e "$MUOS_RUN_DIR/idle_devfreq" ]; then
 		rm -f "$MUOS_RUN_DIR/idle_devfreq"

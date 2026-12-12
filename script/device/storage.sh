@@ -58,13 +58,15 @@ MOUNT_READY() {
 
 	KERNEL_TUNING "$DEV"
 
-	for STORAGE_DIR in ROMS ARCHIVE ports; do
+	while read -r STORAGE_DIR STORAGE_CAP; do
+		[ -n "$STORAGE_DIR" ] || continue
+		[ -z "$STORAGE_CAP" ] || CAPABLE "$STORAGE_CAP" || continue
 		if ! mkdir -p "$MOUNT_POINT/$STORAGE_DIR"; then
 			LOG_ERROR "$0" 0 "STORAGE" "Could not create $MOUNT_POINT/$STORAGE_DIR"
 			UNMOUNT_DEVICE || LOG_ERROR "$0" 0 "STORAGE" "Could not unmount $MOUNT_POINT"
 			return 1
 		fi
-	done
+	done <"$MUOS_SHARE_DIR/conf/storage.dirs"
 
 	if [ -d "$MOUNT_POINT/MUOS/info/name" ]; then
 		SYNC_FILE "$ROM_MOUNT" "$MOUNT_POINT" "MUOS/info/name/tag.txt" size "atomic,verify"

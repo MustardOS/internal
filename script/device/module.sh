@@ -66,8 +66,12 @@ if [ ! -f "$DEPMOD_STAMP" ] || [ -n "$(find "$MODULES_DIR" -newer "$DEPMOD_STAMP
 	depmod -a 2>/dev/null && touch "$DEPMOD_STAMP"
 fi
 
+GPU_MODULE=$(GET_VAR "device" "board/gpu_module")
+
 case "$1" in
 	load)
+		[ -z "$GPU_MODULE" ] || modprobe -q "$GPU_MODULE" || LOG_ERROR "$0" 0 "MODULE" "$(printf "Could not load %s" "$GPU_MODULE")"
+
 		case "$BOARD_NAME" in
 			gcs-h36s)
 				GCS_GPU_STACK
@@ -187,6 +191,7 @@ case "$1" in
 		;;
 	unload)
 		[ "$HAS_NETWORK" -eq 1 ] && modprobe -qr "$NET_NAME"
+		[ -z "$GPU_MODULE" ] || modprobe -qr "$GPU_MODULE"
 
 		case "$BOARD_NAME" in
 			gcs-h36s) rmmod dc_sunxi 2>/dev/null ;;

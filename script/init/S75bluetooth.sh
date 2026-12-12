@@ -19,6 +19,14 @@ case "${1:-start}" in
 esac
 
 BOARD_NAME=$(GET_VAR "device" "board/name")
+BT_ATTACH=$(GET_VAR "device" "bluetooth/attach")
+BT_MODULE=$(GET_VAR "device" "bluetooth/module")
+BT_WAKE=$(GET_VAR "device" "bluetooth/wake")
+BT_BUILTIN=$(GET_VAR "device" "bluetooth/builtin")
+BT_SHARED_WIFI=$(GET_VAR "device" "bluetooth/shared_wifi")
+BT_XR_MAC=$(GET_VAR "device" "bluetooth/xr_mac")
+HCI_NAME=rtk_hciattach
+[ -z "$BT_ATTACH" ] || HCI_NAME=$(basename "${BT_ATTACH%% *}")
 
 BT_DAEMON="/usr/libexec/bluetooth/bluetoothd"
 
@@ -79,85 +87,75 @@ STOP_PROC() {
 }
 
 ATTACH_HCI() {
-	STOP_PROC "rtk_hciattach" "$HCI_PID"
+	STOP_PROC "$HCI_NAME" "$HCI_PID"
 	rfkill unblock bluetooth 2>/dev/null
 
-	case "$BOARD_NAME" in
-		rg-vita*) return 1 ;;
-		rg*)
-			modprobe /lib/modules/4.9.170/kernel/drivers/bluetooth/rtl_btlpm.ko
-			rtk_hciattach -n -s 115200 /dev/ttyS1 rtk_h5 >/dev/null 2>&1 &
-			;;
-		tui*)
-			rtk_hciattach -n -s 115200 ttyS1 xradio >/dev/null 2>&1 &
-			;;
-		*) return 1 ;;
-	esac
+	[ -n "$BT_ATTACH" ] || return 1
+
+	[ -z "$BT_MODULE" ] || modprobe -q "$BT_MODULE" 2>/dev/null
+	[ -z "$BT_WAKE" ] || printf "1" >"$BT_WAKE" 2>/dev/null
+	$BT_ATTACH >/dev/null 2>&1 &
 	printf "%s" "$!" >"$HCI_PID"
 }
 
 DO_START() {
 	SET_STATE starting
 
-	case "$BOARD_NAME" in
-		rg-vita*) ;; # Add this at some stage...
-		rg*)
-			NET_NAME=$(GET_VAR "device" "network/name")
-			HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
-			if [ "${HAS_NETWORK:-0}" -ne 0 ] && [ -n "$NET_NAME" ]; then
-				LOG_INFO "$0" 0 "BLUETOOTH" "Preparing shared wireless hardware..."
-				if ! /opt/muos/script/init/async/S02network.sh load; then
-					LOG_WARN "$0" 0 "BLUETOOTH" "Shared wireless hardware did not initialise"
-				fi
-			fi
-			;;
-		tui*)
-			LOG_INFO "$0" 0 "BLUETOOTH" "Unblocking Bluetooth hardware (tui/xradio variant)"
-			rfkill unblock all 2>/dev/null
-			sleep 1
-			if [ ! -f /etc/bluetooth/xr_bt.conf ]; then
-				WIFI_IFACE=$(GET_VAR "device" "network/iface_active")
-				[ -n "$WIFI_IFACE" ] || WIFI_IFACE=$(GET_VAR "device" "network/iface")
-				WIFI_MAC=$(cat "/sys/class/net/$WIFI_IFACE/address" 2>/dev/null)
-				if [ -n "$WIFI_MAC" ]; then
-					FIRST_HEX=$(printf "%s" "$WIFI_MAC" | cut -d: -f1)
-					REST=$(printf "%s" "$WIFI_MAC" | cut -d: -f2-)
-					LOCAL_FIRST=$(printf "%02x" "$(( 0x$FIRST_HEX | 0x02 ))")
-					BT_MAC_SPACE=$(printf "%s %s" "$LOCAL_FIRST" "$(printf "%s" "$REST" | tr ':' ' ')")
-					mkdir -p /etc/bluetooth
-					printf "%s\n" "$BT_MAC_SPACE" >/etc/bluetooth/xr_bt.conf
-					LOG_INFO "$0" 0 "BLUETOOTH" "$(printf "Created XR829 BT MAC config: %s" "$BT_MAC_SPACE")"
-				else
-					LOG_WARN "$0" 0 "BLUETOOTH" "$(printf "Cannot derive BT MAC: %s address not available" "${WIFI_IFACE:-wireless interface}")"
-				fi
-			fi
-			;;
-		*)
-			LOG_INFO "$0" 0 "BLUETOOTH" "$(printf "No Bluetooth HCI attachment needed for board '%s'" "$BOARD_NAME")"
-			SET_STATE unavailable
-			return 0
-			;;
-	esac
+	if [ -z "$BT_ATTACH" ] && [ "$BT_BUILTIN" != 1 ]; then
+		LOG_INFO "$0" 0 "BLUETOOTH" "$(printf "No Bluetooth HCI attachment needed for board '%s'" "$BOARD_NAME")"
+		SET_STATE unavailable
+		return 0
+	fi
 
-	case "$BOARD_NAME" in
-		rg-vita*)
-			WAIT_UNTIL HCI_READY || true
-			;;
-		*)
-			HCI_ATTEMPT=0
-			while ! HCI_READY && [ "$HCI_ATTEMPT" -lt "$HCI_ATTEMPTS" ]; do
-				HCI_ATTEMPT=$((HCI_ATTEMPT + 1))
-				LOG_INFO "$0" 0 "BLUETOOTH" "$(printf "Attaching HCI device (attempt %s/%s)" "$HCI_ATTEMPT" "$HCI_ATTEMPTS")"
-				ATTACH_HCI || break
-				WAIT_UNTIL HCI_READY && break
-				sleep 0.5
-			done
-			;;
-	esac
+	if [ "$BT_SHARED_WIFI" = 1 ]; then
+		NET_NAME=$(GET_VAR "device" "network/name")
+		HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
+		if [ "${HAS_NETWORK:-0}" -ne 0 ] && [ -n "$NET_NAME" ]; then
+			LOG_INFO "$0" 0 "BLUETOOTH" "Preparing shared wireless hardware..."
+			if ! /opt/muos/script/init/async/S02network.sh load; then
+				LOG_WARN "$0" 0 "BLUETOOTH" "Shared wireless hardware did not initialise"
+			fi
+		fi
+	fi
+
+	if [ -n "$BT_XR_MAC" ]; then
+		LOG_INFO "$0" 0 "BLUETOOTH" "Unblocking Bluetooth hardware (xradio variant)"
+		rfkill unblock all 2>/dev/null
+		sleep 1
+		if [ ! -f "$BT_XR_MAC" ]; then
+			WIFI_IFACE=$(GET_VAR "device" "network/iface_active")
+			[ -n "$WIFI_IFACE" ] || WIFI_IFACE=$(GET_VAR "device" "network/iface")
+			WIFI_MAC=$(cat "/sys/class/net/$WIFI_IFACE/address" 2>/dev/null)
+			if [ -n "$WIFI_MAC" ]; then
+				FIRST_HEX=$(printf "%s" "$WIFI_MAC" | cut -d: -f1)
+				REST=$(printf "%s" "$WIFI_MAC" | cut -d: -f2-)
+				LOCAL_FIRST=$(printf "%02x" "$((0x$FIRST_HEX | 0x02))")
+				BT_MAC_SPACE=$(printf "%s %s" "$LOCAL_FIRST" "$(printf "%s" "$REST" | tr ':' ' ')")
+				mkdir -p "$(dirname "$BT_XR_MAC")"
+				printf "%s\n" "$BT_MAC_SPACE" >"$BT_XR_MAC"
+				LOG_INFO "$0" 0 "BLUETOOTH" "$(printf "Created XR829 BT MAC config: %s" "$BT_MAC_SPACE")"
+			else
+				LOG_WARN "$0" 0 "BLUETOOTH" "$(printf "Cannot derive BT MAC: %s address not available" "${WIFI_IFACE:-wireless interface}")"
+			fi
+		fi
+	fi
+
+	if [ -n "$BT_ATTACH" ]; then
+		HCI_ATTEMPT=0
+		while ! HCI_READY && [ "$HCI_ATTEMPT" -lt "$HCI_ATTEMPTS" ]; do
+			HCI_ATTEMPT=$((HCI_ATTEMPT + 1))
+			LOG_INFO "$0" 0 "BLUETOOTH" "$(printf "Attaching HCI device with '%s' (attempt %s/%s)" "$BT_ATTACH" "$HCI_ATTEMPT" "$HCI_ATTEMPTS")"
+			ATTACH_HCI || break
+			WAIT_UNTIL HCI_READY && break
+			sleep 0.5
+		done
+	else
+		WAIT_UNTIL HCI_READY || true
+	fi
 
 	if ! HCI_READY; then
 		LOG_WARN "$0" 0 "BLUETOOTH" "HCI device did not initialise after retries"
-		STOP_PROC "rtk_hciattach" "$HCI_PID"
+		STOP_PROC "$HCI_NAME" "$HCI_PID"
 		SET_STATE unavailable
 		return 1
 	fi
@@ -222,16 +220,14 @@ DO_STOP() {
 
 	if [ "${MUOS_HALT:-0}" -eq 1 ]; then
 		STOP_PROC "bluetoothd" "$BT_PID" &
-		STOP_PROC "rtk_hciattach" "$HCI_PID" &
+		STOP_PROC "$HCI_NAME" "$HCI_PID" &
 		wait
 	else
 		STOP_PROC "bluetoothd" "$BT_PID"
-		STOP_PROC "rtk_hciattach" "$HCI_PID"
+		STOP_PROC "$HCI_NAME" "$HCI_PID"
 	fi
 	rfkill block bluetooth 2>/dev/null
-	case "$BOARD_NAME" in
-		rg*) modprobe -qr rtl_btlpm 2>/dev/null ;;
-	esac
+	[ -z "$BT_MODULE" ] || modprobe -qr "$(basename "${BT_MODULE%.ko}")" 2>/dev/null
 	sleep 0.1
 
 	LOG_SUCCESS "$0" 0 "BLUETOOTH" "Bluetooth stack stopped"

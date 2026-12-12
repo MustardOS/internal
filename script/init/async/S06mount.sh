@@ -65,7 +65,8 @@ DO_START() {
 				[ -n "$BOOT_W" ] || BOOT_W=$(GET_VAR "device" "screen/width")
 				[ -n "$BOOT_H" ] || BOOT_H=$(GET_VAR "device" "screen/height")
 				BOOT_LOGO="$MUOS_SHARE_DIR/bootlogo/${BOOT_W}x${BOOT_H}/bootlogo.bmp"
-				[ -f "$BOOT_LOGO" ] && cp -f "$BOOT_LOGO" "$BOOT_MOUNT/bootlogo.bmp"
+				[ -f "$BOOT_LOGO" ] && cp -f "$BOOT_LOGO" "$BOOT_MOUNT/bootlogo.bmp" &&
+					DEVICE_THEME_FIX "bootlogo" "$BOOT_MOUNT/bootlogo.bmp" >/dev/null
 			fi
 			SET_VAR "device" "storage/boot/active" "1"
 			SET_VAR "device" "storage/boot/label" "$(blkid -o value -s LABEL "/dev/$DEVICE")"

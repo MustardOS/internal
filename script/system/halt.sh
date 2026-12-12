@@ -4,7 +4,6 @@
 . /opt/muos/script/var/service.sh
 . /opt/muos/script/var/theme.sh
 
-BOARD_NAME=$(GET_VAR "device" "board/name")
 RUMBLE_DEVICE="$(GET_VAR "device" "board/rumble")"
 RUMBLE_SETTING="$(GET_VAR "config" "settings/advanced/rumble")"
 
@@ -366,47 +365,54 @@ RUN_WITH_TIMEOUT 5 1 sync || LOG_WARN "$0" 0 "HALT" "Final disk sync did not com
 # hissing until they drain it, so both are powered down first.
 PMIC_POWER_OFF() {
 	[ "$ACTION" = poweroff ] || return 0
-	[ "$BOARD_NAME" = rg-vita-pro ] || return 0
 
-	/opt/muos/script/device/rg-vita-pro/amp.sh stop
+	RUN_DEVICE_SCRIPT amp.sh stop
 
-	PMIC_BUS=1
-	PMIC_ADDRESS=0x23
-	PMIC_REGISTER=0x72
+	PMIC_CONF=$(GET_VAR "device" "board/pmic_poweroff")
+	set -- $PMIC_CONF
+	[ "$#" -ge 4 ] || return 0
+	PMIC_BUS=$1
+	PMIC_ADDRESS=$2
+	PMIC_REGISTER=$3
+	PMIC_BIT=$4
 
-	[ -e "/sys/bus/i2c/devices/$PMIC_BUS-0023" ] || return 0
+	[ -e "/sys/bus/i2c/devices/$(printf '%d-%04x' "$PMIC_BUS" "$PMIC_ADDRESS")" ] || return 0
 	PMIC_VALUE=$(i2cget -f -y "$PMIC_BUS" "$PMIC_ADDRESS" "$PMIC_REGISTER" 2>/dev/null) || return 0
 	case "$PMIC_VALUE" in 0x[0-9a-fA-F][0-9a-fA-F]) ;; *) return 0 ;; esac
 
-	i2cset -f -y "$PMIC_BUS" "$PMIC_ADDRESS" "$PMIC_REGISTER" "$(printf '0x%02x' $((PMIC_VALUE | 0x01)))"
+	i2cset -f -y "$PMIC_BUS" "$PMIC_ADDRESS" "$PMIC_REGISTER" "$(printf '0x%02x' $((PMIC_VALUE | PMIC_BIT)))"
 }
 
 # A warm SoC reset can leave the H700 DRAM in a state which the bootloader
 # cannot retrain, making a reboot look like a shutdown. The AXP2202 provides a
 # one-shot hardware restart which fully power-cycles the SoC and DRAM while
-# keeping VRTC alive. Use it only on the H700/AXP2202 combination and retain the
-# normal kernel reboot below as a fallback if the PMIC cannot be reached.
+# keeping VRTC alive. board/pmic_restart names the PMIC, and the normal kernel
+# reboot below stays as a fallback if the PMIC cannot be reached.
 PMIC_RESTART() {
 	[ "$ACTION" = reboot ] || return 0
-	grep -aq 'allwinner,h616' /proc/device-tree/compatible 2>/dev/null || return 0
 
-	PMIC_BUS=5
-	PMIC_ADDRESS=0x34
-	PMIC_REGISTER=0x27
-	PMIC_DEVICE="/sys/bus/i2c/devices/$PMIC_BUS-0034"
+	PMIC_CONF=$(GET_VAR "device" "board/pmic_restart")
+	set -- $PMIC_CONF
+	[ "$#" -ge 4 ] || return 0
+	PMIC_BUS=$1
+	PMIC_ADDRESS=$2
+	PMIC_REGISTER=$3
+	PMIC_BIT=$4
+	PMIC_NAME=${5:-}
+	PMIC_DEVICE="/sys/bus/i2c/devices/$(printf '%d-%04x' "$PMIC_BUS" "$PMIC_ADDRESS")"
 
 	[ -e "$PMIC_DEVICE" ] || return 0
-	[ "$(cat "$PMIC_DEVICE/name" 2>/dev/null)" = axp2202 ] || return 0
+	[ -z "$PMIC_NAME" ] || [ "$(cat "$PMIC_DEVICE/name" 2>/dev/null)" = "$PMIC_NAME" ] || return 0
 
 	PMIC_VALUE=$(i2cget -f -y "$PMIC_BUS" "$PMIC_ADDRESS" "$PMIC_REGISTER" 2>/dev/null) || return 0
 	case "$PMIC_VALUE" in 0x[0-9a-fA-F][0-9a-fA-F]) ;; *) return 0 ;; esac
 
-	PMIC_RESTART_VALUE=$(printf '0x%02x' $((PMIC_VALUE | 0x02)))
-	LOG_INFO "$0" 0 "HALT" "Requesting H700 PMIC power-cycle"
+	PMIC_RESTART_VALUE=$(printf '0x%02x' $((PMIC_VALUE | PMIC_BIT)))
+	LOG_INFO "$0" 0 "HALT" "Requesting PMIC power-cycle"
 	if i2cset -f -y "$PMIC_BUS" "$PMIC_ADDRESS" "$PMIC_REGISTER" "$PMIC_RESTART_VALUE"; then
 		sleep 2
 	else
-		LOG_WARN "$0" 0 "HALT" "H700 PMIC power-cycle request failed"
+		LOG_WARN "$0" 0 "HALT" "PMIC power-cycle request failed"
 	fi
 }
 
@@ -415,6 +421,7 @@ PMIC_POWER_OFF
 PMIC_RESTART
 "$ACTION" -f
 
-case "$ACTION:$BOARD_NAME" in
-	poweroff:rg*) echo 0x1801 >"/sys/class/axp/axp_reg" ;;
-esac
+if [ "$ACTION" = poweroff ]; then
+	POWEROFF_WRITE=$(GET_VAR "device" "board/poweroff_write")
+	[ -z "$POWEROFF_WRITE" ] || echo "${POWEROFF_WRITE#* }" >"${POWEROFF_WRITE%% *}"
+fi

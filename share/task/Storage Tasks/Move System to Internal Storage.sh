@@ -12,7 +12,7 @@
 TASK_BEGIN "move_system_internal" "Move System to Internal Storage"
 
 SCRIPT_PATH=$(readlink -f "$0")
-EMMC_MODULE=/opt/muos/device/module/tui_emmc.ko
+EMMC_MODULE=$(GET_VAR "device" "storage/emmc_module")
 
 SD=mmcblk0
 LOGICAL_OFFSET=40960
@@ -204,10 +204,8 @@ EOF
 
 TASK_STATUS "Checking Device"
 
-case "$(GET_VAR "device" "board/name")" in
-	tui-*) ;;
-	*) FAIL "unsupported" "This task is only for TrimUI devices" ;;
-esac
+[ "$(GET_VAR "device" "storage/emmc_install")" = 1 ] && [ -n "$EMMC_MODULE" ] ||
+	FAIL "unsupported" "This task is only for TrimUI devices"
 
 [ "$(findmnt -n -o SOURCE /)" = "/dev/${SD}p5" ] ||
 	FAIL "not_sd" "Start MustardOS from the SD card to move it to internal storage"

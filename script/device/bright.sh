@@ -15,7 +15,6 @@ DEVICE_MODE=$(GET_VAR "config" "boot/device_mode")
 INC_BRIGHT=$(GET_VAR "config" "settings/advanced/incbright")
 CURR_BRIGHT=$(GET_VAR "config" "settings/general/brightness")
 MAX_BRIGHT=$(GET_VAR "device" "screen/bright")
-BOARD_NAME=$(GET_VAR "device" "board/name")
 
 FB_BLANK="/tmp/fb_blank"
 MUX_BLANK="/tmp/mux_blank"
@@ -65,7 +64,7 @@ SET_CURRENT() {
 	# Keep framebuffer blank state in sync...
 	if [ "$CURRENT_BLANK" -ne "$DESIRED_BLANK" ]; then
 		SET_BLANK "$DESIRED_BLANK"
-	elif [ "$FORCE" -eq 1 ] && [ "$BOARD_NAME" != rk-g350-v ]; then
+	elif [ "$FORCE" -eq 1 ] && [ "$(GET_VAR "device" "screen/no_force_blank")" != 1 ]; then
 		SET_BLANK "$DESIRED_BLANK" 1
 	fi
 

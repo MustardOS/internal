@@ -9,7 +9,6 @@ FACTORY_RESET=$(GET_VAR "config" "boot/factory_reset")
 OVERDRIVE=$(GET_VAR "config" "settings/advanced/overdrive")
 THERMAL=$(GET_VAR "config" "settings/advanced/thermal")
 
-BOARD_NAME=$(GET_VAR "device" "board/name")
 HAS_TOUCH=$(GET_VAR "device" "board/touch")
 
 INIT_SELF="/opt/muos/script/init/async/S05device.sh"
@@ -54,7 +53,7 @@ DO_START() {
 	/opt/muos/script/device/headphone.sh watch &
 
 	# Follow headphone jacks and USB-C headphones and earbuds as they come and go
-	/opt/muos/script/var/process.sh start muaudio /opt/muos/frontend/daemon/muaudio "$(GET_VAR "device" "board/name")"
+	/opt/muos/script/var/process.sh start muaudio /opt/muos/frontend/daemon/muaudio "$(GET_VAR "device" "audio/jack_detect")"
 
 	# Swap the speaker audio if set
 	/opt/muos/script/device/speaker.sh &
@@ -62,15 +61,11 @@ DO_START() {
 	# Calibrate user setting joystick values if set
 	/opt/muos/script/device/joycal.sh &
 
-	case "$BOARD_NAME" in
-		rg-vita*)
-			if [ "$HAS_TOUCH" -eq 1 ]; then
-				# Initialise Touch Screen
-				modprobe synaptics_dsx_core
-				modprobe synaptics_dsx_i2c
-			fi
-			;;
-	esac
+	if [ "$HAS_TOUCH" -eq 1 ]; then
+		for TOUCH_MODULE in $(GET_VAR "device" "board/touch_modules"); do
+			modprobe "$TOUCH_MODULE"
+		done
+	fi
 
 	if [ "$(GET_VAR "device" "screen/set_alpha")" = "1" ]; then
 		# Modified GPU parameters

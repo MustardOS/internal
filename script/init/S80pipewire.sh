@@ -4,7 +4,6 @@
 
 PF_INTERNAL=$(GET_VAR "device" "audio/pf_internal")
 PF_EXTERNAL=$(GET_VAR "device" "audio/pf_external")
-BOARD_NAME=$(GET_VAR "device" "board/name")
 
 SPEAKER_GPIO=$(GET_VAR "device" "audio/speaker_gpio")
 
@@ -513,8 +512,8 @@ DO_START() {
 }
 
 DO_PRIME() {
-	case "$(GET_VAR "device" "board/name")" in
-		rg-vita-pro)
+	case "$(GET_VAR "device" "audio/prime_mode")" in
+		route)
 			if ! SOCKET_READY; then
 				LOG_WARN "$0" 0 "PIPEWIRE" "Audio output priming skipped because PipeWire is unavailable"
 				exit 1
@@ -529,7 +528,7 @@ DO_PRIME() {
 			}
 			exit 0
 			;;
-		tui*) ;;
+		full) ;;
 		*) exit 0 ;;
 	esac
 
@@ -564,18 +563,7 @@ DO_SPEAKER_OFF() {
 }
 
 RECOVER_AUDIO_HARDWARE() {
-	case "$BOARD_NAME" in
-		rg-vita-pro)
-			amixer -q -c rockchipes8388 cset name='Speaker Switch' on >/dev/null 2>&1
-			amixer -q -c rockchipes8388 cset name='spk switch' on >/dev/null 2>&1
-			case "$(amixer -c rockchipes8388 cget name='PCM Volume' 2>/dev/null)" in
-				*": values=0,0"*)
-					LOG_WARN "$0" 0 "PIPEWIRE" "Saved audio state was silent, restoring the speaker level"
-					amixer -q -c rockchipes8388 cset name='PCM Volume' 100% >/dev/null 2>&1
-					;;
-			esac
-			;;
-	esac
+	RUN_DEVICE_SCRIPT codec.sh recover
 }
 
 STORE_AUDIO_STATE() {
@@ -590,12 +578,7 @@ STORE_AUDIO_STATE() {
 }
 
 QUIESCE_AUDIO_HARDWARE() {
-	case "$BOARD_NAME" in
-		rg-vita-pro)
-			amixer -q -c rockchipes8388 cset name='Speaker Switch' off >/dev/null 2>&1
-			amixer -q -c rockchipes8388 cset name='spk switch' off >/dev/null 2>&1
-			;;
-	esac
+	RUN_DEVICE_SCRIPT codec.sh quiesce
 }
 
 DO_STOP() {
@@ -806,15 +789,15 @@ ALSA_STOP() {
 
 ALSA_PRIME() {
 	PRIME_DEVICE=default
-	case "$BOARD_NAME" in
-		rg-vita-pro)
+	case "$(GET_VAR "device" "audio/prime_mode")" in
+		route)
 			PRIME_AUDIO_OUTPUT || {
 				LOG_WARN "$0" 0 "AUDIO" "Audio output priming did not complete"
 				exit 1
 			}
 			exit 0
 			;;
-		tui*) ;;
+		full) ;;
 		*) exit 0 ;;
 	esac
 

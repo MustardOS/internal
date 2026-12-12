@@ -6,11 +6,12 @@ MUOS_STORAGE_LOADED=1
 [ -n "${MUOS_RUNTIME_LOADED-}" ] || . "${MUOS_VAR_DIR:-/opt/muos/script/var}/runtime.sh"
 
 SECONDARY_DEVICE() {
-	case "$(GET_VAR "device" "board/name"):$(GET_VAR "config" "danger/emmc")" in
-		rg-vita-pro:1) printf '%s\n' mmcblk0 ;;
-		tui-*:1) printf '%s\n' mmcblk2 ;;
-		*) GET_VAR "device" "storage/sdcard/dev" ;;
-	esac
+	EMMC_SECONDARY=$(GET_VAR "device" "storage/emmc_secondary")
+	if [ -n "$EMMC_SECONDARY" ] && [ "$(GET_VAR "config" "danger/emmc")" = 1 ]; then
+		printf '%s\n' "$EMMC_SECONDARY"
+	else
+		GET_VAR "device" "storage/sdcard/dev"
+	fi
 }
 
 READ_FIRST_LINE() {
@@ -110,15 +111,14 @@ WAIT_FOR_AUDIO_READY() {
 
 RESET_DPAD_MODE() {
 	BOARD_STICK_VALUE=${1:-$(GET_VAR "device" "board/stick")}
-	BOARD_NAME_VALUE=${2:-$(GET_VAR "device" "board/name")}
 	DPAD_SWAP_PATH=${3:-$(GET_VAR "device" "board/swap")}
 
 	IS_ONE "$BOARD_STICK_VALUE" && return 0
 	[ -n "$DPAD_SWAP_PATH" ] || return 0
 
-	case "$BOARD_NAME_VALUE" in
-		rg*) printf "0" >"$DPAD_SWAP_PATH" ;;
-		rk-pixel-2 | tui*) ENSURE_REMOVED_SYNC "$DPAD_SWAP_PATH" ;;
+	case "$(GET_VAR "device" "board/swap_mode")" in
+		value) printf "0" >"$DPAD_SWAP_PATH" ;;
+		file) ENSURE_REMOVED_SYNC "$DPAD_SWAP_PATH" ;;
 	esac
 }
 

@@ -212,10 +212,8 @@ BOARD_DEFAULT_KEYS="settings/power/sleep_mode"
 BOARD_DEFAULT() {
 	case "$1" in
 		settings/power/sleep_mode)
-			case "$(GET_VAR "device" "board/name")" in
-				rg34xx-sp | rg35xx-sp | rgsp) printf '1' ;;
-				*) printf '0' ;;
-			esac
+			BD_SLEEP=$(GET_VAR "device" "board/sleep_mode_default")
+			printf '%s' "${BD_SLEEP:-0}"
 			;;
 	esac
 }

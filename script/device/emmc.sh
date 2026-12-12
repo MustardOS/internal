@@ -5,27 +5,25 @@
 [ "${1:-load}" = load ] || exit 0
 [ "$(GET_VAR "config" "danger/emmc")" = 1 ] || exit 0
 
-case "$(GET_VAR "device" "board/name")" in
-	rg-vita-pro)
-		[ -b /dev/mmcblk0 ] || {
-			LOG_ERROR "$0" 0 "STORAGE" "Vita Pro internal eMMC was not found"
-			exit 1
-		}
-		LOG_INFO "$0" 0 "STORAGE" "Vita Pro internal storage available at /dev/mmcblk0"
-		exit 0
-		;;
-	tui-*)
-		EMMC_MODULE=/opt/muos/device/module/tui_emmc.ko
-		if [ ! -f "$EMMC_MODULE" ]; then
-			LOG_ERROR "$0" 0 "MODULE" "TrimUI internal storage module is missing"
-			exit 1
-		fi
+EMMC_MODULE=$(GET_VAR "device" "storage/emmc_module")
+EMMC_DEV=$(GET_VAR "device" "storage/emmc_dev")
 
-		grep -q '^tui_emmc ' /proc/modules && exit 0
-		insmod "$EMMC_MODULE" || {
-			LOG_ERROR "$0" 0 "MODULE" "Could not expose TrimUI internal storage"
-			exit 1
-		}
-		;;
-	*) exit 0 ;;
-esac
+if [ -n "$EMMC_MODULE" ]; then
+	if [ ! -f "$EMMC_MODULE" ]; then
+		LOG_ERROR "$0" 0 "MODULE" "Internal storage module is missing: $EMMC_MODULE"
+		exit 1
+	fi
+
+	EMMC_NAME=$(basename "$EMMC_MODULE" .ko)
+	grep -q "^$EMMC_NAME " /proc/modules && exit 0
+	insmod "$EMMC_MODULE" || {
+		LOG_ERROR "$0" 0 "MODULE" "Could not expose internal storage"
+		exit 1
+	}
+elif [ -n "$EMMC_DEV" ]; then
+	[ -b "$EMMC_DEV" ] || {
+		LOG_ERROR "$0" 0 "STORAGE" "Internal eMMC was not found at $EMMC_DEV"
+		exit 1
+	}
+	LOG_INFO "$0" 0 "STORAGE" "Internal storage available at $EMMC_DEV"
+fi

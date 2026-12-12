@@ -8,21 +8,20 @@ FACTORY_RESET=$(GET_VAR "config" "boot/factory_reset")
 
 INIT_SELF="/opt/muos/script/init/S99muos.sh"
 
-CAPTURE_G350_PSTORE() {
-	[ "$(GET_VAR "device" "board/name")" = rk-g350-v ] || return 0
+CAPTURE_PSTORE() {
+	PSTORE_DIR=$(GET_VAR "device" "board/pstore_dir")
+	[ -n "$PSTORE_DIR" ] || return 0
 	[ -d /sys/fs/pstore ] || return 0
 
 	if ! grep -qs ' /sys/fs/pstore pstore ' /proc/mounts; then
 		mount -t pstore pstore /sys/fs/pstore 2>/dev/null || return 0
 	fi
 
-	G350_PSTORE_DIR=/opt/muos/config/g350-pstore
-	mkdir -p "$G350_PSTORE_DIR"
+	mkdir -p "$PSTORE_DIR"
 
-	for G350_PSTORE_SOURCE in /sys/fs/pstore/*; do
-		[ -f "$G350_PSTORE_SOURCE" ] || continue
-		G350_PSTORE_NAME=${G350_PSTORE_SOURCE##*/}
-		cp "$G350_PSTORE_SOURCE" "$G350_PSTORE_DIR/$G350_PSTORE_NAME"
+	for PSTORE_SOURCE in /sys/fs/pstore/*; do
+		[ -f "$PSTORE_SOURCE" ] || continue
+		cp "$PSTORE_SOURCE" "$PSTORE_DIR/${PSTORE_SOURCE##*/}"
 	done
 }
 
@@ -121,7 +120,7 @@ WAIT_FOR_MODULES() {
 }
 
 DO_START() {
-	CAPTURE_G350_PSTORE
+	CAPTURE_PSTORE
 	START_BATTERY_DAEMON
 
 	if [ "$FACTORY_RESET" -eq 1 ]; then

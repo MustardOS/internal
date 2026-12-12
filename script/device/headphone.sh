@@ -31,38 +31,48 @@ SWITCH_OUTPUT_VOLUME() {
 	fi
 }
 
-G350_FIRST=1
+JACK_FIRST=1
+JACK_CTL=$(GET_VAR "device" "audio/jack_ctl")
+PATH_CTL=$(GET_VAR "device" "audio/path_ctl")
+PATH_HP=$(GET_VAR "device" "audio/path_hp")
+PATH_SPK=$(GET_VAR "device" "audio/path_spk")
 
-SET_G350_PATH() {
-	JACK_STATE=$(amixer -c 0 cget iface=CARD,name='Headphone Jack' 2>/dev/null) || return 1
+SET_JACK_PATH() {
+	JACK_STATE=$(amixer -c 0 cget iface=CARD,name="$JACK_CTL" 2>/dev/null) || return 1
+
+	JACK_ON=1
+	JACK_OFF=0
+	if [ "$(GET_VAR "device" "audio/jack_inverted")" = 1 ]; then
+		JACK_ON=0
+		JACK_OFF=1
+	fi
 
 	case "$JACK_STATE" in
-		*": values=on"*) OUTPUT=SPK ;;
-		*": values=off"*) OUTPUT=HP ;;
+		*": values=on"*) HP_IN=$JACK_ON ;;
+		*": values=off"*) HP_IN=$JACK_OFF ;;
 		*) return 1 ;;
 	esac
 
-	HP_IN=0
-	[ "$OUTPUT" = "HP" ] && HP_IN=1
-	SWITCH_OUTPUT_VOLUME "$HP_IN" "$G350_FIRST"
-	G350_FIRST=0
+	OUTPUT=$PATH_SPK
+	[ "$HP_IN" -eq 1 ] && OUTPUT=$PATH_HP
+	SWITCH_OUTPUT_VOLUME "$HP_IN" "$JACK_FIRST"
+	JACK_FIRST=0
 
-	CURRENT_PATH=$(amixer -c 0 sget 'Playback Path' 2>/dev/null) || return 1
+	[ -n "$PATH_CTL" ] || return 0
+	CURRENT_PATH=$(amixer -c 0 sget "$PATH_CTL" 2>/dev/null) || return 1
 	case "$CURRENT_PATH" in
 		*"Item0: '$OUTPUT'"*) return 0 ;;
 	esac
 
-	amixer -q -c 0 sset 'Playback Path' "$OUTPUT" >/dev/null 2>&1 || return 1
+	amixer -q -c 0 sset "$PATH_CTL" "$OUTPUT" >/dev/null 2>&1 || return 1
 }
-
-BOARD=$(GET_VAR "device" "board/name")
 
 case "$1" in
 	watch)
-		[ "$BOARD" = "rk-g350-v" ] || exit 0
+		[ -n "$JACK_CTL" ] || exit 0
 
 		while true; do
-			while ! SET_G350_PATH; do
+			while ! SET_JACK_PATH; do
 				sleep 0.2
 			done
 			{
@@ -72,7 +82,7 @@ case "$1" in
 					echo tick
 				done
 			} | while IFS= read -r _; do
-				SET_G350_PATH
+				SET_JACK_PATH
 			done
 			sleep 1
 		done
@@ -82,12 +92,12 @@ case "$1" in
 
 		[ -z "$(GET_VAR "device" "audio/outputs_hp")" ] || ENSURE_AUDIO_OUTPUT "$(cat "$ALSA_CARD_FILE" 2>/dev/null)"
 
-		[ "$BOARD" = "rk-pixel-2" ] || exit 0
+		[ -n "$PATH_CTL" ] && [ -z "$JACK_CTL" ] || exit 0
 
 		if [ "$1" -eq 1 ]; then
-			amixer -q -c 0 sset 'Playback Path' HP_NO_MIC
+			amixer -q -c 0 sset "$PATH_CTL" "$PATH_HP"
 		else
-			amixer -q -c 0 sset 'Playback Path' SPK
+			amixer -q -c 0 sset "$PATH_CTL" "$PATH_SPK"
 		fi
 		;;
 esac

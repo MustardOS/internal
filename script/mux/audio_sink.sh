@@ -7,22 +7,16 @@ LOG_INFO "$0" 0 "AUDIOSINK" "Audio sink manager starting"
 AUDIO_SINKS="$MUOS_RUN_DIR/audio_sinks"
 AUDIO_SINKS_RAW="$MUOS_RUN_DIR/audio_sinks_raw"
 PW_SOCKET="${PIPEWIRE_RUNTIME_DIR:-/run}/pipewire-0"
-BOARD_NAME=$(GET_VAR "device" "board/name")
+SPEAKER_SYNC_ON=$(GET_VAR "device" "audio/speaker_sync")
 
 SPEAKER_OFF() {
-	case "$BOARD_NAME" in
-		tui-brick | tui-brick-pro | tui-spoon)
-			/opt/muos/script/init/S80pipewire.sh speaker-off >/dev/null 2>&1 || :
-			;;
-	esac
+	[ "$SPEAKER_SYNC_ON" = 1 ] || return 0
+	/opt/muos/script/init/S80pipewire.sh speaker-off >/dev/null 2>&1 || :
 }
 
 SPEAKER_SYNC() {
-	case "$BOARD_NAME" in
-		tui-brick | tui-brick-pro | tui-spoon)
-			/opt/muos/script/init/S80pipewire.sh prime >/dev/null 2>&1 || :
-			;;
-	esac
+	[ "$SPEAKER_SYNC_ON" = 1 ] || return 0
+	/opt/muos/script/init/S80pipewire.sh prime >/dev/null 2>&1 || :
 }
 
 PIPEWIRE_READY() {

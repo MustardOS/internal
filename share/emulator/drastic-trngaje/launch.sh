@@ -5,10 +5,8 @@
 DRASTIC_DIR=$(dirname "$0")
 DRASTIC_LIB="$DRASTIC_DIR/libs"
 
-case "$(GET_VAR "device" "board/name")" in
-	rg*) DRASTIC_LIB="${DRASTIC_LIB}/rg" ;;
-	tui*) DRASTIC_LIB="${DRASTIC_LIB}/tui" ;;
-esac
+DRASTIC_VARIANT=$(GET_VAR "device" "board/drastic_lib")
+[ -z "$DRASTIC_VARIANT" ] || DRASTIC_LIB="$DRASTIC_LIB/$DRASTIC_VARIANT"
 
 export LD_LIBRARY_PATH=$DRASTIC_LIB:$LD_LIBRARY_PATH
 

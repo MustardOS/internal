@@ -86,25 +86,18 @@ DO_RUN() {
 
 	BOARD_NAME=$(GET_VAR "device" "board/name")
 	CHECK "$INFO" "Board: ${BOARD_NAME:-unknown}"
-	case "$BOARD_NAME" in
-		rg-vita*)
-			DETAIL "Board variant has no Bluetooth attachment step"
-			;;
-		rg*)
-			if grep -q "^rtl_btlpm " /proc/modules 2>/dev/null; then
-				CHECK "$PASS" "rtl_btlpm kernel module loaded"
-			else
-				CHECK "$FAIL" "rtl_btlpm kernel module NOT loaded (required for rg* boards)"
-			fi
-			;;
-		tui*)
-			if grep -q "xradio" /proc/modules 2>/dev/null; then
-				CHECK "$PASS" "xradio module loaded"
-			else
-				CHECK "$WARN" "xradio module may not be loaded"
-			fi
-			;;
-	esac
+	read -r BT_DIAG_MODULE BT_DIAG_NEED <<EOF
+$(GET_VAR "device" "bluetooth/diag_module")
+EOF
+	if [ -z "$BT_DIAG_MODULE" ]; then
+		DETAIL "Board has no Bluetooth module to check"
+	elif grep -q "^$BT_DIAG_MODULE " /proc/modules 2>/dev/null; then
+		CHECK "$PASS" "$BT_DIAG_MODULE kernel module loaded"
+	elif [ "$BT_DIAG_NEED" = required ]; then
+		CHECK "$FAIL" "$BT_DIAG_MODULE kernel module NOT loaded (required on this board)"
+	else
+		CHECK "$WARN" "$BT_DIAG_MODULE module may not be loaded"
+	fi
 
 	SECTION "BlueZ daemon"
 	LOG_INFO "$0" 0 "BTDIAG" "Checking BlueZ daemon"

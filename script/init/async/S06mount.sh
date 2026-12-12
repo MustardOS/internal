@@ -6,7 +6,6 @@
 FACTORY_RESET=$(GET_VAR "config" "boot/factory_reset")
 [ "$FACTORY_RESET" -eq 1 ] && exit 0
 
-BOARD_NAME=$(GET_VAR "device" "board/name")
 ROM_MOUNT=$(GET_VAR "device" "storage/rom/mount")
 
 BOOT_DEV=$(GET_VAR "device" "storage/boot/dev")
@@ -19,17 +18,15 @@ DO_START() {
 	mount -t configfs none /sys/kernel/config
 	/opt/muos/script/device/emmc.sh load
 
-	# A special case for the Zero28 device since it has to load the FUSE module
-	# manually, we'll just sit tight and wait for at least 10 seconds...
-	case "$BOARD_NAME" in
-		mgx*)
-			ELAPSED=0
-			while [ ! -d "/sys/module/fuse" ] && [ "$ELAPSED" -lt 100 ]; do
-				sleep 0.1
-				ELAPSED=$((ELAPSED + 1))
-			done
-			;;
-	esac
+	# Boards that load a filesystem module by hand wait up to 10 seconds for it
+	WAIT_MODULE=$(GET_VAR "device" "storage/wait_module")
+	if [ -n "$WAIT_MODULE" ]; then
+		ELAPSED=0
+		while [ ! -d "/sys/module/$WAIT_MODULE" ] && [ "$ELAPSED" -lt 100 ]; do
+			sleep 0.1
+			ELAPSED=$((ELAPSED + 1))
+		done
+	fi
 
 	# These scripts return as soon as the necessary mounts are available, but also
 	# leave background jobs running that respond to future media add/remove events.
@@ -74,7 +71,7 @@ DO_START() {
 			# U-Boot's Vita Pro logo still comes from its resource partition.
 			# Once Linux has mounted BOOT, redraw the themed copy as a single
 			# frame before the frontend claims the display.
-			if [ "$BOARD_NAME" = rg-vita-pro ] && [ -f "$BOOT_MOUNT/bootlogo.bmp" ]; then
+			if [ "$(GET_VAR "device" "screen/boot_splash_redraw")" = 1 ] && [ -f "$BOOT_MOUNT/bootlogo.bmp" ]; then
 				SHOW_SPLASH content "" 0 "$BOOT_MOUNT/bootlogo.bmp" 0 0 0 ||
 					LOG_WARN "$0" 0 "BOOTING" "BOOT partition logo splash could not be shown"
 			fi

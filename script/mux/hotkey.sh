@@ -19,7 +19,6 @@ fi
 exec 3<>"$HOTKEY_FIFO"
 
 RETROWAIT="$(GET_VAR "config" "settings/advanced/retrowait")"
-BOARD_NAME="$(GET_VAR "device" "board/name")"
 
 CHARGE_ACTIVE=0
 CHARGE_CHECK=0
@@ -57,11 +56,6 @@ HANDLE_HOTKEY() {
 }
 
 LID_ENABLED() {
-	case "$BOARD_NAME" in
-		rg34xx-sp | rg35xx-sp | rgsp) ;;
-		*) return 1 ;;
-	esac
-
 	[ "$(GET_VAR "device" "board/lid")" -eq 1 ] 2>/dev/null || return 1
 	[ "$(GET_VAR "config" "settings/advanced/lidswitch")" -eq 1 ] 2>/dev/null
 }

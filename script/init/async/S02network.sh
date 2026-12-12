@@ -16,7 +16,6 @@ case "$1" in
 esac
 
 FACTORY_RESET=$(GET_VAR "config" "boot/factory_reset")
-BOARD_NAME=$(GET_VAR "device" "board/name")
 
 HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
 NET_MODULE=$(GET_VAR "device" "network/module")
@@ -344,42 +343,22 @@ LOAD_MODULE() {
 
 	FORCE_SDIO_AWAKE
 
-	case "$BOARD_NAME" in
-		rg-vita*)
-			# PCIe WiFi - autoloaded by kernel, only load if somehow missing
-			if [ -n "$NET_NAME" ] && ! MODULE_LOADED "$NET_NAME"; then
-				modprobe -qf "$NET_NAME"
-			fi
-			;;
-		rg*)
-			if [ -n "$NET_NAME" ] && ! MODULE_LOADED "$NET_NAME"; then
-				modprobe -qf "$NET_NAME"
-			fi
-			;;
-		mgx* | tui*)
-			if [ -n "$NET_NAME" ] && ! MODULE_LOADED "$NET_NAME"; then
-				modprobe -q "$NET_MODULE"
-			fi
-			;;
-		gcs*)
-			# The RTL8723DS module ships with the device, outside the rootfs module tree
-			if [ -n "$NET_NAME" ] && ! MODULE_LOADED "$NET_NAME"; then
-				insmod "$NET_MODULE"
-			fi
-			;;
-		rk*)
-			SET_OTG_USB_ROLE
-			modprobe -q cfg80211
-			if [ -n "$NET_NAME" ] && ! MODULE_LOADED "$NET_NAME"; then
-				modprobe -q "$NET_NAME"
-			fi
-			;;
-	esac
+	SET_OTG_USB_ROLE
+	for NET_PRELOAD in $(GET_VAR "device" "network/preload"); do
+		modprobe -q "$NET_PRELOAD"
+	done
 
-	if [ "${NET_COMPAT:-0}" -eq 1 ]; then
-		case "$BOARD_NAME" in
-			rg*) WAIT_FOR_SDIO || return 1 ;;
+	if [ -n "$NET_NAME" ] && ! MODULE_LOADED "$NET_NAME"; then
+		case "$(GET_VAR "device" "network/load_method")" in
+			force) modprobe -qf "$NET_NAME" ;;
+			name) modprobe -q "$NET_NAME" ;;
+			module) modprobe -q "$NET_MODULE" ;;
+			insmod) insmod "$NET_MODULE" ;;
 		esac
+	fi
+
+	if [ "${NET_COMPAT:-0}" -eq 1 ] && [ "$(GET_VAR "device" "network/sdio_wait")" = 1 ]; then
+		WAIT_FOR_SDIO || return 1
 	fi
 
 	NET_IFACE_TMP=$(WAIT_FOR_IFACE_SCAN "$NET_IFACE")
@@ -1449,9 +1428,7 @@ DO_START() {
 
 	# Load the shared WiFi/BT module and unblock rfkill regardless of
 	# connect-on-boot, since Bluetooth uses the same hardware chip.
-	case "$BOARD_NAME" in
-		mgx* | rg* | rk* | tui*) LOAD_MODULE ;;
-	esac
+	[ "$(GET_VAR "device" "network/autoload")" = 1 ] && LOAD_MODULE
 
 	rfkill unblock all 2>/dev/null
 

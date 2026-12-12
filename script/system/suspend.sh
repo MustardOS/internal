@@ -13,13 +13,10 @@ QUIET_HALT="$MUOS_RUN_DIR/quiet_halt"
 MUXRETRO_SUSPEND_SIGNAL="USR1"
 MUXRETRO_RESUME_SIGNAL="USR2"
 
-G350_SUSPEND_DEBUG="/opt/muos/config/g350-suspend-debug"
-
 RECENT_WAKE_GRACE="${RECENT_WAKE_GRACE:-6}"
 RECENT_WAKE_STALE="${RECENT_WAKE_STALE:-60}"
 MUXRETRO_SAVE_WAIT_STEPS="${MUXRETRO_SAVE_WAIT_STEPS:-100}"
 
-BOARD_NAME=$(GET_VAR "device" "board/name")
 HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
 NET_NAME=$(GET_VAR "device" "network/name")
 CPU_GOV_PATH="$(GET_VAR "device" "cpu/governor")"
@@ -40,186 +37,28 @@ CONNECT_ON_WAKE=$(GET_VAR "config" "settings/network/wake")
 USE_ACTIVITY="$(GET_VAR "config" "settings/advanced/activity")"
 USB_FUNCTION="$(GET_VAR "config" "settings/advanced/usb_function")"
 
-# We'll keep the suspend state for the G350 at freeze for now, not that it even works!
-if [ "$BOARD_NAME" = rk-g350-v ] && [ "$SUSPEND_STATE" = mem ]; then
-	SUSPEND_STATE=freeze
+SUSPEND_MEM_STATE=$(GET_VAR "device" "board/suspend_mem_state")
+if [ -n "$SUSPEND_MEM_STATE" ] && [ "$SUSPEND_STATE" = mem ]; then
+	SUSPEND_STATE=$SUSPEND_MEM_STATE
 fi
+
+SUSPEND_TEST_ACTIVE=0
+
+SUSPEND_HOOK_PREPARE_TEST() { SUSPEND_TEST_ACTIVE=0; }
+SUSPEND_HOOK_PREPARE_WAKE() { :; }
+SUSPEND_HOOK_RESTORE() { :; }
+SUSPEND_HOOK_COMPLETE_TEST() { :; }
+SUSPEND_HOOK_LOG() { :; }
+SUSPEND_HOOK_DISPLAY() { :; }
+SUSPEND_HOOK_USB() { :; }
+
+SUSPEND_HOOK_FILE=$(DEVICE_SCRIPT suspend_hook.sh) && . "$SUSPEND_HOOK_FILE"
 
 CHARGER_CONNECTED() {
 	[ -n "$CHARGER_PATH" ] && [ -r "$CHARGER_PATH" ] || return 1
 	CHARGER_STATE=0
 	IFS= read -r CHARGER_STATE <"$CHARGER_PATH" 2>/dev/null || return 1
 	[ "$CHARGER_STATE" -eq 1 ] 2>/dev/null
-}
-
-G350_PREPARE_WAKE() {
-	[ "$BOARD_NAME" = rk-g350-v ] || return 0
-	[ "${G350_PM_TEST_ACTIVE:-0}" -eq 1 ] || [ -r "$G350_SUSPEND_DEBUG" ] || return 0
-	G350_PMIC_PATH=/sys/devices/platform/ff180000.i2c/i2c-0/0-0020
-
-	G350_CONSOLE_SUSPEND_OLD=
-	G350_PRINTK_OLD=
-	[ -r /sys/module/printk/parameters/console_suspend ] && \
-		IFS= read -r G350_CONSOLE_SUSPEND_OLD </sys/module/printk/parameters/console_suspend
-	[ -r /proc/sys/kernel/printk ] && IFS= read -r G350_PRINTK_OLD </proc/sys/kernel/printk
-
-	# The G350 ships with an old crappy 4.4 kernel. Serialising the device PM
-	# avoids dependency races during suspend or resume, while the extra PM output
-	# is captured by the device tree console if the kernel never returns properly...
-	[ -w /sys/power/pm_async ] && printf '%s' 0 >/sys/power/pm_async
-	[ -w /sys/power/pm_print_times ] && printf '%s' 1 >/sys/power/pm_print_times
-	[ -w /sys/module/printk/parameters/console_suspend ] && \
-		printf '%s' N >/sys/module/printk/parameters/console_suspend
-	[ -w /proc/sys/kernel/printk ] && printf '%s\n' '8 4 1 7' >/proc/sys/kernel/printk
-
-	for G350_WAKE_CONTROL in \
-		"$G350_PMIC_PATH"/power/wakeup \
-		"$G350_PMIC_PATH"/*/power/wakeup \
-		"$G350_PMIC_PATH"/input/*/device/power/wakeup \
-		/sys/devices/platform/ff180000.i2c/power/wakeup \
-		/sys/devices/platform/ff040000.gpio/power/wakeup; do
-		[ -w "$G350_WAKE_CONTROL" ] && printf '%s' enabled >"$G350_WAKE_CONTROL"
-	done
-}
-
-G350_RESTORE_PM_DEBUG() {
-	[ "$BOARD_NAME" = rk-g350-v ] || return 0
-
-	[ -n "$G350_CONSOLE_SUSPEND_OLD" ] && \
-		[ -w /sys/module/printk/parameters/console_suspend ] && \
-		printf '%s' "$G350_CONSOLE_SUSPEND_OLD" >/sys/module/printk/parameters/console_suspend
-	[ -n "$G350_PRINTK_OLD" ] && [ -w /proc/sys/kernel/printk ] && \
-		printf '%s\n' "$G350_PRINTK_OLD" >/proc/sys/kernel/printk
-}
-
-G350_PREPARE_PM_TEST() {
-	G350_PM_TEST_ACTIVE=0
-	G350_INITCALL_DEBUG_OLD=
-	[ "$BOARD_NAME" = rk-g350-v ] || return 0
-
-	G350_PM_TEST_REQUEST=/opt/muos/config/g350-pm-test
-	G350_PM_TEST_RUNNING=/opt/muos/config/g350-pm-test.running
-
-	[ -r "$G350_PM_TEST_REQUEST" ] || return 0
-	[ -w /sys/power/pm_test ] || {
-		mv "$G350_PM_TEST_REQUEST" /opt/muos/config/g350-pm-test.unsupported
-		return 1
-	}
-
-	G350_PM_TEST_LEVEL=
-	IFS= read -r G350_PM_TEST_LEVEL <"$G350_PM_TEST_REQUEST" || return 1
-	case "$G350_PM_TEST_LEVEL" in
-		freezer | devices | platform | processors | core) ;;
-		*)
-			mv "$G350_PM_TEST_REQUEST" /opt/muos/config/g350-pm-test.invalid
-			return 1
-			;;
-	esac
-
-	mv "$G350_PM_TEST_REQUEST" "$G350_PM_TEST_RUNNING"
-	printf '%s' "$G350_PM_TEST_LEVEL" >/sys/power/pm_test
-
-	G350_INITCALL_DEBUG_PATH=/sys/module/kernel/parameters/initcall_debug
-
-	if [ -r "$G350_INITCALL_DEBUG_PATH" ]; then
-		IFS= read -r G350_INITCALL_DEBUG_OLD <"$G350_INITCALL_DEBUG_PATH"
-	fi
-
-	[ -w "$G350_INITCALL_DEBUG_PATH" ] && printf '%s' Y >"$G350_INITCALL_DEBUG_PATH"
-
-	SUSPEND_STATE=mem
-	G350_PM_TEST_ACTIVE=1
-
-	sync
-}
-
-G350_COMPLETE_PM_TEST() {
-	[ "$G350_PM_TEST_ACTIVE" -eq 1 ] || return 0
-
-	printf '%s' none >/sys/power/pm_test
-	[ -n "$G350_INITCALL_DEBUG_OLD" ] && [ -w "$G350_INITCALL_DEBUG_PATH" ] && printf '%s' "$G350_INITCALL_DEBUG_OLD" >"$G350_INITCALL_DEBUG_PATH"
-
-	mv "$G350_PM_TEST_RUNNING" "/opt/muos/config/g350-pm-test.$1"
-}
-
-# Pixel 2: no backlight level goes dark on this panel, so the whole display
-# pipeline is switched off while asleep. panel-off.ko runs the DRM suspend
-# helper when loaded and the resume helper when unloaded (see
-# device/rk-pixel-2/module/README.md). DRM clients are stopped around the
-# change because a commit against a suspended pipeline fails.
-PIXEL2_DISPLAY() {
-	[ "$BOARD_NAME" = rk-pixel-2 ] || return 0
-
-	# Same kernel build guard as the power key module in module.sh
-	PANEL_OFF_BUILD="#4 SMP Sun Jun 7 23:27:50 EDT 2026"
-	PANEL_OFF_KO="/opt/muos/device/module/panel-off.ko"
-	[ "$(uname -v)" = "$PANEL_OFF_BUILD" ] && [ -f "$PANEL_OFF_KO" ] || return 0
-
-	DRM_CLIENTS=$(pidof muxfrontend muxretro retroarch)
-	[ -n "$DRM_CLIENTS" ] && kill -STOP $DRM_CLIENTS
-
-	case "$1" in
-		off) grep -q '^panel_off ' /proc/modules || insmod "$PANEL_OFF_KO" ;;
-		on) grep -q '^panel_off ' /proc/modules && rmmod panel_off ;;
-	esac
-
-	# On the way down mususpend quiesces these itself, so only resume on the way back
-	[ "$1" = on ] && [ -n "$DRM_CLIENTS" ] && kill -CONT $DRM_CLIENTS
-	return 0
-}
-
-# Pixel 2 host port (WiFi dongle). VBUS stays on through mem and the dongle,
-# its driver already unloaded by the network stop, keeps drawing. Drop VBUS
-# by forcing the phy to peripheral, and unbind dwc2: left bound in device mode
-# across mem it never goes back to host. On wake, back to otg and bind fresh.
-PIXEL2_USB() {
-	[ "$BOARD_NAME" = rk-pixel-2 ] || return 0
-
-	PIXEL2_PHY=/sys/devices/platform/ff2c0000.syscon/ff2c0000.syscon:usb2-phy@100
-	PIXEL2_DWC2=/sys/bus/platform/drivers/dwc2
-
-	case "$1" in
-		off)
-			PIXEL2_USB_HOST=0
-			grep -qs '^USB-HOST=1' "$PIXEL2_PHY"/extcon/extcon*/state || return 0
-			# The role change re-runs charger detection, and an ac/usb wakeup
-			# event during the freeze aborts the suspend
-			for PIXEL2_SUPPLY in ac usb; do
-				echo disabled >"/sys/class/power_supply/$PIXEL2_SUPPLY/power/wakeup"
-			done
-			echo peripheral >"$PIXEL2_PHY/otg_mode"
-			sleep 1
-			echo ff300000.usb >"$PIXEL2_DWC2/unbind"
-			PIXEL2_USB_HOST=1
-			;;
-		on)
-			[ "${PIXEL2_USB_HOST:-0}" -eq 1 ] || return 0
-			PIXEL2_USB_HOST=0
-			for PIXEL2_SUPPLY in ac usb; do
-				echo enabled >"/sys/class/power_supply/$PIXEL2_SUPPLY/power/wakeup"
-			done
-			echo otg >"$PIXEL2_PHY/otg_mode"
-			echo ff300000.usb >"$PIXEL2_DWC2/bind"
-			PIXEL2_USB_WAIT && return 0
-
-			echo ff300000.usb >"$PIXEL2_DWC2/unbind"
-			sleep 1
-			echo ff300000.usb >"$PIXEL2_DWC2/bind"
-			PIXEL2_USB_WAIT
-			;;
-	esac
-	return 0
-}
-
-# Up to 10 s for the dongle to enumerate, so the network start finds it
-PIXEL2_USB_WAIT() {
-	PIXEL2_WAIT=0
-	while [ "$PIXEL2_WAIT" -lt 100 ]; do
-		[ -e /sys/bus/usb/devices/1-1 ] && return 0
-		PIXEL2_WAIT=$((PIXEL2_WAIT + 1))
-		sleep 0.1
-	done
-	return 1
 }
 
 DEADLINE_REACHED() {
@@ -267,7 +106,7 @@ RUN_SUSPEND_BACKEND() {
 		QUIESCE="$QUIESCE --quiesce $NAME"
 	done
 	if [ ! -x "$SUSPEND_HELPER" ]; then
-		G350_LOG_SUSPEND suspend-helper-unavailable
+		SUSPEND_HOOK_LOG suspend-helper-unavailable
 		return 1
 	fi
 
@@ -307,13 +146,13 @@ RUN_SUSPEND_BACKEND() {
 
 		[ "$SUSPEND_RESULT" -eq 3 ] && LOG_INFO "$0" 0 "SUSPEND" "External power removed, waking from userspace sleep"
 	elif USERSPACE_SLEEP_ONLY; then
-		G350_LOG_SUSPEND userspace-wait
-		LOG_INFO "$0" 0 "SUSPEND" "Userspace sleep selected or required on $BOARD_NAME"
+		SUSPEND_HOOK_LOG userspace-wait
+		LOG_INFO "$0" 0 "SUSPEND" "Userspace sleep selected or required on this board"
 
 		USERSPACE_SLEEP
 		SUSPEND_RESULT=$?
 	else
-		PIXEL2_USB off
+		SUSPEND_HOOK_USB off
 
 		set -- --state "$SUSPEND_STATE"
 		[ -n "$REMAINING" ] && set -- "$@" --timeout "$REMAINING"
@@ -344,55 +183,19 @@ RUN_SUSPEND_BACKEND() {
 		QUIET_HALT_PREPARE
 	fi
 
-	PIXEL2_USB on
-	[ "$QUIET_WAKE" -eq 1 ] || PIXEL2_DISPLAY on
+	SUSPEND_HOOK_USB on
+	[ "$QUIET_WAKE" -eq 1 ] || SUSPEND_HOOK_DISPLAY on
 
 	case "$SUSPEND_RESULT" in
-		0 | 3) G350_LOG_SUSPEND power-key-wake ;;
-		2) G350_LOG_SUSPEND shutdown-deadline ;;
+		0 | 3) SUSPEND_HOOK_LOG power-key-wake ;;
+		2) SUSPEND_HOOK_LOG shutdown-deadline ;;
 		*)
-			G350_LOG_SUSPEND suspend-backend-failed
+			SUSPEND_HOOK_LOG suspend-backend-failed
 			return 1
 			;;
 	esac
 
 	return 0
-}
-
-# We'll keep a log of this until we figure out why the fuck it isn't waking up properly.
-G350_LOG_SUSPEND() {
-	[ "$BOARD_NAME" = rk-g350-v ] || return 0
-	[ -r "$G350_SUSPEND_DEBUG" ] || [ "${G350_PM_TEST_ACTIVE:-0}" -eq 1 ] || return 0
-	G350_PMIC_PATH=/sys/devices/platform/ff180000.i2c/i2c-0/0-0020
-
-	{
-		printf '\nphase=%s uptime=' "$1"
-		cat /proc/uptime
-
-		printf 'state=%s supported=' "$SUSPEND_STATE"
-		cat /sys/power/state
-
-		if [ -r /sys/power/pm_test ]; then
-			printf 'pm_test='
-			cat /sys/power/pm_test
-		fi
-
-		for G350_WAKE_CONTROL in \
-			"$G350_PMIC_PATH"/power/wakeup \
-			"$G350_PMIC_PATH"/*/power/wakeup \
-			"$G350_PMIC_PATH"/input/*/device/power/wakeup \
-			/sys/devices/platform/ff180000.i2c/power/wakeup \
-			/sys/devices/platform/ff040000.gpio/power/wakeup; do
-			[ -r "$G350_WAKE_CONTROL" ] || continue
-			printf 'wakeup[%s]=' "$G350_WAKE_CONTROL"
-			cat "$G350_WAKE_CONTROL"
-		done
-
-		grep -E 'rk8xx|rk808|rk817|ff180000|gpio0' /proc/interrupts 2>/dev/null || :
-		grep -E 'rk8xx|rk808|rk817|ff180000|gpio0' /sys/kernel/debug/wakeup_sources 2>/dev/null || :
-	} >>/opt/muos/config/g350-suspend.log 2>&1
-
-	sync
 }
 
 UPTIME_SEC() {
@@ -636,7 +439,7 @@ SLEEP() {
 
 	DISPLAY_OFF
 	MIRROR_STOP
-	PIXEL2_DISPLAY off
+	SUSPEND_HOOK_DISPLAY off
 	VOLUME_RAMP down
 	amixer set "Master" mute >/dev/null 2>&1
 
@@ -663,14 +466,13 @@ SLEEP() {
 
 	/opt/muos/script/device/module.sh unload
 
-	# G350 this, G350 that... sigh!
-	if ! G350_PREPARE_PM_TEST; then
-		G350_LOG_SUSPEND pm-test-unavailable
+	if ! SUSPEND_HOOK_PREPARE_TEST; then
+		SUSPEND_HOOK_LOG pm-test-unavailable
 		return 0
 	fi
 
-	G350_PREPARE_WAKE
-	G350_LOG_SUSPEND entering
+	SUSPEND_HOOK_PREPARE_WAKE
+	SUSPEND_HOOK_LOG entering
 
 	/opt/muos/frontend/tool/muidle sleep
 
@@ -678,22 +480,22 @@ SLEEP() {
 	SNAPSHOT_WAKE_SOURCES
 	CAPTURE_SUSPEND_METRICS
 
-	if [ "$G350_PM_TEST_ACTIVE" -eq 1 ]; then
-		G350_LOG_SUSPEND pm-test-dispatch
+	if [ "$SUSPEND_TEST_ACTIVE" -eq 1 ]; then
+		SUSPEND_HOOK_LOG pm-test-dispatch
 		echo "$SUSPEND_STATE" >"/sys/power/state"
-		G350_LOG_SUSPEND returned
-		G350_COMPLETE_PM_TEST passed
+		SUSPEND_HOOK_LOG returned
+		SUSPEND_HOOK_COMPLETE_TEST passed
 	elif RUN_SUSPEND_BACKEND; then
-		G350_LOG_SUSPEND returned
+		SUSPEND_HOOK_LOG returned
 	else
-		G350_LOG_SUSPEND backend-error
+		SUSPEND_HOOK_LOG backend-error
 	fi
 
 	REPORT_SUSPEND_METRICS
 	REPORT_WAKE_SOURCE
 	RESTORE_WAKE_SOURCES
 
-	G350_RESTORE_PM_DEBUG
+	SUSPEND_HOOK_RESTORE
 
 	sleep 0.5
 }
@@ -702,7 +504,7 @@ RESUME() {
 	/opt/muos/frontend/tool/muidle wake
 
 	# Normally already back on after mususpend, this covers SLEEP returning early
-	PIXEL2_DISPLAY on
+	SUSPEND_HOOK_DISPLAY on
 
 	# Start module loads in the background. The LED, USB, CPU governor,
 	# and brightness restore do not depend on it.  Network reconnect does

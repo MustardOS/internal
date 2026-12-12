@@ -18,18 +18,13 @@ TASK_BEGIN "enable_wi_fi_8188eu" "Enable Wi-Fi (8188eu)"
 SET_VAR "device" "board/network" "1"
 SET_VAR "device" "board/portmaster" "1"
 
-BOARD_NAME=$(GET_VAR "device" "board/name")
+ALT_MODULE=$(GET_VAR "device" "network/alt_module")
+ALT_NAME=$(GET_VAR "device" "network/alt_name")
 
-case "$BOARD_NAME" in
-	rg*)
-		SET_VAR "device" "network/module" "/lib/modules/4.9.170/kernel/drivers/net/wireless/rtl8188eu/8188eu.ko"
-		SET_VAR "device" "network/name" "8188eu"
-		;;
-	rk*)
-		SET_VAR "device" "network/module" "/lib/modules/4.4.189/kernel/drivers/staging/rtl8188eu/r8188eu.ko"
-		SET_VAR "device" "network/name" "r8188eu"
-		;;
-esac
+if [ -n "$ALT_MODULE" ] && [ -n "$ALT_NAME" ]; then
+	SET_VAR "device" "network/module" "$ALT_MODULE"
+	SET_VAR "device" "network/name" "$ALT_NAME"
+fi
 
 TASK_STATUS "Sync Filesystem"
 sync

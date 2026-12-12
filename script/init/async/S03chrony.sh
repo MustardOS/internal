@@ -12,14 +12,11 @@ DAEMON="/usr/sbin/chronyd"
 CONF="/opt/muos/share/conf/chrony.conf"
 PID_FILE="/run/chronyd.pid"
 
-# For the H700 make sure we use "sunxi-rtc" which is on "rtc1"
 # You can confirm correct RTC connection with: chronyc rtcdata
-case "$(GET_VAR "device" "board/name")" in
-	rg*)
-		RTC_WAKE_PATH=$(RTC_WAKE)
-		[ -n "$RTC_WAKE_PATH" ] && ln -sf "${RTC_WAKE_PATH##*/}" "/dev/rtc"
-		;;
-esac
+if [ "$(GET_VAR "device" "board/rtc_link")" = 1 ]; then
+	RTC_WAKE_PATH=$(RTC_WAKE)
+	[ -n "$RTC_WAKE_PATH" ] && ln -sf "${RTC_WAKE_PATH##*/}" "/dev/rtc"
+fi
 
 IS_RUNNING() {
 	[ -f "$PID_FILE" ] && IFS= read -r CHRONY_PID <"$PID_FILE" 2>/dev/null && kill -0 "$CHRONY_PID" 2>/dev/null && return 0

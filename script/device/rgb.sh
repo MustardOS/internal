@@ -234,8 +234,8 @@ SYSFS_WRITE() {
 	[ -w "$P" ] && printf "%s\n" "$V" >"$P"
 }
 
-BOARD_IS_TUI_BRICK_PRO() {
-	[ "$(GET_VAR "device" "board/name")" = "tui-brick-pro" ]
+LED_IS_GRB() {
+	[ "$(GET_VAR "device" "led/channel_order")" = grb ]
 }
 
 SCALE_CHANNEL() {
@@ -273,19 +273,24 @@ WRITE_RAW_ZONE_FRAME() {
 	SHR1B=$9
 
 	FRAME=""
+	ZONE_FRAME=$(GET_VAR "device" "led/zone_frame")
+	set -- $ZONE_FRAME
+	ZONE_COUNT=${1:-0}
+	[ "$#" -gt 0 ] && shift
 	I=0
-	while [ "$I" -lt 23 ]; do
-		case "$I" in
-			14) F=$(TO_HEX3 "$RS1G" "$RS1R" "$RS1B") ;;
-			15) F=$(TO_HEX3 "$RS1G" "$RS1R" "$RS1B") ;;
-			16) F=$(TO_HEX3 "$RS2G" "$RS2R" "$RS2B") ;;
-			17) F=$(TO_HEX3 "$RS2G" "$RS2R" "$RS2B") ;;
-			18) F=$(TO_HEX3 "$SHL1R" "$SHL1G" "$SHL1B") ;;
-			19) F=$(TO_HEX3 "$SHL2R" "$SHL2G" "$SHL2B") ;;
-			20) F=$(TO_HEX3 "$SHR2R" "$SHR2G" "$SHR2B") ;;
-			21) F=$(TO_HEX3 "$SHR1R" "$SHR1G" "$SHR1B") ;;
-			*) F="000000" ;;
-		esac
+	while [ "$I" -lt "$ZONE_COUNT" ]; do
+		F="000000"
+		for ZONE_SLOT in "$@"; do
+			[ "${ZONE_SLOT%%:*}" = "$I" ] || continue
+			ZONE_REST=${ZONE_SLOT#*:}
+			ZONE_NAME=${ZONE_REST%%:*}
+			ZONE_ORDER=${ZONE_REST#*:}
+			eval "ZR=\${${ZONE_NAME}R} ZG=\${${ZONE_NAME}G} ZB=\${${ZONE_NAME}B}"
+			case "$ZONE_ORDER" in
+				grb) F=$(TO_HEX3 "$ZG" "$ZR" "$ZB") ;;
+				*) F=$(TO_HEX3 "$ZR" "$ZG" "$ZB") ;;
+			esac
+		done
 		FRAME="${FRAME}${F} "
 		I=$((I + 1))
 	done
@@ -381,8 +386,7 @@ APPLY_SYSFS() {
 	F2B=$(CLAMP_RGB "$F2B")
 
 	# Hex strings (driver expects trailing space!)
-	# L/R channels are swapped on tui-brick-pro
-	if BOARD_IS_TUI_BRICK_PRO; then
+	if LED_IS_GRB; then
 		HEX_L=$(TO_HEX3 "$LG" "$LR" "$LB")
 		HEX_R=$(TO_HEX3 "$RG" "$RR" "$RB")
 	else
@@ -474,7 +478,7 @@ APPLY_SYSFS() {
 
 	SYSFS_WRITE "effect_enable" "1"
 
-	if BOARD_IS_TUI_BRICK_PRO; then
+	if [ -n "$(GET_VAR "device" "led/zone_frame")" ]; then
 		WRITE_RAW_ZONE_FRAME \
 			"$(SCALE_CHANNEL "$RS1R" "$BRI_RAW")" "$(SCALE_CHANNEL "$RS1G" "$BRI_RAW")" "$(SCALE_CHANNEL "$RS1B" "$BRI_RAW")" \
 			"$(SCALE_CHANNEL "$RS2R" "$BRI_RAW")" "$(SCALE_CHANNEL "$RS2G" "$BRI_RAW")" "$(SCALE_CHANNEL "$RS2B" "$BRI_RAW")" \

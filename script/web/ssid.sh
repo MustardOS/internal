@@ -57,14 +57,13 @@ WAS_ACTIVE=0
 [ -n "$(GET_VAR "config" "network/active")" ] && WAS_ACTIVE=1
 [ -n "$IFCE" ] && ip -4 -o addr show dev "$IFCE" 2>/dev/null | grep -q ' inet ' && WAS_ACTIVE=1
 [ "$(timeout 3 wpa_cli -i "$IFCE" status 2>/dev/null | sed -n 's/^wpa_state=//p')" = "COMPLETED" ] && WAS_ACTIVE=1
-BOARD_NAME=$(GET_VAR "device" "board/name")
-
 FINISH_SCAN() {
 	if [ "$WAS_ACTIVE" -eq 0 ]; then
-		case "$BOARD_NAME" in
-			tui*) /opt/muos/script/init/async/S02network.sh stop ;;
-			*) /opt/muos/script/init/async/S02network.sh disconnect ;;
-		esac
+		if [ "$(GET_VAR "device" "network/scan_stop")" = 1 ]; then
+			/opt/muos/script/init/async/S02network.sh stop
+		else
+			/opt/muos/script/init/async/S02network.sh disconnect
+		fi
 	fi
 
 	[ ! -s "$NET_SCAN_WORK" ] && printf "[!]" >"$NET_SCAN_WORK"
@@ -72,10 +71,7 @@ FINISH_SCAN() {
 }
 
 if [ "$WAS_ACTIVE" -eq 0 ]; then
-	case "$BOARD_NAME" in
-		mgx* | rg* | rk* | tui*) /opt/muos/script/init/async/S02network.sh load ;;
-		*) ;;
-	esac
+	[ "$(GET_VAR "device" "network/autoload")" = 1 ] && /opt/muos/script/init/async/S02network.sh load
 
 	ACTIVE_IFCE=$(GET_VAR "device" "network/iface_active")
 	[ -n "$ACTIVE_IFCE" ] && IFCE="$ACTIVE_IFCE"

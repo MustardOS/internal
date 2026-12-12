@@ -80,12 +80,11 @@ PYRES=${FBSET_GEO##* }
 # Rotation
 ROT="$(GET_VAR device sdl/rotation)"
 
-case "$(GET_VAR "device" "board/name")" in
-	rg-vita*)
-		export SDL_KMSDRM_ORIENTATION=3
-		ROT=1
-		;;
-esac
+KMS_ORIENTATION=$(GET_VAR "device" "screen/kms_orientation")
+if [ -n "$KMS_ORIENTATION" ]; then
+	export SDL_KMSDRM_ORIENTATION="$KMS_ORIENTATION"
+	ROT=1
+fi
 
 if [ "$ROT" = "1" ]; then
 	if [ "$PXRES" -ge "$PYRES" ]; then
@@ -186,13 +185,9 @@ case "$CORE" in
 		;;
 esac
 
-case "$(GET_VAR "device" "board/name")" in
-	mgx* | tui*)
-		case "$CORE" in
-			ext-mupen64plus-glidemk2 | ext-mupen64plus-glidemk2-full)
-				[ "$(GET_VAR "device" "screen/set_alpha")" != "1" ] || setalpha 0
-				;;
-		esac
+case "$CORE" in
+	ext-mupen64plus-glidemk2 | ext-mupen64plus-glidemk2-full)
+		[ "$(GET_VAR "device" "screen/set_alpha")" != "1" ] || setalpha 0
 		;;
 esac
 

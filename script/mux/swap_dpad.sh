@@ -11,16 +11,16 @@ if [ "$(GET_VAR "device" "board/stick")" -eq 0 ] && [ "$(GET_VAR "config" "setti
 		mux*) exit 0 ;;
 	esac
 
-	case "$(GET_VAR "device" "board/name")" in
-		rg*)
+	case "$(GET_VAR "device" "board/swap_mode")" in
+		value)
 			case "$(cat "$DPAD_SWAP")" in
 				0)
-					LOG_INFO "$0" 0 "SWAP_DPAD" "Switching DPAD to analogue (rg)"
+					LOG_INFO "$0" 0 "SWAP_DPAD" "Switching DPAD to analogue"
 					echo 2 >"$DPAD_SWAP"
 					RUMBLE "$RUMBLE_DEVICE" .1
 					;;
 				2)
-					LOG_INFO "$0" 0 "SWAP_DPAD" "Switching DPAD to digital (rg)"
+					LOG_INFO "$0" 0 "SWAP_DPAD" "Switching DPAD to digital"
 					echo 0 >"$DPAD_SWAP"
 					RUMBLE "$RUMBLE_DEVICE" .1
 					sleep 0.1
@@ -28,13 +28,13 @@ if [ "$(GET_VAR "device" "board/stick")" -eq 0 ] && [ "$(GET_VAR "config" "setti
 					;;
 			esac
 			;;
-		rk-pixel-2 | tui*)
+		file)
 			if [ -e "$DPAD_SWAP" ]; then
-				LOG_INFO "$0" 0 "SWAP_DPAD" "Switching DPAD to default (tui)"
+				LOG_INFO "$0" 0 "SWAP_DPAD" "Switching DPAD to default"
 				rm -f "$DPAD_SWAP"
 				RUMBLE "$RUMBLE_DEVICE" .1
 			else
-				LOG_INFO "$0" 0 "SWAP_DPAD" "Switching DPAD to alternate (tui)"
+				LOG_INFO "$0" 0 "SWAP_DPAD" "Switching DPAD to alternate"
 				touch "$DPAD_SWAP"
 				RUMBLE "$RUMBLE_DEVICE" .1
 				sleep 0.1

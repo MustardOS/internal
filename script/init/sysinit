@@ -19,24 +19,28 @@ if [ -s "$LIB32_IMAGE" ] && ! mountpoint -q /usr/lib32; then
 	mount -t squashfs -o loop,ro,nodev "$LIB32_IMAGE" /usr/lib32 2>/dev/null
 fi
 
-G350_INITIALISE_RUMBLE_GPIO() {
-	[ "$(cat /opt/muos/device/config/board/name 2>/dev/null)" = rk-g350-v ] || return 0
+INITIALISE_RUMBLE_GPIO() {
+	[ "$(cat /opt/muos/device/config/board/rumble_early 2>/dev/null)" = 1 ] || return 0
 
-	G350_RUMBLE_GPIO=/sys/class/gpio/gpio15
-	[ -d "$G350_RUMBLE_GPIO" ] || printf '%s' 15 >/sys/class/gpio/export 2>/dev/null || return 1
+	RUMBLE_GPIO=$(cat /opt/muos/device/config/board/rumble 2>/dev/null)
+	case "$RUMBLE_GPIO" in
+		/sys/class/gpio/gpio*/value) RUMBLE_GPIO=${RUMBLE_GPIO%/value} ;;
+		*) return 0 ;;
+	esac
+	[ -d "$RUMBLE_GPIO" ] || printf '%s' "${RUMBLE_GPIO#/sys/class/gpio/gpio}" >/sys/class/gpio/export 2>/dev/null || return 1
 
-	G350_GPIO_ATTEMPT=0
-	while [ ! -d "$G350_RUMBLE_GPIO" ] && [ "$G350_GPIO_ATTEMPT" -lt 20 ]; do
-		G350_GPIO_ATTEMPT=$((G350_GPIO_ATTEMPT + 1))
+	RUMBLE_GPIO_ATTEMPT=0
+	while [ ! -d "$RUMBLE_GPIO" ] && [ "$RUMBLE_GPIO_ATTEMPT" -lt 20 ]; do
+		RUMBLE_GPIO_ATTEMPT=$((RUMBLE_GPIO_ATTEMPT + 1))
 		sleep 0.05
 	done
-	[ -d "$G350_RUMBLE_GPIO" ] || return 1
+	[ -d "$RUMBLE_GPIO" ] || return 1
 
 	# The "low" changes the direction and output value
-	printf "%s" low >"$G350_RUMBLE_GPIO/direction"
+	printf "%s" low >"$RUMBLE_GPIO/direction"
 }
 
-G350_INITIALISE_RUMBLE_GPIO
+INITIALISE_RUMBLE_GPIO
 
 . /opt/muos/script/var/boot.sh
 . /opt/muos/script/var/display.sh

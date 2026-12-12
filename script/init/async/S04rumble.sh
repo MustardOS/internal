@@ -2,46 +2,41 @@
 
 [ -n "$MUOS_DISPLAY_LOADED" ] || . /opt/muos/script/var/display.sh
 
-BOARD_NAME=$(GET_VAR "device" "board/name")
 RUMBLE_PIN=$(GET_VAR "device" "board/rumble")
 
 RUMBLE_SETTING=$(GET_VAR "config" "settings/advanced/rumble")
 
 DO_START() {
-	case "$BOARD_NAME" in
-		mgx* | tui*)
-			case "$RUMBLE_PIN" in
-				/sys/class/gpio/gpio*/value)
-					RUMBLE_GPIO=${RUMBLE_PIN%/value}
-					[ -e "$RUMBLE_GPIO" ] || printf "%s" "${RUMBLE_GPIO#/sys/class/gpio/gpio}" >/sys/class/gpio/export
-					printf "out" >"$RUMBLE_GPIO/direction"
-					printf "0" >"$RUMBLE_PIN"
-					;;
-			esac
+	RUMBLE_GPIO_DIR=$(GET_VAR "device" "board/rumble_gpio_dir")
+	case "$RUMBLE_GPIO_DIR:$RUMBLE_PIN" in
+		out:/sys/class/gpio/gpio*/value)
+			RUMBLE_GPIO=${RUMBLE_PIN%/value}
+			[ -e "$RUMBLE_GPIO" ] || printf "%s" "${RUMBLE_GPIO#/sys/class/gpio/gpio}" >/sys/class/gpio/export
+			printf "out" >"$RUMBLE_GPIO/direction"
+			printf "0" >"$RUMBLE_PIN"
 			;;
-		rk-g350-v)
-			G350_RUMBLE_GPIO=/sys/class/gpio/gpio15
-			[ -d "$G350_RUMBLE_GPIO" ] || printf '%s' 15 >/sys/class/gpio/export 2>/dev/null
-			[ ! -d "$G350_RUMBLE_GPIO" ] || printf '%s' low >"$G350_RUMBLE_GPIO/direction"
-			;;
-		rk*)
-			[ -e /sys/class/pwm/pwmchip0/pwm0 ] || printf "0" >/sys/class/pwm/pwmchip0/export
-			printf "1000000" >/sys/class/pwm/pwmchip0/pwm0/period
-			printf "1000000" >/sys/class/pwm/pwmchip0/pwm0/duty_cycle
-			printf "1" >/sys/class/pwm/pwmchip0/pwm0/enable
-			;;
-		rg-vita*)
-			[ -e /sys/class/pwm/pwmchip1/pwm0 ] || printf "0" >/sys/class/pwm/pwmchip1/export
-			printf "100000" >/sys/class/pwm/pwmchip1/pwm0/period
-			printf "100000" >/sys/class/pwm/pwmchip1/pwm0/duty_cycle
-			printf "1" >/sys/class/pwm/pwmchip1/pwm0/enable
+		low:/sys/class/gpio/gpio*/value)
+			RUMBLE_GPIO=${RUMBLE_PIN%/value}
+			[ -d "$RUMBLE_GPIO" ] || printf '%s' "${RUMBLE_GPIO#/sys/class/gpio/gpio}" >/sys/class/gpio/export 2>/dev/null
+			[ ! -d "$RUMBLE_GPIO" ] || printf '%s' low >"$RUMBLE_GPIO/direction"
 			;;
 	esac
 
+	read -r RUMBLE_PWM_CHIP RUMBLE_PWM_PERIOD <<EOF
+$(GET_VAR "device" "board/rumble_pwm")
+EOF
+	if [ -n "$RUMBLE_PWM_CHIP" ]; then
+		RUMBLE_PWM=/sys/class/pwm/$RUMBLE_PWM_CHIP
+		[ -e "$RUMBLE_PWM/pwm0" ] || printf "0" >"$RUMBLE_PWM/export"
+		printf "%s" "$RUMBLE_PWM_PERIOD" >"$RUMBLE_PWM/pwm0/period"
+		printf "%s" "$RUMBLE_PWM_PERIOD" >"$RUMBLE_PWM/pwm0/duty_cycle"
+		printf "1" >"$RUMBLE_PWM/pwm0/enable"
+	fi
+
 	LOG_INFO "$0" 0 "BOOTING" "Device Rumble Check"
-	case "$BOARD_NAME:$RUMBLE_SETTING" in
-		rk-g350-v:*) ;;
-		*:1 | *:4 | *:5) RUMBLE "$RUMBLE_PIN" 0.3 ;;
+	[ "$(GET_VAR "device" "board/rumble_quiet_boot")" = 1 ] && return 0
+	case "$RUMBLE_SETTING" in
+		1 | 4 | 5) RUMBLE "$RUMBLE_PIN" 0.3 ;;
 	esac
 }
 

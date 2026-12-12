@@ -7,12 +7,7 @@ MUOS_EMULATOR_LOADED=1
 EMULATOR_STAMP="$MUOS_SHARE_DIR/emulator/installed.md5"
 
 EMULATOR_VARIANT() {
-	case "$(GET_VAR "device" "board/name")" in
-		rg-vita*) printf 'vita' ;;
-		rg*) printf 'rg' ;;
-		gcs* | mgx* | tui*) printf 'tui' ;;
-		rk*) printf 'rk' ;;
-	esac
+	GET_VAR "device" "board/emulator_variant"
 }
 
 EMULATOR_SOURCES() {

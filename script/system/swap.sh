@@ -11,17 +11,12 @@ SWAP_SIZE=$(GET_VAR "config" "settings/advanced/swapfile")
 CREATE_ZRAM() {
 	if [ "$2" -eq 1 ]; then
 		LOG_INFO "$1" 0 "ZRAMFILE" "Creating Zramfile"
-		case "$(GET_VAR "device" "board/name")" in
-			tui*)
-				modprobe zsmalloc
-				modprobe zram
-				ALG=lzo
-				;;
-			rg*)
-				modprobe -f zram
-				ALG=lz4
-				;;
-		esac
+		ZRAM_FORCE=
+		[ "$(GET_VAR "device" "swap/zram_force")" = 1 ] && ZRAM_FORCE=-f
+		for ZRAM_MODULE in $(GET_VAR "device" "swap/zram_modules"); do
+			modprobe $ZRAM_FORCE "$ZRAM_MODULE"
+		done
+		ALG=$(GET_VAR "device" "swap/zram_alg")
 		zramctl --size "${ZRAM_SIZE}M" --algorithm "$ALG" "$ZRAM_FILE"
 	fi
 

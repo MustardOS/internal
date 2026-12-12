@@ -49,28 +49,12 @@ FBCON_DISABLE() {
 
 RUMBLE() {
 	if [ -n "$(GET_VAR "device" "board/rumble")" ]; then
-		case "$(GET_VAR "device" "board/name")" in
-			rk-g350-v)
-				echo 1 >"$1"
-				sleep "$2"
-				echo 0 >"$1"
-				;;
-			rk*)
-				echo 1 >"$1"
-				sleep "$2"
-				echo 1000000 >"$1"
-				;;
-			rg-vita*)
-				echo 0 >"$1"
-				sleep "$2"
-				echo 1 >"$1"
-				;;
-			*)
-				echo 1 >"$1"
-				sleep "$2"
-				echo 0 >"$1"
-				;;
-		esac
+		read -r RUMBLE_ON RUMBLE_OFF <<EOF
+$(GET_VAR "device" "board/rumble_values")
+EOF
+		echo "${RUMBLE_ON:-1}" >"$1"
+		sleep "$2"
+		echo "${RUMBLE_OFF:-0}" >"$1"
 	fi
 }
 
@@ -262,14 +246,12 @@ DISPLAY_WRITE() {
 	fi
 
 	# Fallback to dispdbg parameters
-	case "$(GET_VAR "device" "board/name")" in
-		rg* | mgx* | tui*)
-			printf "%s" "${DW_NAME}" >/sys/kernel/debug/dispdbg/name
-			printf "%s" "${DW_CMD}" >/sys/kernel/debug/dispdbg/command
-			printf "%s" "${DW_PARAM}" >/sys/kernel/debug/dispdbg/param
-			printf "1\n" >/sys/kernel/debug/dispdbg/start
-			;;
-	esac
+	if [ "$(GET_VAR "device" "screen/dispdbg")" = 1 ]; then
+		printf "%s" "${DW_NAME}" >/sys/kernel/debug/dispdbg/name
+		printf "%s" "${DW_CMD}" >/sys/kernel/debug/dispdbg/command
+		printf "%s" "${DW_PARAM}" >/sys/kernel/debug/dispdbg/param
+		printf "1\n" >/sys/kernel/debug/dispdbg/start
+	fi
 }
 
 # Reads and prints a setting value from the display driver.
@@ -285,19 +267,17 @@ DISPLAY_READ() {
 		return
 	fi
 
-	case "$(GET_VAR "device" "board/name")" in
-		rg* | mgx* | tui*)
-			printf "%s" "${DR_NAME}" >/sys/kernel/debug/dispdbg/name
-			printf "%s" "${DR_CMD}" >/sys/kernel/debug/dispdbg/command
-			printf "1\n" >/sys/kernel/debug/dispdbg/start
-			if [ "$DR_CMD" = "getbl" ]; then
-				DR_VAL=$(cat /sys/kernel/debug/dispdbg/info)
-				printf "%s\n" "$(BRIGHT_PANEL "$DR_NAME" "$DR_VAL")"
-			else
-				cat /sys/kernel/debug/dispdbg/info
-			fi
-			;;
-	esac
+	if [ "$(GET_VAR "device" "screen/dispdbg")" = 1 ]; then
+		printf "%s" "${DR_NAME}" >/sys/kernel/debug/dispdbg/name
+		printf "%s" "${DR_CMD}" >/sys/kernel/debug/dispdbg/command
+		printf "1\n" >/sys/kernel/debug/dispdbg/start
+		if [ "$DR_CMD" = "getbl" ]; then
+			DR_VAL=$(cat /sys/kernel/debug/dispdbg/info)
+			printf "%s\n" "$(BRIGHT_PANEL "$DR_NAME" "$DR_VAL")"
+		else
+			cat /sys/kernel/debug/dispdbg/info
+		fi
+	fi
 }
 
 DISPLAY_IDLE() {

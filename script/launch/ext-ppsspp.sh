@@ -14,22 +14,20 @@ RESET_GRAPHICS_BACKEND() {
 	rm -f "$PPSSPP_DIR/.config/ppsspp/PSP/SYSTEM/FailedGraphicsBackends.txt"
 }
 
-case "$(GET_VAR "device" "board/name")" in
-	rg-vita*)
-		export SDL_KMSDRM_ORIENTATION=3
-		export PPSSPP_DISPLAY_ROTATION=270
-		;;
-	mgx* | tui*)
-		# Prevent blackscreen due to "an issue with the ordering of the RGBA 8888 or something like that" (acmeplus 2025)
-		[ "$(GET_VAR "device" "screen/set_alpha")" != "1" ] || setalpha 0
+KMS_ORIENTATION=$(GET_VAR "device" "screen/kms_orientation")
+if [ -n "$KMS_ORIENTATION" ]; then
+	export SDL_KMSDRM_ORIENTATION="$KMS_ORIENTATION"
+	PPSSPP_DISPLAY_ROTATION=$(GET_VAR "device" "screen/kms_rotation")
+	export PPSSPP_DISPLAY_ROTATION
+fi
 
-		# PowerVR returns no core GLES functions through eglGetProcAddress, which hides GLES 3 from PPSSPP
-		case "$(GET_VAR "device" "board/name")" in
-			tui*) export LD_PRELOAD="$PPSSPP_DIR/libs/libeglproc.so${LD_PRELOAD:+:$LD_PRELOAD}" ;;
-		esac
-		;;
-	gcs* | rg*) RESET_GRAPHICS_BACKEND ;;
-esac
+# Prevent blackscreen due to "an issue with the ordering of the RGBA 8888 or something like that" (acmeplus 2025)
+[ "$(GET_VAR "device" "screen/set_alpha")" != "1" ] || setalpha 0
+
+# PowerVR returns no core GLES functions through eglGetProcAddress, which hides GLES 3 from PPSSPP
+[ "$(GET_VAR "device" "gpu/egl_proc_preload")" = 1 ] && export LD_PRELOAD="$PPSSPP_DIR/libs/libeglproc.so${LD_PRELOAD:+:$LD_PRELOAD}"
+
+[ "$(GET_VAR "device" "gpu/reset_backend")" = 1 ] && RESET_GRAPHICS_BACKEND
 
 case "$FILE" in
 	*.psp)

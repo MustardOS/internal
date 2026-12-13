@@ -63,6 +63,11 @@ LOG_INFO "$0" 0 "FRONTEND" "Setting default CPU governor"
 ) &
 BOOT_GOVERNOR_PID=$!
 
+(
+	WAIT_FOR_FIRST_PAINT 400
+	CLEAR_CONSOLE_FRAME
+) &
+
 if [ -n "$(GET_VAR "device" "audio/prime_mode")" ]; then
 	IS_ONE "$AUDIO_READY" && WAIT_FOR_AUDIO_READY "$AUDIO_WAIT_MAX"
 	/opt/muos/script/init/S80pipewire.sh prime ||

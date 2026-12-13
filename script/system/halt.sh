@@ -157,6 +157,7 @@ fi
 
 SPLASH_DIR="/tmp/mustardos"
 SPLASH_READY="$SPLASH_DIR/musplash.ready"
+SPLASH_TRACE="$SPLASH_DIR/musplash.trace"
 mkdir -p "$SPLASH_DIR"
 chmod 700 "$SPLASH_DIR"
 rm -f "$SPLASH_READY"
@@ -351,6 +352,8 @@ UNMOUNT_FUSE_EXFAT() {
 
 LOG_INFO "$0" 0 "HALT" "Unmounting FUSE exFAT filesystems"
 UNMOUNT_FUSE_EXFAT
+
+[ ! -s "$SPLASH_TRACE" ] || cat "$SPLASH_TRACE" >>"$MUOS_LOG_DIR/musplash.trace"
 
 LOG_INFO "$0" 0 "HALT" "Remounting filesystems read only"
 REMOUNT_READ_ONLY

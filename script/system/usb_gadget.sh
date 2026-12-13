@@ -260,7 +260,7 @@ FUNCTION_READY() {
 
 WAIT_FUNCTION_READY() {
 	F="$1"
-	FFS_WAIT=30
+	FFS_WAIT=100
 	while [ "$FFS_WAIT" -gt 0 ]; do
 		FUNCTION_READY "$F" && return 0
 		sleep 0.1
@@ -439,6 +439,7 @@ ACQUIRE_PIDFILE() {
 
 WATCHDOG_LOOP() {
 	ACQUIRE_PIDFILE || exit 0
+	renice -n 19 -p $$ >/dev/null 2>&1
 
 	INTERVAL="1"
 	STEADY_INTERVAL="5"

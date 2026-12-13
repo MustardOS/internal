@@ -71,6 +71,7 @@ CLEANUP_AFTER_LAUNCH() {
 	if [ "$LAUNCH_RC" -ne 64 ] || [ ! -s "$SWITCH_GO" ]; then
 		RESET_DPAD_MODE "" "$BOARD_NAME" "$DPAD_SWAP"
 	fi
+	[ -z "${SPLASH_IMAGE:-}" ] || CLEAR_CONSOLE_FRAME
 	RESTORE_FRAMEBUFFER_MODE "$DEV_MODE" "$SCREEN_INT_W" "$SCREEN_INT_H" "$SCREEN_EXT_W" "$SCREEN_EXT_H"
 	RUN_DISCORD_PRESENCE clear
 	nice -n 19 /opt/muos/script/system/optimised.sh >/dev/null 2>&1 &

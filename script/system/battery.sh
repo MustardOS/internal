@@ -225,6 +225,7 @@ DO_EVENT() {
 }
 
 DO_WATCH() {
+	renice -n 19 -p $$ >/dev/null 2>&1
 	PREV_CHARGING=""
 
 	while :; do

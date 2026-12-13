@@ -272,6 +272,11 @@ UPDATE_BOOTLOGO() {
 	return 0
 }
 
+CLEAR_CONSOLE_FRAME() {
+	[ "$(GET_VAR "device" "screen/console_clear")" = 1 ] || return 0
+	SHOW_SPLASH clear
+}
+
 SHOW_SPLASH() {
 	ROLE="${1:-load}"
 	READY_PATH="${2:-}"
@@ -395,7 +400,7 @@ EOF
 	[ -n "$READY_PATH" ] && set -- "$@" -n "$READY_PATH"
 
 	# Always leave a trace, and not as a .log since boot wipes those before it can be read
-	set -- "$@" -l "$MUOS_LOG_DIR/musplash.trace"
+	set -- "$@" -l "${SPLASH_TRACE:-$MUOS_LOG_DIR/musplash.trace}"
 
 	if [ "$PNG_RECOLOUR_ALPHA" -gt 0 ]; then
 		set -- "$@" -t "$PNG_RECOLOUR" -a "$PNG_RECOLOUR_ALPHA"
@@ -405,7 +410,7 @@ EOF
 
 	if [ "$ROLE" = content ]; then
 		set -- -r "$ROTATE" -s "$SCALE" -g "${BACKGROUND_COLOUR}:${BACKGROUND_GRADIENT_COLOUR}" \
-			-l "$MUOS_LOG_DIR/musplash.trace"
+			-l "${SPLASH_TRACE:-$MUOS_LOG_DIR/musplash.trace}"
 		[ -n "$SPLASH_FB" ] && set -- "$@" -f "$SPLASH_FB"
 		[ "$CONTENT_PLAY" -eq 1 ] 2>/dev/null && set -- "$@" -p
 		case "$CONTENT_SECONDS" in

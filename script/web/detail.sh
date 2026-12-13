@@ -131,10 +131,11 @@ DETAIL_REFRESH_STATIC() {
 
 	[ -n "$DETAIL_SERIAL" ] || DETAIL_SERIAL=$(/opt/muos/script/system/serial.sh 2>/dev/null)
 
-	DR_CPU=$(awk -F': *' '/^model name/ && !model { model = $2 } /^processor/ { cores++ } END { printf "%s|%d", model, cores }' /proc/cpuinfo 2>/dev/null)
+	DR_CPU=$(awk -F': *' '/^model name/ && !model { model = $2 } /^cpu model/ && !model { model = $2; sub(/ V[0-9].*/, "", model) } /^processor/ { cores++ } END { printf "%s|%d", model, cores }' /proc/cpuinfo 2>/dev/null)
 	DR_MODEL=${DR_CPU%|*}
 	DR_CORES=${DR_CPU##*|}
 	[ -n "$DR_MODEL" ] || DR_MODEL=$(lscpu 2>/dev/null | sed -n 's/^Model name:[ \t]*//p')
+	[ "$DR_MODEL" != - ] || DR_MODEL=
 
 	DR_CPU_MIN=$(DETAIL_CPU_EXTREME cpuinfo_min_freq min)
 	[ -n "$DR_CPU_MIN" ] || DR_CPU_MIN=$(DETAIL_FIRST /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_min_freq)

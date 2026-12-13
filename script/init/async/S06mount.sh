@@ -13,8 +13,39 @@ BOOT_SEP=$(GET_VAR "device" "storage/boot/sep")
 BOOT_NUM=$(GET_VAR "device" "storage/boot/num")
 BOOT_TYPE=$(GET_VAR "device" "storage/boot/type")
 BOOT_MOUNT=$(GET_VAR "device" "storage/boot/mount")
+SPLASH_REDRAW=$(GET_VAR "device" "screen/boot_splash_redraw")
+
+MOUNT_BOOT() {
+	DEVICE="${BOOT_DEV}${BOOT_SEP}${BOOT_NUM}"
+
+	[ "$BOOT_TYPE" = vfat ] && fsck.fat -a -w "/dev/$DEVICE" >/dev/null 2>&1
+
+	if mount -t "$BOOT_TYPE" -o rw,utf8,noatime,nofail "/dev/$DEVICE" "$BOOT_MOUNT"; then
+		if [ ! -f "$BOOT_MOUNT/bootlogo.bmp" ]; then
+			BOOT_W=$(GET_VAR "device" "screen/internal/width")
+			BOOT_H=$(GET_VAR "device" "screen/internal/height")
+			[ -n "$BOOT_W" ] || BOOT_W=$(GET_VAR "device" "screen/width")
+			[ -n "$BOOT_H" ] || BOOT_H=$(GET_VAR "device" "screen/height")
+			BOOT_LOGO="$MUOS_SHARE_DIR/bootlogo/${BOOT_W}x${BOOT_H}/bootlogo.bmp"
+			[ -f "$BOOT_LOGO" ] && cp -f "$BOOT_LOGO" "$BOOT_MOUNT/bootlogo.bmp" &&
+				DEVICE_THEME_FIX "bootlogo" "$BOOT_MOUNT/bootlogo.bmp" >/dev/null
+		fi
+		SET_VAR "device" "storage/boot/active" "1"
+		SET_VAR "device" "storage/boot/label" "$(blkid -o value -s LABEL "/dev/$DEVICE")"
+
+		# U-Boot's Vita Pro logo still comes from its resource partition.
+		# Once Linux has mounted BOOT, redraw the themed copy as a single
+		# frame before the frontend claims the display.
+		if [ "${SPLASH_REDRAW:-0}" -gt 0 ] && [ -f "$BOOT_MOUNT/bootlogo.bmp" ]; then
+			SHOW_SPLASH content "" 0 "$BOOT_MOUNT/bootlogo.bmp" 0 0 0 ||
+				LOG_WARN "$0" 0 "BOOTING" "BOOT partition logo splash could not be shown"
+		fi
+	fi
+}
 
 DO_START() {
+	[ "$SPLASH_REDRAW" = 2 ] && MOUNT_BOOT &
+
 	mount -t configfs none /sys/kernel/config
 	/opt/muos/script/device/emmc.sh load
 
@@ -50,33 +81,7 @@ DO_START() {
 
 	# Mount boot partition and start watching for USB storage. These aren't needed
 	# by the rest of the boot process, so handle them after bind mounts are set up.
-	(
-		DEVICE="${BOOT_DEV}${BOOT_SEP}${BOOT_NUM}"
-
-		[ "$BOOT_TYPE" = vfat ] && fsck.fat -a -w "/dev/$DEVICE" >/dev/null 2>&1
-
-		if mount -t "$BOOT_TYPE" -o rw,utf8,noatime,nofail "/dev/$DEVICE" "$BOOT_MOUNT"; then
-			if [ ! -f "$BOOT_MOUNT/bootlogo.bmp" ]; then
-				BOOT_W=$(GET_VAR "device" "screen/internal/width")
-				BOOT_H=$(GET_VAR "device" "screen/internal/height")
-				[ -n "$BOOT_W" ] || BOOT_W=$(GET_VAR "device" "screen/width")
-				[ -n "$BOOT_H" ] || BOOT_H=$(GET_VAR "device" "screen/height")
-				BOOT_LOGO="$MUOS_SHARE_DIR/bootlogo/${BOOT_W}x${BOOT_H}/bootlogo.bmp"
-				[ -f "$BOOT_LOGO" ] && cp -f "$BOOT_LOGO" "$BOOT_MOUNT/bootlogo.bmp" &&
-					DEVICE_THEME_FIX "bootlogo" "$BOOT_MOUNT/bootlogo.bmp" >/dev/null
-			fi
-			SET_VAR "device" "storage/boot/active" "1"
-			SET_VAR "device" "storage/boot/label" "$(blkid -o value -s LABEL "/dev/$DEVICE")"
-
-			# U-Boot's Vita Pro logo still comes from its resource partition.
-			# Once Linux has mounted BOOT, redraw the themed copy as a single
-			# frame before the frontend claims the display.
-			if [ "$(GET_VAR "device" "screen/boot_splash_redraw")" = 1 ] && [ -f "$BOOT_MOUNT/bootlogo.bmp" ]; then
-				SHOW_SPLASH content "" 0 "$BOOT_MOUNT/bootlogo.bmp" 0 0 0 ||
-					LOG_WARN "$0" 0 "BOOTING" "BOOT partition logo splash could not be shown"
-			fi
-		fi
-	) &
+	[ "$SPLASH_REDRAW" = 2 ] || MOUNT_BOOT &
 
 	LOG_INFO "$0" 0 "BOOTING" "Checking for Safety Script"
 	OOPS="$ROM_MOUNT/oops.sh"

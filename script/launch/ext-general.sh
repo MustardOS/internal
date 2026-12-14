@@ -22,5 +22,8 @@ if [ "$IS_32BIT" -eq 1 ]; then
 fi
 
 "$FILE"
+RC=$?
 
 [ "$IS_32BIT" -eq 1 ] && unset PIPEWIRE_MODULE_DIR SPA_PLUGIN_DIR
+
+exit "$RC"

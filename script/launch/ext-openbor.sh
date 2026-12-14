@@ -48,6 +48,9 @@ chmod +x "$EMUDIR"/"$BOR_BIN"
 cd "$EMUDIR" || exit 1
 
 HOME="$EMUDIR" SDL_ASSERT=always_ignore ./"$BOR_BIN" "$FILE"
+RC=$?
 
 # Clean up /userdata symlink when we're done since it's such a generic path.
 [ -d "$U_DATA" ] && rm -rf "$U_DATA"
+
+exit "$RC"

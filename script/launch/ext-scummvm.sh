@@ -92,6 +92,9 @@ SCVM=$(tr -d '[:space:]' <"$F_PATH/$NAME.scummvm" | head -n 1)
 
 # Launch game.
 HOME="$EMUDIR" ./scummvm --logfile="$LOGPATH" --joystick=0 --config="$CONFIG" -p "$F_PATH$SUBFOLDER" "$SCVM"
+RC=$?
 
 # Reset analogue<>dpad so we can navigate muOS
 RESET_DPAD_MODE
+
+exit "$RC"

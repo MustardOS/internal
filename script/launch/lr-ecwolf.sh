@@ -33,5 +33,8 @@ MESSAGE stop
 set -- -v -f
 [ -n "$RA_ARGS" ] && set -- "$@" "$RA_ARGS"
 retroarch "$@" -L "$MUOS_SHARE_DIR/core/ecwolf_libretro.so" "$WOLF_EXE"
+RC=$?
 
 [ "$IS_SWAP" -eq 1 ] && DETECT_CONTROL_SWAP
+
+exit "$RC"

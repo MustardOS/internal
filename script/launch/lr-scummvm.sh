@@ -31,5 +31,8 @@ SCVM="$F_PATH/$SUBFOLDER/$NAME.scummvm"
 cp "$F_PATH/$NAME.scummvm" "$SCVM"
 
 nice --20 retroarch -v -f $RA_ARGS -L "$MUOS_SHARE_DIR/core/scummvm_libretro.so" "$SCVM"
+RC=$?
 
 [ "$IS_SWAP" -eq 1 ] && DETECT_CONTROL_SWAP
+
+exit "$RC"

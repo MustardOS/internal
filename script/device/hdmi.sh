@@ -4,11 +4,11 @@
 
 MUDISP=/opt/muos/frontend/tool/mudisp
 
-HDMI_RESOLUTION=$(GET_VAR "config" "settings/hdmi/resolution")
-HDMI_SPACE=$(GET_VAR "config" "settings/hdmi/space")
-HDMI_DEPTH=$(GET_VAR "config" "settings/hdmi/depth")
-HDMI_RANGE=$(GET_VAR "config" "settings/hdmi/range")
-HDMI_SCAN=$(GET_VAR "config" "settings/hdmi/scan")
+READ_VAR HDMI_RESOLUTION "config" "settings/hdmi/resolution"
+READ_VAR HDMI_SPACE "config" "settings/hdmi/space"
+READ_VAR HDMI_DEPTH "config" "settings/hdmi/depth"
+READ_VAR HDMI_RANGE "config" "settings/hdmi/range"
+READ_VAR HDMI_SCAN "config" "settings/hdmi/scan"
 
 # 720p is the maximum, earlier 1080 choices keep their refresh rate
 case "$HDMI_RESOLUTION" in

@@ -17,7 +17,7 @@ case "$TARGET" in
 		DB_FILE="$GCDB_DIR/${TARGET}.txt"
 		;;
 	*)
-		LOG_ERROR "$0" 0 "SDL_REMAP" "$(printf "Unknown target: '%s'" "$TARGET")"
+		LOG_ERROR "$0" 0 "SDL_REMAP" "Unknown target: '$TARGET'"
 		exit 1
 		;;
 esac
@@ -30,7 +30,7 @@ if [ -z "$GUID" ] || [ "${#GUID}" -lt 32 ]; then
 	exit 1
 fi
 
-LOG_INFO "$0" 0 "SDL_REMAP" "$(printf "Saving remap for GUID '%s' to '%s'" "$GUID" "$DB_FILE")"
+LOG_INFO "$0" 0 "SDL_REMAP" "Saving remap for GUID '$GUID' to '$DB_FILE'"
 
 TMP_FILE="${DB_FILE}.tmp.$$"
 TMP_SWAP="${DB_FILE}.swap.$$"
@@ -48,4 +48,4 @@ mv -f "$TMP_SWAP" "$DB_FILE"
 mkdir -p "$MUOS_CONF_GLOBAL/settings/remap"
 SET_VAR "config" "settings/remap/layout" "$([ "$TARGET" = modern ] && printf 1 || printf 0)"
 
-LOG_SUCCESS "$0" 0 "SDL_REMAP" "$(printf "Remap saved to '%s'" "$DB_FILE")"
+LOG_SUCCESS "$0" 0 "SDL_REMAP" "Remap saved to '$DB_FILE'"

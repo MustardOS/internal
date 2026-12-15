@@ -2,12 +2,12 @@
 
 [ -n "$MUOS_DISPLAY_LOADED" ] || . /opt/muos/script/var/display.sh
 
-RUMBLE_PIN=$(GET_VAR "device" "board/rumble")
+READ_VAR RUMBLE_PIN "device" "board/rumble"
 
-RUMBLE_SETTING=$(GET_VAR "config" "settings/advanced/rumble")
+READ_VAR RUMBLE_SETTING "config" "settings/advanced/rumble"
 
 DO_START() {
-	RUMBLE_GPIO_DIR=$(GET_VAR "device" "board/rumble_gpio_dir")
+	READ_VAR RUMBLE_GPIO_DIR "device" "board/rumble_gpio_dir"
 	case "$RUMBLE_GPIO_DIR:$RUMBLE_PIN" in
 		out:/sys/class/gpio/gpio*/value)
 			RUMBLE_GPIO=${RUMBLE_PIN%/value}
@@ -34,7 +34,8 @@ EOF
 	fi
 
 	LOG_INFO "$0" 0 "BOOTING" "Device Rumble Check"
-	[ "$(GET_VAR "device" "board/rumble_quiet_boot")" = 1 ] && return 0
+	READ_VAR DEVICE_BOARD_RUMBLE_QUIET_BOOT "device" "board/rumble_quiet_boot"
+	[ "$DEVICE_BOARD_RUMBLE_QUIET_BOOT" = 1 ] && return 0
 	case "$RUMBLE_SETTING" in
 		1 | 4 | 5) RUMBLE "$RUMBLE_PIN" 0.3 ;;
 	esac

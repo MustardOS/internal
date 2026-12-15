@@ -66,7 +66,11 @@ if DP_LEGACY_RUNNER; then
 	DP_LOG_LINE "Using existing runner: $DP_RUNNER"
 
 	# Compensate for Windows wild cuntery
-	dos2unix -n "$DP_RUNNER" "$DP_RUNNER" 2>/dev/null
+	if tr -d '\r' <"$DP_RUNNER" >"$DP_RUNNER.tmp" 2>/dev/null; then
+		mv -f "$DP_RUNNER.tmp" "$DP_RUNNER"
+	else
+		rm -f "$DP_RUNNER.tmp"
+	fi
 
 	DP_WAD_DIR="$DP_DIR/.WAD"
 	[ -d "$DP_WAD_DIR" ] || DP_WAD_DIR="$DP_DIR"

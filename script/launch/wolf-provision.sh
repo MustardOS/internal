@@ -48,7 +48,11 @@ if [ -s "$WP_RUNNER" ] && [ -f "$WP_WORK/$(tr -d '\r\n' <"$WP_RUNNER")" ]; then
 	WP_LOG_LINE "Using existing runner: $WP_RUNNER"
 
 	# Compensate for Windows wild cuntery
-	dos2unix -n "$WP_RUNNER" "$WP_RUNNER" 2>/dev/null
+	if tr -d '\r' <"$WP_RUNNER" >"$WP_RUNNER.tmp" 2>/dev/null; then
+		mv -f "$WP_RUNNER.tmp" "$WP_RUNNER"
+	else
+		rm -f "$WP_RUNNER.tmp"
+	fi
 
 	WP_REAL="$WP_WORK/$(tr -d '\r\n' <"$WP_RUNNER")"
 	cp -f "$WP_REAL" "$WP_ANCHOR" || WP_FAIL "Cannot stage ecwolf anchor"

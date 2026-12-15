@@ -17,18 +17,18 @@ KILL_WAIT_SEC=7
 WAIT_ACTION() {
 	[ "$WAIT_SEC" -gt 0 ] || return 0
 
-	LOG_INFO "$0" 0 "QUIT" "$(printf "Waiting %s second(s)..." "$WAIT_SEC")"
+	LOG_INFO "$0" 0 "QUIT" "Waiting $WAIT_SEC second(s)..."
 	sleep "$WAIT_SEC"
 }
 
 CLOSE_CONTENT() {
-	FG_PROC_VAL=$(GET_VAR "system" "foreground_process")
+	READ_VAR FG_PROC_VAL "system" "foreground_process"
 	[ -z "$FG_PROC_VAL" ] && return 0
 
 	FG_PROC_PID="$(pidof "$FG_PROC_VAL" 2>/dev/null)"
 	[ -z "$FG_PROC_PID" ] && return 0
 
-	LOG_INFO "$0" 0 "QUIT" "$(printf "Closing content (%s)..." "$FG_PROC_VAL")"
+	LOG_INFO "$0" 0 "QUIT" "Closing content ($FG_PROC_VAL)..."
 
 	# Resume the process in case it is suspended, then ask it to exit cleanly.
 	kill -CONT "$FG_PROC_PID" 2>/dev/null
@@ -39,7 +39,7 @@ CLOSE_CONTENT() {
 	_I=0
 	while [ "$_I" -lt "$((TERM_GRACE_SEC * 10))" ]; do
 		kill -0 "$FG_PROC_PID" 2>/dev/null || {
-			LOG_INFO "$0" 0 "QUIT" "$(printf "Exited cleanly (%s)" "$FG_PROC_VAL")"
+			LOG_INFO "$0" 0 "QUIT" "Exited cleanly ($FG_PROC_VAL)"
 			return 0
 		}
 		sleep 0.1
@@ -47,12 +47,12 @@ CLOSE_CONTENT() {
 	done
 
 	# Process did not respond to SIGTERM - escalate to SIGKILL.
-	LOG_INFO "$0" 0 "QUIT" "$(printf "Escalating to SIGKILL (%s)..." "$FG_PROC_VAL")"
+	LOG_INFO "$0" 0 "QUIT" "Escalating to SIGKILL ($FG_PROC_VAL)..."
 
 	_I=0
 	while [ "$_I" -lt "$((KILL_WAIT_SEC * 10))" ]; do
 		kill -0 "$FG_PROC_PID" 2>/dev/null || {
-			LOG_INFO "$0" 0 "QUIT" "$(printf "Killed (%s)" "$FG_PROC_VAL")"
+			LOG_INFO "$0" 0 "QUIT" "Killed ($FG_PROC_VAL)"
 			return 0
 		}
 		kill -KILL "$FG_PROC_PID" 2>/dev/null
@@ -60,7 +60,7 @@ CLOSE_CONTENT() {
 		_I=$((_I + 1))
 	done
 
-	LOG_INFO "$0" 0 "QUIT" "$(printf "Process did not die (%s)" "$FG_PROC_VAL")"
+	LOG_INFO "$0" 0 "QUIT" "Process did not die ($FG_PROC_VAL)"
 
 }
 
@@ -92,16 +92,17 @@ HALT_SYSTEM() {
 
 	LED_CONTROL_CHANGE off
 
-	LOG_INFO "$0" 0 "QUIT" "$(printf "Quitting system (cmd: %s) (src: %s)" "$HALT_CMD" "$HALT_SRC")"
+	LOG_INFO "$0" 0 "QUIT" "Quitting system (cmd: $HALT_CMD) (src: $HALT_SRC)"
 
 	# Turn on power LED for visual feedback on halt success.
-	NORMAL_LED=$(GET_VAR "device" "led/normal")
+	READ_VAR NORMAL_LED "device" "led/normal"
 	if [ -n "$NORMAL_LED" ] && [ -w "$NORMAL_LED" ] && [ ! -e "$MUOS_RUN_DIR/quiet_halt" ]; then
 		LOG_INFO "$0" 0 "QUIT" "Switching on normal LED"
 		echo 1 >"$NORMAL_LED"
 	fi
 
-	case "$(GET_VAR "config" "settings/general/startup")" in
+	READ_VAR CONFIG_SETTINGS_GENERAL_STARTUP "config" "settings/general/startup"
+	case "$CONFIG_SETTINGS_GENERAL_STARTUP" in
 		last) ;;
 		resume)
 			if [ "$HALT_SRC" != sleep ] || [ ! -e "$MUOS_RUN_DIR/resume_content" ]; then

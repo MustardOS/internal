@@ -7,7 +7,7 @@ LOG_INFO "$0" 0 "AUDIOSINK" "Audio sink manager starting"
 AUDIO_SINKS="$MUOS_RUN_DIR/audio_sinks"
 AUDIO_SINKS_RAW="$MUOS_RUN_DIR/audio_sinks_raw"
 PW_SOCKET="${PIPEWIRE_RUNTIME_DIR:-/run}/pipewire-0"
-SPEAKER_SYNC_ON=$(GET_VAR "device" "audio/speaker_sync")
+READ_VAR SPEAKER_SYNC_ON "device" "audio/speaker_sync"
 
 SPEAKER_OFF() {
 	[ "$SPEAKER_SYNC_ON" = 1 ] || return 0
@@ -81,7 +81,7 @@ DO_LIST() {
 	: >"$TMP_SINKS_RAW"
 
 	TAB=$(printf '\t')
-	CONSOLE_MODE=$(GET_VAR "config" "boot/device_mode")
+	READ_VAR CONSOLE_MODE "config" "boot/device_mode"
 	PF_INTERNAL=$(AUDIO_NODE_NAME "$(GET_VAR "device" "audio/pf_internal")")
 	PF_EXTERNAL=$(AUDIO_NODE_NAME "$(GET_VAR "device" "audio/pf_external")")
 	TMP_BUILTIN="$MUOS_RUN_DIR/audio_builtin.tmp.$$"
@@ -121,7 +121,7 @@ DO_LIST() {
 	SYNC_ACTIVE_INDEX
 
 	COUNT=$(wc -l <"$AUDIO_SINKS" 2>/dev/null)
-	LOG_SUCCESS "$0" 0 "AUDIOSINK" "$(printf "Found %s audio sink(s)" "${COUNT:-0}")"
+	LOG_SUCCESS "$0" 0 "AUDIOSINK" "Found ${COUNT:-0} audio sink(s)"
 }
 
 DO_SET() {
@@ -145,20 +145,20 @@ DO_SET() {
 	LINE=$(awk "NR==$LINE_NUM" "$AUDIO_SINKS_RAW")
 
 	if [ -z "$LINE" ]; then
-		LOG_ERROR "$0" 0 "AUDIOSINK" "$(printf "Sink index %s out of range" "$INDEX")"
+		LOG_ERROR "$0" 0 "AUDIOSINK" "Sink index $INDEX out of range"
 		exit 1
 	fi
 
 	NODE_ID=$(printf "%s" "$LINE" | cut -f1)
 	SINK_NAME=$(printf "%s" "$LINE" | cut -f2-)
 
-	LOG_INFO "$0" 0 "AUDIOSINK" "$(printf "Setting default sink to '%s' (id=%s)" "$SINK_NAME" "$NODE_ID")"
+	LOG_INFO "$0" 0 "AUDIOSINK" "Setting default sink to '$SINK_NAME' (id=$NODE_ID)"
 	SPEAKER_OFF
 
 	if wpctl set-default "$NODE_ID" >/dev/null 2>&1; then
-		LOG_SUCCESS "$0" 0 "AUDIOSINK" "$(printf "Default sink set to '%s'" "$SINK_NAME")"
+		LOG_SUCCESS "$0" 0 "AUDIOSINK" "Default sink set to '$SINK_NAME'"
 	else
-		LOG_ERROR "$0" 0 "AUDIOSINK" "$(printf "Failed to set default sink to '%s'" "$SINK_NAME")"
+		LOG_ERROR "$0" 0 "AUDIOSINK" "Failed to set default sink to '$SINK_NAME'"
 		exit 1
 	fi
 
@@ -204,12 +204,12 @@ DO_SET_BT() {
 	done
 
 	if [ -z "$NODE_ID" ]; then
-		LOG_INFO "$0" 0 "AUDIOSINK" "$(printf "No BT audio sink for '%s' - not an audio device or not ready" "$MAC")"
+		LOG_INFO "$0" 0 "AUDIOSINK" "No BT audio sink for '$MAC' - not an audio device or not ready"
 		DO_SET_BUILTIN
 		return 0
 	fi
 
-	LOG_INFO "$0" 0 "AUDIOSINK" "$(printf "Setting BT audio sink for '%s' (id=%s)" "$MAC" "$NODE_ID")"
+	LOG_INFO "$0" 0 "AUDIOSINK" "Setting BT audio sink for '$MAC' (id=$NODE_ID)"
 
 	SPEAKER_OFF
 	wpctl set-default "$NODE_ID" >/dev/null 2>&1
@@ -223,7 +223,7 @@ DO_SET_BT() {
 	RESTORE_AUDIO_VOLUME
 	SPEAKER_SYNC
 
-	LOG_SUCCESS "$0" 0 "AUDIOSINK" "$(printf "BT audio sink active for '%s' (id=%s)" "$MAC" "$NODE_ID")"
+	LOG_SUCCESS "$0" 0 "AUDIOSINK" "BT audio sink active for '$MAC' (id=$NODE_ID)"
 }
 
 DO_SET_BUILTIN() {
@@ -232,13 +232,14 @@ DO_SET_BUILTIN() {
 		return 1
 	fi
 
-	BOOT_CONSOLE_MODE=$(GET_VAR "config" "boot/device_mode")
+	READ_VAR BOOT_CONSOLE_MODE "config" "boot/device_mode"
 
 	if [ "${BOOT_CONSOLE_MODE:-0}" -eq 1 ]; then
-		TARGET_NAME=$(AUDIO_NODE_NAME "$(GET_VAR "device" "audio/pf_external")")
+		READ_VAR PF_NODE "device" "audio/pf_external"
 	else
-		TARGET_NAME=$(AUDIO_NODE_NAME "$(GET_VAR "device" "audio/pf_internal")")
+		READ_VAR PF_NODE "device" "audio/pf_internal"
 	fi
+	TARGET_NAME=$(AUDIO_NODE_NAME "$PF_NODE")
 
 	NODE_ID=$(pw-dump 2>/dev/null | jq -r --arg name "$TARGET_NAME" '
 		first(
@@ -254,7 +255,7 @@ DO_SET_BUILTIN() {
 		return 1
 	fi
 
-	LOG_INFO "$0" 0 "AUDIOSINK" "$(printf "Reverting to default sink (id=%s)" "$NODE_ID")"
+	LOG_INFO "$0" 0 "AUDIOSINK" "Reverting to default sink (id=$NODE_ID)"
 
 	SPEAKER_OFF
 	wpctl set-default "$NODE_ID" >/dev/null 2>&1
@@ -264,7 +265,7 @@ DO_SET_BUILTIN() {
 	RESTORE_AUDIO_VOLUME
 	SPEAKER_SYNC
 
-	LOG_SUCCESS "$0" 0 "AUDIOSINK" "$(printf "Reverted to default sink (id=%s)" "$NODE_ID")"
+	LOG_SUCCESS "$0" 0 "AUDIOSINK" "Reverted to default sink (id=$NODE_ID)"
 }
 
 DO_SAVE_NODE() {

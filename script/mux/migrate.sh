@@ -16,7 +16,7 @@ TASK_IS_NATIVE || FRONTEND stop
 
 SLEEP_AND_GO() {
 	TRANSFER_ABORT
-	LOG_INFO "$0" 0 "MIGRATE" "$(printf "Exiting with code %s" "$1")"
+	LOG_INFO "$0" 0 "MIGRATE" "Exiting with code $1"
 	TASK_IS_NATIVE || {
 		sleep 5
 		FRONTEND start storage
@@ -26,10 +26,10 @@ SLEEP_AND_GO() {
 
 trap 'LOG_WARN "$0" 0 "MIGRATE" "Interrupted by signal"; TASK_ERROR "interrupted" "Interrupted - aborting."; SLEEP_AND_GO 130' INT TERM HUP
 
-SD1_ROOT="$(GET_VAR "device" "storage/rom/mount")"
-SD2_ROOT="$(GET_VAR "device" "storage/sdcard/mount")"
+READ_VAR SD1_ROOT "device" "storage/rom/mount"
+READ_VAR SD2_ROOT "device" "storage/sdcard/mount"
 
-LOG_INFO "$0" 0 "MIGRATE" "$(printf "Migrating to secondary storage: %s" "$*")"
+LOG_INFO "$0" 0 "MIGRATE" "Migrating to secondary storage: ${*}"
 
 TRANSFER_RUN "MIGRATE" "storage_migrate.log" "$SD1_ROOT" "$SD2_ROOT" "$@" || SLEEP_AND_GO 1
 
@@ -53,6 +53,6 @@ if ! /opt/muos/script/device/bind.sh >/dev/null; then
 	SLEEP_AND_GO 1
 fi
 
-LOG_SUCCESS "$0" 0 "MIGRATE" "$(printf "Migration of '%s' completed" "$TRANSFER_LIST")"
+LOG_SUCCESS "$0" 0 "MIGRATE" "Migration of '$TRANSFER_LIST' completed"
 TASK_COMPLETE "Migration completed"
 SLEEP_AND_GO 0

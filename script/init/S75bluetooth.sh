@@ -18,13 +18,13 @@ case "${1:-start}" in
 		;;
 esac
 
-BOARD_NAME=$(GET_VAR "device" "board/name")
-BT_ATTACH=$(GET_VAR "device" "bluetooth/attach")
-BT_MODULE=$(GET_VAR "device" "bluetooth/module")
-BT_WAKE=$(GET_VAR "device" "bluetooth/wake")
-BT_BUILTIN=$(GET_VAR "device" "bluetooth/builtin")
-BT_SHARED_WIFI=$(GET_VAR "device" "bluetooth/shared_wifi")
-BT_XR_MAC=$(GET_VAR "device" "bluetooth/xr_mac")
+READ_VAR BOARD_NAME "device" "board/name"
+READ_VAR BT_ATTACH "device" "bluetooth/attach"
+READ_VAR BT_MODULE "device" "bluetooth/module"
+READ_VAR BT_WAKE "device" "bluetooth/wake"
+READ_VAR BT_BUILTIN "device" "bluetooth/builtin"
+READ_VAR BT_SHARED_WIFI "device" "bluetooth/shared_wifi"
+READ_VAR BT_XR_MAC "device" "bluetooth/xr_mac"
 HCI_NAME=rtk_hciattach
 [ -z "$BT_ATTACH" ] || HCI_NAME=$(basename "${BT_ATTACH%% *}")
 
@@ -70,7 +70,7 @@ STOP_PROC() {
 	if [ -r "$PIDFILE" ]; then
 		PID=$(cat "$PIDFILE" 2>/dev/null)
 		if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
-			LOG_DEBUG "$0" 0 "BLUETOOTH" "$(printf "Stopping '%s' (PID: %s)" "$NAME" "$PID")"
+			LOG_DEBUG "$0" 0 "BLUETOOTH" "Stopping '$NAME' (PID: $PID)"
 			kill -15 "$PID" 2>/dev/null
 			STOP_WAIT=0
 			while kill -0 "$PID" 2>/dev/null && [ "$STOP_WAIT" -lt 10 ]; do
@@ -81,7 +81,7 @@ STOP_PROC() {
 		fi
 		rm -f "$PIDFILE"
 	elif PROC_RUNNING "$NAME"; then
-		LOG_DEBUG "$0" 0 "BLUETOOTH" "$(printf "Stopping '%s' by name" "$NAME")"
+		LOG_DEBUG "$0" 0 "BLUETOOTH" "Stopping '$NAME' by name"
 		pkill -15 "$NAME" 2>/dev/null
 	fi
 }
@@ -102,13 +102,13 @@ DO_START() {
 	SET_STATE starting
 
 	if [ -z "$BT_ATTACH" ] && [ "$BT_BUILTIN" != 1 ]; then
-		LOG_INFO "$0" 0 "BLUETOOTH" "$(printf "No Bluetooth HCI attachment needed for board '%s'" "$BOARD_NAME")"
+		LOG_INFO "$0" 0 "BLUETOOTH" "No Bluetooth HCI attachment needed for board '$BOARD_NAME'"
 		SET_STATE unavailable
 		return 0
 	fi
 
 	if [ "$BT_SHARED_WIFI" = 1 ]; then
-		NET_NAME=$(GET_VAR "device" "network/name")
+		READ_VAR NET_NAME "device" "network/name"
 		HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
 		if [ "${HAS_NETWORK:-0}" -ne 0 ] && [ -n "$NET_NAME" ]; then
 			LOG_INFO "$0" 0 "BLUETOOTH" "Preparing shared wireless hardware..."
@@ -123,7 +123,7 @@ DO_START() {
 		rfkill unblock all 2>/dev/null
 		sleep 1
 		if [ ! -f "$BT_XR_MAC" ]; then
-			WIFI_IFACE=$(GET_VAR "device" "network/iface_active")
+			READ_VAR WIFI_IFACE "device" "network/iface_active"
 			[ -n "$WIFI_IFACE" ] || WIFI_IFACE=$(GET_VAR "device" "network/iface")
 			WIFI_MAC=$(cat "/sys/class/net/$WIFI_IFACE/address" 2>/dev/null)
 			if [ -n "$WIFI_MAC" ]; then
@@ -133,9 +133,9 @@ DO_START() {
 				BT_MAC_SPACE=$(printf "%s %s" "$LOCAL_FIRST" "$(printf "%s" "$REST" | tr ':' ' ')")
 				mkdir -p "$(dirname "$BT_XR_MAC")"
 				printf "%s\n" "$BT_MAC_SPACE" >"$BT_XR_MAC"
-				LOG_INFO "$0" 0 "BLUETOOTH" "$(printf "Created XR829 BT MAC config: %s" "$BT_MAC_SPACE")"
+				LOG_INFO "$0" 0 "BLUETOOTH" "Created XR829 BT MAC config: $BT_MAC_SPACE"
 			else
-				LOG_WARN "$0" 0 "BLUETOOTH" "$(printf "Cannot derive BT MAC: %s address not available" "${WIFI_IFACE:-wireless interface}")"
+				LOG_WARN "$0" 0 "BLUETOOTH" "Cannot derive BT MAC: ${WIFI_IFACE:-wireless interface} address not available"
 			fi
 		fi
 	fi
@@ -144,7 +144,7 @@ DO_START() {
 		HCI_ATTEMPT=0
 		while ! HCI_READY && [ "$HCI_ATTEMPT" -lt "$HCI_ATTEMPTS" ]; do
 			HCI_ATTEMPT=$((HCI_ATTEMPT + 1))
-			LOG_INFO "$0" 0 "BLUETOOTH" "$(printf "Attaching HCI device with '%s' (attempt %s/%s)" "$BT_ATTACH" "$HCI_ATTEMPT" "$HCI_ATTEMPTS")"
+			LOG_INFO "$0" 0 "BLUETOOTH" "Attaching HCI device with '$BT_ATTACH' (attempt $HCI_ATTEMPT/$HCI_ATTEMPTS)"
 			ATTACH_HCI || break
 			WAIT_UNTIL HCI_READY && break
 			sleep 0.5
@@ -162,7 +162,7 @@ DO_START() {
 	LOG_SUCCESS "$0" 0 "BLUETOOTH" "HCI device ready"
 
 	if [ ! -x "$BT_DAEMON" ]; then
-		LOG_WARN "$0" 0 "BLUETOOTH" "$(printf "bluetoothd not found at '%s' - skipping" "$BT_DAEMON")"
+		LOG_WARN "$0" 0 "BLUETOOTH" "bluetoothd not found at '$BT_DAEMON' - skipping"
 		SET_STATE unavailable
 		return 0
 	fi

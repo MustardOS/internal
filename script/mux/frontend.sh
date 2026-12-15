@@ -5,13 +5,13 @@
 . /opt/muos/script/var/theme.sh
 . /opt/muos/script/var/storage.sh
 
-ROM_MOUNT=$(GET_VAR "device" "storage/rom/mount")
-BOARD_NAME=$(GET_VAR "device" "board/name")
-DPAD_SWAP=$(GET_VAR "device" "board/swap")
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
+READ_VAR BOARD_NAME "device" "board/name"
+READ_VAR DPAD_SWAP "device" "board/swap"
 
-STARTUP=$(GET_VAR "config" "settings/general/startup")
-AUDIO_READY=$(GET_VAR "config" "settings/advanced/audio_ready")
-BOARD_STICK=$(GET_VAR "device" "board/stick")
+READ_VAR STARTUP "config" "settings/general/startup"
+READ_VAR AUDIO_READY "config" "settings/advanced/audio_ready"
+READ_VAR BOARD_STICK "device" "board/stick"
 case "$BOARD_STICK" in
 	'' | 0) STICK_POLL=off ;;
 	*) STICK_POLL=on ;;
@@ -68,7 +68,8 @@ BOOT_GOVERNOR_PID=$!
 	CLEAR_CONSOLE_FRAME
 ) &
 
-if [ -n "$(GET_VAR "device" "audio/prime_mode")" ]; then
+READ_VAR DEVICE_AUDIO_PRIME_MODE "device" "audio/prime_mode"
+if [ -n "$DEVICE_AUDIO_PRIME_MODE" ]; then
 	IS_ONE "$AUDIO_READY" && WAIT_FOR_AUDIO_READY "$AUDIO_WAIT_MAX"
 	/opt/muos/script/init/S80pipewire.sh prime ||
 		LOG_WARN "$0" 0 "FRONTEND" "Audio output priming did not complete"
@@ -119,7 +120,8 @@ while :; do
 
 	# Reset audio control status
 	LOG_INFO "$0" 0 "FRONTEND" "Audio Mixer Reset"
-	[ "$(GET_VAR "device" "audio/ready")" = 1 ] && RESET_MIXER
+	READ_VAR DEVICE_AUDIO_READY "device" "audio/ready"
+	[ "$DEVICE_AUDIO_READY" = 1 ] && RESET_MIXER
 
 	if ! /opt/muos/script/var/process.sh stop-group gptokeyb >/dev/null 2>&1; then
 		LOG_WARN "$0" 0 "FRONTEND" "The owned gptokeyb process did not stop cleanly"
@@ -249,7 +251,7 @@ while :; do
 	fi
 
 	if [ "$CRASH_LOOP_COUNT" -ge "$CRASH_LOOP_LIMIT" ]; then
-		LOG_ERROR "$0" 0 "FRONTEND" "$(printf "Frontend returned %s times in a row without settling, rebooting to recover" "$CRASH_LOOP_COUNT")"
+		LOG_ERROR "$0" 0 "FRONTEND" "Frontend returned $CRASH_LOOP_COUNT times in a row without settling, rebooting to recover"
 		/opt/muos/script/mux/quit.sh reboot frontend
 		exit 1
 	fi

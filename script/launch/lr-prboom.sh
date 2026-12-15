@@ -13,7 +13,8 @@ SET_VAR "system" "foreground_process" "retroarch"
 RA_ARGS=$(CONFIGURE_RETROARCH)
 IS_SWAP=$(DETECT_CONTROL_SWAP)
 
-LOGPATH="$(GET_VAR "device" "storage/rom/mount")/MUOS/log/prboom.log"
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
+LOGPATH="$ROM_MOUNT/MUOS/log/prboom.log"
 mkdir -p "$(dirname "$LOGPATH")"
 printf "Starting DOOM\n" >"$LOGPATH"
 

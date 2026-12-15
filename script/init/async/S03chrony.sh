@@ -13,7 +13,8 @@ CONF="/opt/muos/share/conf/chrony.conf"
 PID_FILE="/run/chronyd.pid"
 
 # You can confirm correct RTC connection with: chronyc rtcdata
-if [ "$(GET_VAR "device" "board/rtc_link")" = 1 ]; then
+READ_VAR DEVICE_BOARD_RTC_LINK "device" "board/rtc_link"
+if [ "$DEVICE_BOARD_RTC_LINK" = 1 ]; then
 	RTC_WAKE_PATH=$(RTC_WAKE)
 	[ -n "$RTC_WAKE_PATH" ] && ln -sf "${RTC_WAKE_PATH##*/}" "/dev/rtc"
 fi

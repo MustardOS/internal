@@ -44,9 +44,9 @@ IMPORT_OEM_PROFILE() {
 	OEM_MOUNT=$(mktemp -d /tmp/oem-profile.XXXXXX) || return 0
 
 	for OEM_STORAGE in sdcard rom; do
-		OEM_DEV=$(GET_VAR "device" "storage/$OEM_STORAGE/dev")
-		OEM_SEP=$(GET_VAR "device" "storage/$OEM_STORAGE/sep")
-		OEM_NUM=$(GET_VAR "device" "storage/$OEM_STORAGE/num")
+		READ_VAR OEM_DEV "device" "storage/$OEM_STORAGE/dev"
+		READ_VAR OEM_SEP "device" "storage/$OEM_STORAGE/sep"
+		READ_VAR OEM_NUM "device" "storage/$OEM_STORAGE/num"
 		[ -n "$OEM_DEV" ] || continue
 
 		if [ -n "$OEM_NUM" ]; then
@@ -87,7 +87,7 @@ IMPORT_OEM_PROFILE() {
 
 			if [ "$OEM_PROFILE_IMPORTED" -eq 0 ] && [ -n "$OEM_FILE" ]; then
 				if AUTO_INSTALL_FS=$(/opt/muos/script/system/profile.sh oem-install "$OEM_FILE"); then
-					LOG_INFO "$0" 0 "FACTORY RESET" "$(printf "OEM profile requests an automatic install on %s" "$AUTO_INSTALL_FS")"
+					LOG_INFO "$0" 0 "FACTORY RESET" "OEM profile requests an automatic install on $AUTO_INSTALL_FS"
 				else
 					AUTO_INSTALL_FS=""
 				fi
@@ -115,7 +115,7 @@ RUN_DEVICE_SCRIPT amp.sh &
 
 if [ -n "$AUTO_INSTALL_FS" ]; then
 	SET_VAR "device" "storage/rom/type" "$AUTO_INSTALL_FS"
-	LOG_INFO "$0" 0 "FACTORY RESET" "$(printf "Skipping the installer, the storage will be formatted as %s" "$AUTO_INSTALL_FS")"
+	LOG_INFO "$0" 0 "FACTORY RESET" "Skipping the installer, the storage will be formatted as $AUTO_INSTALL_FS"
 	printf "install" >"$ACT_GO"
 else
 	printf "installer" >"$ACT_GO"

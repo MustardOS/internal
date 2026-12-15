@@ -26,6 +26,13 @@ DETAIL_FIRST() {
 	done
 }
 
+DETAIL_FIRST_OF() {
+	set -f
+	set -- $1
+	set +f
+	DETAIL_FIRST "$@"
+}
+
 DETAIL_CPU_EXTREME() {
 	DCE_LEAF=$1
 	DCE_MODE=$2
@@ -84,7 +91,8 @@ DETAIL_LINK_VALUE() {
 }
 
 DETAIL_NETWORK_DOC() {
-	[ "$(GET_VAR "device" "board/network")" = "1" ] || {
+	READ_VAR DEVICE_BOARD_NETWORK "device" "board/network"
+	[ "$DEVICE_BOARD_NETWORK" = "1" ] || {
 		printf 'null'
 		return 0
 	}
@@ -148,8 +156,8 @@ DETAIL_REFRESH_STATIC() {
 	DR_GPU_LIST=$(DETAIL_GLOB "/sys/class/devfreq/*gpu*/available_frequencies")
 	[ -n "$DR_GPU_LIST" ] && DR_GPU_RANGE=$(DETAIL_RANGE "$DR_GPU_LIST")
 
-	DR_WIDTH=$(GET_VAR "device" "screen/width")
-	DR_HEIGHT=$(GET_VAR "device" "screen/height")
+	READ_VAR DR_WIDTH "device" "screen/width"
+	READ_VAR DR_HEIGHT "device" "screen/height"
 	DR_ZONE=$(readlink /etc/localtime 2>/dev/null)
 	DR_ZONE=${DR_ZONE#*zoneinfo/}
 
@@ -196,7 +204,7 @@ DETAIL_WRITE() {
 			END { printf "%d %d %d %d", t, a, st, sf }' /proc/meminfo 2>/dev/null)
 	EOF
 
-	DW_GOVERNOR_FILE=$(GET_VAR "device" "cpu/governor")
+	READ_VAR DW_GOVERNOR_FILE "device" "cpu/governor"
 	[ -n "$DW_GOVERNOR_FILE" ] || DW_GOVERNOR_FILE=/sys/devices/system/cpu/cpufreq/policy0/scaling_governor
 
 	DW_CPU_SPEED=$(DETAIL_CPU_EXTREME scaling_cur_freq max)
@@ -212,7 +220,8 @@ DETAIL_WRITE() {
 	fi
 	[ -n "$DW_GPU_SPEED" ] || DW_GPU_SPEED=$(READ_UINT /sys/kernel/debug/clk/pll_gpu/clk_rate)
 
-	DW_BATTERY_PATH=$(GET_VAR "device" "battery/capacity")
+	READ_VAR DW_BATTERY_PATH "device" "battery/capacity"
+	READ_VAR DW_THERMAL_PATHS "device" "cpu/path_thermal"
 	DW_IFACE=$(NET_IFACE_NAME)
 
 	DW_TMP=$(mktemp "$LANDING_STATE/.detail.XXXXXX") || return 1
@@ -227,7 +236,7 @@ DETAIL_WRITE() {
 		--argjson mem_available "$(DETAIL_NUMBER "$DW_MEM_AVAILABLE")" \
 		--argjson swap_total "$(DETAIL_NUMBER "$DW_SWAP_TOTAL")" \
 		--argjson swap_free "$(DETAIL_NUMBER "$DW_SWAP_FREE")" \
-		--argjson temperature "$(DETAIL_NUMBER "$(DETAIL_FIRST /sys/class/thermal/thermal_zone0/temp /sys/class/thermal/thermal_zone1/temp)")" \
+		--argjson temperature "$(DETAIL_NUMBER "$(DETAIL_FIRST_OF "$DW_THERMAL_PATHS")")" \
 		--argjson cpu_speed "$(DETAIL_NUMBER "$DW_CPU_SPEED")" \
 		--arg governor "$(READ_FILE "$DW_GOVERNOR_FILE")" \
 		--argjson gpu_speed "$(DETAIL_NUMBER "$DW_GPU_SPEED")" \

@@ -3,15 +3,17 @@
 . /opt/muos/script/var/display.sh
 
 if [ "$(GET_VAR "device" "board/stick")" -eq 0 ] && [ "$(GET_VAR "config" "settings/advanced/dpad_swap")" -eq 1 ]; then
-	RUMBLE_DEVICE="$(GET_VAR "device" "board/rumble")"
-	DPAD_SWAP=$(GET_VAR "device" "board/swap")
+	READ_VAR RUMBLE_DEVICE "device" "board/rumble"
+	READ_VAR DPAD_SWAP "device" "board/swap"
 
-	case "$(GET_VAR "system" "foreground_process")" in
+	READ_VAR SYSTEM_FOREGROUND_PROCESS "system" "foreground_process"
+	case "$SYSTEM_FOREGROUND_PROCESS" in
 		muxretro) ;;
 		mux*) exit 0 ;;
 	esac
 
-	case "$(GET_VAR "device" "board/swap_mode")" in
+	READ_VAR DEVICE_BOARD_SWAP_MODE "device" "board/swap_mode"
+	case "$DEVICE_BOARD_SWAP_MODE" in
 		value)
 			case "$(cat "$DPAD_SWAP")" in
 				0)

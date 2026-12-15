@@ -13,7 +13,7 @@ FILE=${3%/}
 	LOG_INFO "$0" 0 "FILE" "$FILE"
 ) &
 
-HOME="$(GET_VAR "device" "board/home")"
+READ_VAR HOME "device" "board/home"
 export HOME
 
 SETUP_SDL_ENVIRONMENT
@@ -31,7 +31,8 @@ if ! /usr/bin/python3 -c "import pyxel" 2>/dev/null; then
 fi
 
 # add gptokeyb2 to exit games
-PM_DIR="$(GET_VAR "device" "storage/rom/mount")/MUOS/PortMaster"
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
+PM_DIR="$ROM_MOUNT/MUOS/PortMaster"
 "$PM_DIR"/gptokeyb2 "python3" &
 
 python3 -m pyxel play "$FILE"

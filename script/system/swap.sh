@@ -3,20 +3,21 @@
 . /opt/muos/script/var/log.sh
 
 ZRAM_FILE="/dev/zram0"
-ZRAM_SIZE=$(GET_VAR "config" "settings/advanced/zramfile")
+READ_VAR ZRAM_SIZE "config" "settings/advanced/zramfile"
 
 SWAP_FILE="/opt/muswap"
-SWAP_SIZE=$(GET_VAR "config" "settings/advanced/swapfile")
+READ_VAR SWAP_SIZE "config" "settings/advanced/swapfile"
 
 CREATE_ZRAM() {
 	if [ "$2" -eq 1 ]; then
 		LOG_INFO "$1" 0 "ZRAMFILE" "Creating Zramfile"
 		ZRAM_FORCE=
-		[ "$(GET_VAR "device" "swap/zram_force")" = 1 ] && ZRAM_FORCE=-f
+		READ_VAR DEVICE_SWAP_ZRAM_FORCE "device" "swap/zram_force"
+		[ "$DEVICE_SWAP_ZRAM_FORCE" = 1 ] && ZRAM_FORCE=-f
 		for ZRAM_MODULE in $(GET_VAR "device" "swap/zram_modules"); do
 			modprobe $ZRAM_FORCE "$ZRAM_MODULE"
 		done
-		ALG=$(GET_VAR "device" "swap/zram_alg")
+		READ_VAR ALG "device" "swap/zram_alg"
 		zramctl --size "${ZRAM_SIZE}M" --algorithm "$ALG" "$ZRAM_FILE"
 	fi
 
@@ -31,7 +32,7 @@ SWAP_ROOM() {
 	ROOM_FREE=$(df -Pk /opt 2>/dev/null | awk 'NR == 2 { print int($4 / 1024) }')
 	ROOM_FILE=0
 	[ -e "$SWAP_FILE" ] && ROOM_FILE=$(($(du -b "$SWAP_FILE" | awk '{print $1}') / 1048576))
-	ROOM_RESERVE=$(GET_VAR "config" "system/swap_reserve")
+	READ_VAR ROOM_RESERVE "config" "system/swap_reserve"
 	case "$ROOM_RESERVE" in '' | *[!0-9]*) ROOM_RESERVE=256 ;; esac
 	ROOM=$(((${ROOM_FREE:-0} + ROOM_FILE - ROOM_RESERVE) / 128 * 128))
 	[ "$ROOM" -gt 0 ] || ROOM=0
@@ -105,7 +106,7 @@ fi
 if [ "$SWAP_SIZE" -gt 0 ]; then
 	SWAP_LIMIT=$(SWAP_ROOM)
 	if [ "$SWAP_SIZE" -gt "$SWAP_LIMIT" ]; then
-		LOG_WARN "$0" 0 "SWAPFILE" "$(printf "Swapfile capped from %sMB to %sMB to keep room on the rootfs" "$SWAP_SIZE" "$SWAP_LIMIT")"
+		LOG_WARN "$0" 0 "SWAPFILE" "Swapfile capped from ${SWAP_SIZE}MB to ${SWAP_LIMIT}MB to keep room on the rootfs"
 		SWAP_SIZE=$SWAP_LIMIT
 	fi
 fi

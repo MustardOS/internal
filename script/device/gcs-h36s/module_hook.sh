@@ -42,7 +42,7 @@ EOF
 		if insmod "$GCS_DEVICE/module/${GCS_MODULE#*:}"; then
 			[ "${GCS_MODULE%%:*}" = pvrsrvkm ] && mkdir -p "${GCS_MARK%/*}" && : >"$GCS_MARK"
 		else
-			LOG_ERROR "$0" 0 "MODULE" "$(printf "Could not load %s" "${GCS_MODULE%%:*}")"
+			LOG_ERROR "$0" 0 "MODULE" "Could not load ${GCS_MODULE%%:*}"
 		fi
 	done
 }

@@ -32,17 +32,18 @@ SWITCH_OUTPUT_VOLUME() {
 }
 
 JACK_FIRST=1
-JACK_CTL=$(GET_VAR "device" "audio/jack_ctl")
-PATH_CTL=$(GET_VAR "device" "audio/path_ctl")
-PATH_HP=$(GET_VAR "device" "audio/path_hp")
-PATH_SPK=$(GET_VAR "device" "audio/path_spk")
+READ_VAR JACK_CTL "device" "audio/jack_ctl"
+READ_VAR PATH_CTL "device" "audio/path_ctl"
+READ_VAR PATH_HP "device" "audio/path_hp"
+READ_VAR PATH_SPK "device" "audio/path_spk"
 
 SET_JACK_PATH() {
 	JACK_STATE=$(amixer -c 0 cget iface=CARD,name="$JACK_CTL" 2>/dev/null) || return 1
 
 	JACK_ON=1
 	JACK_OFF=0
-	if [ "$(GET_VAR "device" "audio/jack_inverted")" = 1 ]; then
+	READ_VAR DEVICE_AUDIO_JACK_INVERTED "device" "audio/jack_inverted"
+	if [ "$DEVICE_AUDIO_JACK_INVERTED" = 1 ]; then
 		JACK_ON=0
 		JACK_OFF=1
 	fi

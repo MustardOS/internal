@@ -5,6 +5,8 @@ MUOS_AUDIO_LOADED=1
 [ -n "${MUOS_CONFIG_LOADED-}" ] || . "${MUOS_VAR_DIR:-/opt/muos/script/var}/config.sh"
 [ -n "${MUOS_LOG_LOADED-}" ] || . "${MUOS_VAR_DIR:-/opt/muos/script/var}/log.sh"
 
+AUDIO_RATE=44100
+
 MIXER_INIT=
 MIXER_CONTROL=
 MIXER_DVOL=
@@ -117,7 +119,7 @@ AUDIO_SET_MUTE() {
 
 ENSURE_AUDIO_OUTPUT() {
 	AUDIO_CARD="${1:-0}"
-	AUDIO_PATH=$(GET_VAR "device" "audio/path")
+	READ_VAR AUDIO_PATH "device" "audio/path"
 
 	if [ -n "$AUDIO_PATH" ]; then
 		amixer -q -c "$AUDIO_CARD" sset "Playback Path" "$AUDIO_PATH" 2>/dev/null
@@ -125,8 +127,8 @@ ENSURE_AUDIO_OUTPUT() {
 		amixer -q -c "$AUDIO_CARD" sset Speaker on 2>/dev/null
 	fi
 
-	AUDIO_OUTPUTS=$(GET_VAR "device" "audio/outputs")
-	AUDIO_OUTPUTS_HP=$(GET_VAR "device" "audio/outputs_hp")
+	READ_VAR AUDIO_OUTPUTS "device" "audio/outputs"
+	READ_VAR AUDIO_OUTPUTS_HP "device" "audio/outputs_hp"
 	AUDIO_OUTPUTS_OFF=
 
 	if [ -n "$AUDIO_OUTPUTS_HP" ]; then
@@ -150,7 +152,7 @@ ENSURE_AUDIO_OUTPUT() {
 
 		case "$AUDIO_STATE" in
 			*"[off]"*)
-				LOG_WARN "$0" 0 "PIPEWIRE" "$(printf "Audio output '%s' was off, switching it back on" "$AUDIO_SWITCH")"
+				LOG_WARN "$0" 0 "PIPEWIRE" "Audio output '$AUDIO_SWITCH' was off, switching it back on"
 				amixer -q -c "$AUDIO_CARD" sset "$AUDIO_SWITCH" on 2>/dev/null
 				;;
 		esac
@@ -159,7 +161,7 @@ ENSURE_AUDIO_OUTPUT() {
 
 AUDIO_WARMUP() {
 	WARMUP_CARD="${1:-0}"
-	WARMUP_MS=$(GET_VAR "device" "audio/warmup")
+	READ_VAR WARMUP_MS "device" "audio/warmup"
 	case "$WARMUP_MS" in
 		'' | 0 | *[!0-9]*) return 0 ;;
 	esac
@@ -168,21 +170,21 @@ AUDIO_WARMUP() {
 		amixer -q -c "$WARMUP_CARD" sset "$WARMUP_SWITCH" off 2>/dev/null
 	done
 
-	WARMUP_SAMPLES=$((48000 * WARMUP_MS / 1000))
+	WARMUP_SAMPLES=$((AUDIO_RATE * WARMUP_MS / 1000))
 	if [ "${2:-}" = alsa ]; then
-		timeout 5 aplay -q -D default -t raw -f S16_LE -r 48000 -c 2 -s "$WARMUP_SAMPLES" /dev/zero >/dev/null 2>&1
+		timeout 5 aplay -q -D default -t raw -f S16_LE -r "$AUDIO_RATE" -c 2 -s "$WARMUP_SAMPLES" /dev/zero >/dev/null 2>&1
 	else
-		timeout 5 pw-play --raw --format s16 --rate 48000 --channels 2 -n "$WARMUP_SAMPLES" /dev/zero >/dev/null 2>&1
+		timeout 5 pw-play --raw --format s16 --rate "$AUDIO_RATE" --channels 2 -n "$WARMUP_SAMPLES" /dev/zero >/dev/null 2>&1
 	fi
 }
 
 RESET_MIXER() {
 	if [ -z "$MIXER_INIT" ]; then
 		MIXER_INIT=1
-		MIXER_CONTROL=$(GET_VAR "device" "audio/control")
-		MIXER_DVOL=$(GET_VAR "device" "audio/reset_level")
+		READ_VAR MIXER_CONTROL "device" "audio/control"
+		READ_VAR MIXER_DVOL "device" "audio/reset_level"
 		if [ -z "$MIXER_DVOL" ]; then
-			MIXER_DVOL=$(GET_VAR "device" "audio/max")
+			READ_VAR MIXER_DVOL "device" "audio/max"
 			[ -n "$MIXER_DVOL" ] || MIXER_DVOL=100
 		fi
 	fi
@@ -197,9 +199,9 @@ RESET_MIXER() {
 }
 
 GET_SAVED_AUDIO_VOLUME() {
-	SAVED_VOL=$(GET_VAR "config" "settings/general/volume")
-	MIN_VOL=$(GET_VAR "device" "audio/min")
-	MAX_VOL=$(GET_VAR "device" "audio/max")
+	READ_VAR SAVED_VOL "config" "settings/general/volume"
+	READ_VAR MIN_VOL "device" "audio/min"
+	READ_VAR MAX_VOL "device" "audio/max"
 
 	[ -n "$MIN_VOL" ] || MIN_VOL=0
 	[ -n "$MAX_VOL" ] || MAX_VOL=100
@@ -214,8 +216,8 @@ GET_SAVED_AUDIO_VOLUME() {
 SET_SAVED_AUDIO_VOLUME() {
 	VALUE=$1
 
-	MIN_VOL=$(GET_VAR "device" "audio/min")
-	MAX_VOL=$(GET_VAR "device" "audio/max")
+	READ_VAR MIN_VOL "device" "audio/min"
+	READ_VAR MAX_VOL "device" "audio/max"
 
 	[ -n "$MIN_VOL" ] || MIN_VOL=0
 	[ -n "$MAX_VOL" ] || MAX_VOL=100
@@ -230,11 +232,12 @@ SET_SAVED_AUDIO_VOLUME() {
 }
 
 GET_BOOT_AUDIO_VOLUME() {
-	case "$(GET_VAR "config" "settings/advanced/volume")" in
+	READ_VAR CONFIG_SETTINGS_ADVANCED_VOLUME "config" "settings/advanced/volume"
+	case "$CONFIG_SETTINGS_ADVANCED_VOLUME" in
 		1) printf "0\n" ;;
 		2) printf "35\n" ;;
 		3)
-			BOOT_AUDIO_MAX=$(GET_VAR "device" "audio/max")
+			READ_VAR BOOT_AUDIO_MAX "device" "audio/max"
 			printf "%s\n" "${BOOT_AUDIO_MAX:-100}"
 			;;
 		*) GET_SAVED_AUDIO_VOLUME ;;
@@ -276,12 +279,12 @@ STOP_STRAY_GPTOKEYB() {
 		sleep 0.2
 		pgrep "^$GPTK_NAME\$" >/dev/null 2>&1 && pkill -9 "^$GPTK_NAME\$" 2>/dev/null
 
-		LOG_WARN "$0" 0 "INPUT" "$(printf "Stopped %s left running by the last content" "$GPTK_NAME")"
+		LOG_WARN "$0" 0 "INPUT" "Stopped $GPTK_NAME left running by the last content"
 	done
 }
 
 CURRENT_SINK_NAME() {
-	IDX=$(GET_VAR "config" "settings/general/audiosink")
+	READ_VAR IDX "config" "settings/general/audiosink"
 	[ -n "$IDX" ] || return 1
 
 	sed -n "$((IDX + 1))p" "$MUOS_RUN_DIR/audio_sinks" 2>/dev/null
@@ -297,7 +300,7 @@ SAVE_SINK_VOLUME() {
 	mkdir -p "$AUDIO_VOLUME_DIR"
 	GET_SAVED_AUDIO_VOLUME >"$AUDIO_VOLUME_DIR/$SLOT"
 
-	LOG_INFO "$0" 0 "AUDIOSINK" "$(printf "Saved volume for '%s'" "$NAME")"
+	LOG_INFO "$0" 0 "AUDIOSINK" "Saved volume for '$NAME'"
 }
 
 LOAD_SINK_VOLUME() {
@@ -314,7 +317,7 @@ LOAD_SINK_VOLUME() {
 
 	SET_SAVED_AUDIO_VOLUME "$LEVEL"
 
-	LOG_INFO "$0" 0 "AUDIOSINK" "$(printf "Restored volume for '%s'" "$NAME")"
+	LOG_INFO "$0" 0 "AUDIOSINK" "Restored volume for '$NAME'"
 }
 
 RESTORE_AUDIO_VOLUME() {
@@ -336,7 +339,7 @@ VOLUME_RAMP() {
 	STEP="${3:-5}"
 	DELAY="${4:-0.01}"
 
-	POWER_POP=$(GET_VAR "config" "settings/advanced/power_pop")
+	READ_VAR POWER_POP "config" "settings/advanced/power_pop"
 	[ -n "$POWER_POP" ] || POWER_POP=0
 
 	[ "$POWER_POP" -eq 1 ] && return 0

@@ -5,7 +5,7 @@
 . /opt/muos/script/var/storage.sh
 
 NET_STATE=$(NET_STATE_FILE)
-RETROWAIT=$(GET_VAR "config" "settings/advanced/retrowait")
+READ_VAR RETROWAIT "config" "settings/advanced/retrowait"
 
 NET_START="$MUOS_RUN_DIR/net_start"
 LAST_PLAY_FILE="/opt/muos/config/boot/last_play"

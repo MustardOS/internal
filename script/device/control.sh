@@ -27,7 +27,8 @@ START_CONTROL() {
 }
 
 CONTROLS="drastic gamecontrollerdb mupen64plus openbor ppsspp retroarch task"
-[ "$(GET_VAR "device" "board/stick")" -gt 0 ] && CONTROLS="$CONTROLS playstation"
+READ_VAR DEVICE_BOARD_STICK "device" "board/stick"
+[ "$DEVICE_BOARD_STICK" -gt 0 ] && CONTROLS="$CONTROLS playstation"
 
 for CONTROL in $CONTROLS; do
 	START_CONTROL "$CONTROL"

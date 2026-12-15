@@ -281,7 +281,7 @@ DO_INIT() {
 
 	STORED_CHARGED=$(READ_FILE "$CONF_DIR/last_charged_timestamp" "0")
 	if [ "$STORED_CHARGED" != "0" ] && ! CLOCK_IS_SANE "$STORED_CHARGED"; then
-		LOG_WARN "$0" 0 "BATTERY_USAGE" "$(printf "Stored last_charged %s came from an unset clock - discarding" "$STORED_CHARGED")"
+		LOG_WARN "$0" 0 "BATTERY_USAGE" "Stored last_charged $STORED_CHARGED came from an unset clock - discarding"
 		WRITE_ATOMIC "$CONF_DIR/last_charged_timestamp" "0"
 	fi
 

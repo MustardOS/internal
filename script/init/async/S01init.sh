@@ -3,9 +3,9 @@
 [ -n "$MUOS_DISPLAY_LOADED" ] || . /opt/muos/script/var/display.sh
 [ -n "$MUOS_SERVICE_LOADED" ] || . /opt/muos/script/var/service.sh
 
-FACTORY_RESET=$(GET_VAR "config" "boot/factory_reset")
-GOVERNOR=$(GET_VAR "device" "cpu/governor")
-DEBUG_FS=$(GET_VAR "device" "board/debugfs")
+READ_VAR FACTORY_RESET "config" "boot/factory_reset"
+READ_VAR GOVERNOR "device" "cpu/governor"
+READ_VAR DEBUG_FS "device" "board/debugfs"
 
 DO_START() {
 	mkdir -p "/tmp/muos"
@@ -14,7 +14,7 @@ DO_START() {
 	LOG_INFO "$0" 0 "BOOTING" "Creating Required Run Directory"
 	mkdir -p "$MUOS_RUN_DIR"
 
-	KERNEL_LOG="$(GET_VAR "config" "danger/kernellog")"
+	READ_VAR KERNEL_LOG "config" "danger/kernellog"
 	case "$KERNEL_LOG" in
 		1) PRINTK=1 ;;
 		2) PRINTK=3 ;;
@@ -39,7 +39,8 @@ DO_START() {
 		ln -sf "$MUOS_SHARE_DIR/soundfont" /usr/share/soundfonts
 	fi
 
-	case "$(GET_VAR "config" "settings/power/shutdown")" in
+	READ_VAR CONFIG_SETTINGS_POWER_SHUTDOWN "config" "settings/power/shutdown"
+	case "$CONFIG_SETTINGS_POWER_SHUTDOWN" in
 		3600) SET_VAR "config" "settings/power/shutdown" 1800 ;;
 	esac
 

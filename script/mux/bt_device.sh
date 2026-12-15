@@ -88,7 +88,7 @@ DO_LIST() {
 	if [ -f "$BT_DEVICE_LOCK" ]; then
 		LOCK_PID=$(cat "$BT_DEVICE_LOCK" 2>/dev/null)
 		if [ -n "$LOCK_PID" ] && kill -0 "$LOCK_PID" 2>/dev/null; then
-			LOG_INFO "$0" 0 "BTDEVICE" "$(printf "Waiting for device list process %s" "$LOCK_PID")"
+			LOG_INFO "$0" 0 "BTDEVICE" "Waiting for device list process $LOCK_PID"
 			LOCK_WAIT=0
 			while [ -f "$BT_DEVICE_LOCK" ] && kill -0 "$LOCK_PID" 2>/dev/null && [ "$LOCK_WAIT" -lt 100 ]; do
 				sleep 0.1
@@ -191,7 +191,7 @@ DO_LIST() {
 	if [ "${COUNT:-0}" -eq 0 ]; then
 		LOG_WARN "$0" 0 "BTDEVICE" "No managed devices found"
 	else
-		LOG_SUCCESS "$0" 0 "BTDEVICE" "$(printf "Found %s managed device(s); list written to '%s'" "$COUNT" "$BT_PAIRED")"
+		LOG_SUCCESS "$0" 0 "BTDEVICE" "Found $COUNT managed device(s); list written to '$BT_PAIRED'"
 	fi
 }
 
@@ -202,7 +202,7 @@ DO_CONNECT() {
 		exit 1
 	}
 
-	LOG_INFO "$0" 0 "BTDEVICE" "$(printf "Connecting to '%s'" "$MAC")"
+	LOG_INFO "$0" 0 "BTDEVICE" "Connecting to '$MAC'"
 
 	# The adapter is not always powered on after boot so ensure it is awake!
 	timeout 5 bluetoothctl power on >/dev/null 2>&1
@@ -215,7 +215,7 @@ DO_CONNECT() {
 		BT_INFO=$(timeout 5 bluetoothctl info "$MAC" 2>/dev/null)
 		IS_PAIRED=$(printf "%s" "$BT_INFO" | awk -F': ' '/^\tPaired:/ { print $2; exit }')
 		if [ "$IS_PAIRED" != "yes" ]; then
-			LOG_WARN "$0" 0 "BTDEVICE" "$(printf "Pairing with '%s' failed" "$MAC")"
+			LOG_WARN "$0" 0 "BTDEVICE" "Pairing with '$MAC' failed"
 			DO_LIST
 			return 1
 		fi
@@ -224,7 +224,7 @@ DO_CONNECT() {
 	timeout 5 bluetoothctl trust "$MAC" >/dev/null 2>&1
 
 	if CONNECT_DEVICE "$MAC"; then
-		LOG_SUCCESS "$0" 0 "BTDEVICE" "$(printf "Connected to '%s'" "$MAC")"
+		LOG_SUCCESS "$0" 0 "BTDEVICE" "Connected to '$MAC'"
 		GLYPH_FIRST_CONNECT bluetooth
 
 		MAC_CLEAN=$(printf "%s" "$MAC" | tr ':' '_')
@@ -241,7 +241,7 @@ DO_CONNECT() {
 			"$(dirname "$0")/audio_sink.sh" set-bt "$MAC" &
 		fi
 	else
-		LOG_WARN "$0" 0 "BTDEVICE" "$(printf "Connection to '%s' failed readiness verification" "$MAC")"
+		LOG_WARN "$0" 0 "BTDEVICE" "Connection to '$MAC' failed readiness verification"
 		DO_LIST
 		return 1
 	fi
@@ -256,7 +256,7 @@ DO_DISCONNECT() {
 		exit 1
 	}
 
-	LOG_INFO "$0" 0 "BTDEVICE" "$(printf "Disconnecting from '%s'" "$MAC")"
+	LOG_INFO "$0" 0 "BTDEVICE" "Disconnecting from '$MAC'"
 
 	MAC_CLEAN=$(printf "%s" "$MAC" | tr ':' '_')
 	STORED_TYPE=$(cat "$BT_DIR/type_$MAC_CLEAN" 2>/dev/null)
@@ -271,9 +271,9 @@ DO_DISCONNECT() {
 	fi
 
 	if timeout 5 bluetoothctl disconnect "$MAC" >/dev/null 2>&1; then
-		LOG_SUCCESS "$0" 0 "BTDEVICE" "$(printf "Disconnected from '%s'" "$MAC")"
+		LOG_SUCCESS "$0" 0 "BTDEVICE" "Disconnected from '$MAC'"
 	else
-		LOG_WARN "$0" 0 "BTDEVICE" "$(printf "Disconnect from '%s' timed out or failed; continuing" "$MAC")"
+		LOG_WARN "$0" 0 "BTDEVICE" "Disconnect from '$MAC' timed out or failed; continuing"
 	fi
 
 	# Trusted devices autoreconnect themselves so block until the user reconnects
@@ -293,7 +293,7 @@ DO_FORGET() {
 		exit 1
 	}
 
-	LOG_INFO "$0" 0 "BTDEVICE" "$(printf "Forgetting device '%s'" "$MAC")"
+	LOG_INFO "$0" 0 "BTDEVICE" "Forgetting device '$MAC'"
 
 	MAC_CLEAN=$(printf "%s" "$MAC" | tr ':' '_')
 
@@ -334,7 +334,7 @@ DO_FORGET() {
 	# handler cannot be relied on here because the type file is deleted above
 	[ "$IS_AUDIO" -eq 1 ] && "$(dirname "$0")/audio_sink.sh" set-builtin >/dev/null 2>&1 &
 
-	LOG_SUCCESS "$0" 0 "BTDEVICE" "$(printf "Device '%s' removed" "$MAC")"
+	LOG_SUCCESS "$0" 0 "BTDEVICE" "Device '$MAC' removed"
 }
 
 DO_INFO() {
@@ -344,7 +344,7 @@ DO_INFO() {
 		exit 1
 	}
 
-	LOG_INFO "$0" 0 "BTDEVICE" "$(printf "Fetching info for '%s'" "$MAC")"
+	LOG_INFO "$0" 0 "BTDEVICE" "Fetching info for '$MAC'"
 
 	BT_INFO_FILE="$BT_DIR/device_info"
 	BT_RAW=$(timeout 5 bluetoothctl info "$MAC" 2>/dev/null)
@@ -385,7 +385,7 @@ DO_INFO() {
 		[ -n "$BATTERY" ] && printf "Battery: %s\n" "$BATTERY"
 	} >"$BT_INFO_FILE"
 
-	LOG_SUCCESS "$0" 0 "BTDEVICE" "$(printf "Device info written to '%s'" "$BT_INFO_FILE")"
+	LOG_SUCCESS "$0" 0 "BTDEVICE" "Device info written to '$BT_INFO_FILE'"
 }
 
 DO_ALIAS() {
@@ -401,7 +401,7 @@ DO_ALIAS() {
 		exit 1
 	}
 
-	LOG_INFO "$0" 0 "BTDEVICE" "$(printf "Setting alias for '%s' to '%s'" "$MAC" "$ALIAS")"
+	LOG_INFO "$0" 0 "BTDEVICE" "Setting alias for '$MAC' to '$ALIAS'"
 
 	MAC_CLEAN=$(printf "%s" "$MAC" | tr ':' '_')
 	printf "%s" "$ALIAS" >"$BT_DIR/alias_$MAC_CLEAN"
@@ -412,7 +412,7 @@ DO_ALIAS() {
 	timeout 2 busctl set-property org.bluez "/org/bluez/$HCI_DEV/dev_$MAC_CLEAN" \
 		org.bluez.Device1 Alias s "$ALIAS" 2>/dev/null
 
-	LOG_SUCCESS "$0" 0 "BTDEVICE" "$(printf "Alias saved for '%s'" "$MAC")"
+	LOG_SUCCESS "$0" 0 "BTDEVICE" "Alias saved for '$MAC'"
 }
 
 case "${1:-}" in

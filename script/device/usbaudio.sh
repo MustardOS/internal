@@ -25,7 +25,8 @@ USB_SINK_INDEX() {
 	awk 'tolower($0) ~ /usb|headset|earbud|earphone/ { print NR - 1; exit }' "$AUDIO_SINKS" 2>/dev/null
 }
 
-[ "$(GET_VAR "config" "boot/device_mode")" = "1" ] && exit 76
+READ_VAR CONFIG_BOOT_DEVICE_MODE "config" "boot/device_mode"
+[ "$CONFIG_BOOT_DEVICE_MODE" = "1" ] && exit 76
 
 case "$1" in
 	1)
@@ -54,7 +55,7 @@ case "$1" in
 		sleep 0.2
 		SET_VAR "config" "settings/general/audiosink" "$IDX"
 
-		LOG_SUCCESS "$0" 0 "USBAUDIO" "$(printf "Switched to USB audio sink %s" "$IDX")"
+		LOG_SUCCESS "$0" 0 "USBAUDIO" "Switched to USB audio sink $IDX"
 		;;
 	0)
 		SAVE_SINK_VOLUME

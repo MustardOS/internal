@@ -8,34 +8,34 @@ LOG_INFO "$0" 0 "HOTKEY" "Hotkey daemon starting"
 HOTKEY_FIFO="$MUOS_RUN_DIR/hotkey"
 
 if [ ! -p "$HOTKEY_FIFO" ]; then
-	LOG_DEBUG "$0" 0 "HOTKEY" "$(printf "Creating hotkey FIFO: '%s'" "$HOTKEY_FIFO")"
+	LOG_DEBUG "$0" 0 "HOTKEY" "Creating hotkey FIFO: '$HOTKEY_FIFO'"
 	rm -f "$HOTKEY_FIFO"
 	mkfifo "$HOTKEY_FIFO" || {
-		LOG_ERROR "$0" 0 "HOTKEY" "$(printf "Failed to create hotkey FIFO: '%s'" "$HOTKEY_FIFO")"
+		LOG_ERROR "$0" 0 "HOTKEY" "Failed to create hotkey FIFO: '$HOTKEY_FIFO'"
 		exit 1
 	}
 fi
 
 exec 3<>"$HOTKEY_FIFO"
 
-RETROWAIT="$(GET_VAR "config" "settings/advanced/retrowait")"
+READ_VAR RETROWAIT "config" "settings/advanced/retrowait"
 
 CHARGE_ACTIVE=0
 CHARGE_CHECK=0
 MU_PID=0
 
 HANDLE_HOTKEY() {
-	LOG_DEBUG "$0" 0 "HOTKEY" "$(printf "Hotkey received: '%s'" "$1")"
+	LOG_DEBUG "$0" 0 "HOTKEY" "Hotkey received: '$1'"
 	# This blocks the event loop, so commands here should finish quickly.
 	case "$1" in
 		# Input activity/idle:
 		IDLE_ACTIVE) IS_NORMAL_MODE && IS_HANDHELD_MODE && DISPLAY_ACTIVE ;;
 		IDLE_DISPLAY)
-			IDLE_DISPLAY_CFG="$(GET_VAR "config" "settings/power/idle_display")"
+			READ_VAR IDLE_DISPLAY_CFG "config" "settings/power/idle_display"
 			[ "$IDLE_DISPLAY_CFG" -gt 0 ] && IS_NORMAL_MODE && IS_HANDHELD_MODE && DISPLAY_IDLE
 			;;
 		IDLE_SLEEP)
-			IDLE_SLEEP_CFG="$(GET_VAR "config" "settings/power/idle_sleep")"
+			READ_VAR IDLE_SLEEP_CFG "config" "settings/power/idle_sleep"
 			[ "$IDLE_SLEEP_CFG" -gt 0 ] && IS_NORMAL_MODE && IS_HANDHELD_MODE && SLEEP
 			;;
 
@@ -56,8 +56,10 @@ HANDLE_HOTKEY() {
 }
 
 LID_ENABLED() {
-	[ "$(GET_VAR "device" "board/lid")" -eq 1 ] 2>/dev/null || return 1
-	[ "$(GET_VAR "config" "settings/advanced/lidswitch")" -eq 1 ] 2>/dev/null
+	READ_VAR DEVICE_BOARD_LID "device" "board/lid"
+	[ "$DEVICE_BOARD_LID" -eq 1 ] 2>/dev/null || return 1
+	READ_VAR CONFIG_SETTINGS_ADVANCED_LIDSWITCH "config" "settings/advanced/lidswitch"
+	[ "$CONFIG_SETTINGS_ADVANCED_LIDSWITCH" -eq 1 ] 2>/dev/null
 }
 
 SLEEP() {
@@ -89,7 +91,8 @@ START_MUHOTKEY() {
 	LOG_DEBUG "$0" 0 "HOTKEY" "Starting muhotkey backend"
 
 	set --
-	case "$(GET_VAR "device" "board/lid")" in
+	READ_VAR DEVICE_BOARD_LID "device" "board/lid"
+	case "$DEVICE_BOARD_LID" in
 		1) ;;
 		*) set -- -L ;;
 	esac
@@ -99,7 +102,7 @@ START_MUHOTKEY() {
 }
 
 STOP_MUHOTKEY() {
-	[ "$MU_PID" -gt 0 ] && LOG_DEBUG "$0" 0 "HOTKEY" "$(printf "Stopping muhotkey backend (PID: %s)" "$MU_PID")"
+	[ "$MU_PID" -gt 0 ] && LOG_DEBUG "$0" 0 "HOTKEY" "Stopping muhotkey backend (PID: $MU_PID)"
 	[ "$MU_PID" -gt 0 ] && kill "$MU_PID" 2>/dev/null
 	wait "$MU_PID" 2>/dev/null
 	MU_PID=0

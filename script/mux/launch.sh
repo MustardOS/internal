@@ -5,18 +5,18 @@
 . /opt/muos/script/var/theme.sh
 . /opt/muos/script/var/manifest.sh
 
-LOG_INFO "$0" 0 "LAUNCH" "$(printf "Content launch script started (PID: %s)" "$$")"
+LOG_INFO "$0" 0 "LAUNCH" "Content launch script started (PID: $$)"
 
-ROM_MOUNT=$(GET_VAR "device" "storage/rom/mount")
-BOARD_NAME=$(GET_VAR "device" "board/name")
-RUMBLE_PATH=$(GET_VAR "device" "board/rumble")
-DPAD_SWAP=$(GET_VAR "device" "board/swap")
-USE_ACTIVITY=$(GET_VAR "config" "settings/advanced/activity")
-DEV_MODE=$(GET_VAR "config" "boot/device_mode")
-SCREEN_INT_W=$(GET_VAR "device" "screen/internal/width")
-SCREEN_INT_H=$(GET_VAR "device" "screen/internal/height")
-SCREEN_EXT_W=$(GET_VAR "device" "screen/external/width")
-SCREEN_EXT_H=$(GET_VAR "device" "screen/external/height")
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
+READ_VAR BOARD_NAME "device" "board/name"
+READ_VAR RUMBLE_PATH "device" "board/rumble"
+READ_VAR DPAD_SWAP "device" "board/swap"
+READ_VAR USE_ACTIVITY "config" "settings/advanced/activity"
+READ_VAR DEV_MODE "config" "boot/device_mode"
+READ_VAR SCREEN_INT_W "device" "screen/internal/width"
+READ_VAR SCREEN_INT_H "device" "screen/internal/height"
+READ_VAR SCREEN_EXT_W "device" "screen/external/width"
+READ_VAR SCREEN_EXT_H "device" "screen/external/height"
 SWITCH_GO="$MUOS_RUN_DIR/content_switch"
 SWITCH_PENDING="$MUOS_RUN_DIR/content_switch_pending"
 SWITCH_ACTIVE=0
@@ -37,11 +37,11 @@ RUN_DISCORD_PRESENCE() {
 
 	case "$DISCORD_MODE" in
 		start)
-			LOG_INFO "$0" 0 "LAUNCH" "$(printf "Sending Discord presence (start) to %s for '%s'" "$PC_ADDR" "$NAME")"
+			LOG_INFO "$0" 0 "LAUNCH" "Sending Discord presence (start) to $PC_ADDR for '$NAME'"
 			python "$DISCORD_DIR/discord_presence_handheld.py" "$PC_ADDR" "On my $BOARD_NAME with MustardOS!" "Playing $NAME"
 			;;
 		clear)
-			LOG_INFO "$0" 0 "LAUNCH" "$(printf "Clearing Discord presence on %s" "$PC_ADDR")"
+			LOG_INFO "$0" 0 "LAUNCH" "Clearing Discord presence on $PC_ADDR"
 			python "$DISCORD_DIR/discord_presence_handheld.py" "$PC_ADDR" --clear
 			;;
 	esac
@@ -53,7 +53,7 @@ CLEANUP_AFTER_LAUNCH() {
 	LOG_DEBUG "$0" 0 "LAUNCH" "Unsetting content environment variables"
 	CONTENT_UNSET
 
-	LOG_DEBUG "$0" 0 "LAUNCH" "$(printf "Disabling rumble via '%s'" "$RUMBLE_PATH")"
+	LOG_DEBUG "$0" 0 "LAUNCH" "Disabling rumble via '$RUMBLE_PATH'"
 	RUMBLE "$RUMBLE_PATH" "0.0"
 
 	LOG_DEBUG "$0" 0 "LAUNCH" "Triggering filesystem sync"
@@ -109,10 +109,10 @@ if [ ! -e "$ROM" ]; then
 	ARCHIVE_MOUNT=${R_DIR1%/}
 	ARCHIVE_CACHE="${ARCHIVE_MOUNT%/*}/MUOS/cache/archive"
 	if ARCHIVE_ROM=$(/opt/muos/frontend/tool/muarchive resolve "$ROM" "$ARCHIVE_CACHE"); then
-		LOG_INFO "$0" 0 "LAUNCH" "$(printf "Extracted '%s' from its archive to '%s'" "$ROM_NAME" "$ARCHIVE_ROM")"
+		LOG_INFO "$0" 0 "LAUNCH" "Extracted '$ROM_NAME' from its archive to '$ARCHIVE_ROM'"
 		ROM=$ARCHIVE_ROM
 	else
-		LOG_ERROR "$0" 0 "LAUNCH" "$(printf "Could not extract '%s' from its archive" "$ROM")"
+		LOG_ERROR "$0" 0 "LAUNCH" "Could not extract '$ROM' from its archive"
 	fi
 fi
 
@@ -138,7 +138,7 @@ if [ -s "$SPL_GO" ]; then
 	SPLASH_PLAY=1
 	[ "$SPLASH_STILL" = 1 ] && SPLASH_PLAY=0
 
-	LOG_INFO "$0" 0 "LAUNCH" "$(printf "Showing launch splash '%s' (duration: %s)" "$SPLASH_IMAGE" "$SPLASH_SECONDS")"
+	LOG_INFO "$0" 0 "LAUNCH" "Showing launch splash '$SPLASH_IMAGE' (duration: $SPLASH_SECONDS)"
 	SHOW_SPLASH content "" 0 "$SPLASH_IMAGE" "$SPLASH_PLAY" "$SPLASH_SECONDS" ||
 		LOG_WARN "$0" 0 "LAUNCH" "Launch splash could not be shown"
 fi
@@ -207,7 +207,7 @@ LAUNCH_RUNTIME
 # Only swap runtimes when the manifest can be read, otherwise a missing system file would turn every
 # External assignment into RetroArch and every Libretro one into an External launcher.
 if [ ! -r "$CORE_JSON" ]; then
-	LOG_ERROR "$0" 0 "LAUNCH" "$(printf "Core Assign file '%s' is missing, keeping the %s runtime" "$CORE_JSON" "$CORE_RUNTIME")"
+	LOG_ERROR "$0" 0 "LAUNCH" "Core Assign file '$CORE_JSON' is missing, keeping the $CORE_RUNTIME runtime"
 elif ! CORE_HAS "$CORE_ID"; then
 	if [ "$CORE_RUNTIME" = "external" ]; then
 		SET_RUNTIME "retroarch" "lr-" "libretro"
@@ -222,12 +222,12 @@ elif ! CORE_HAS "$CORE_ID"; then
 			;;
 		*)
 			LAUNCH_RUNTIME
-			LOG_WARN "$0" 0 "LAUNCH" "$(printf "Core '%s' is missing from '%s', using the assigned core '%s'" "$CORE_ID" "$CORE_JSON" "$CORE")"
+			LOG_WARN "$0" 0 "LAUNCH" "Core '$CORE_ID' is missing from '$CORE_JSON', using the assigned core '$CORE'"
 			;;
 	esac
 fi
 
-LOG_DEBUG "$0" 0 "LAUNCH" "$(printf "Resolved core '%s' as %s from '%s'" "$CORE_ID" "$CORE_RUNTIME" "$CORE_JSON")"
+LOG_DEBUG "$0" 0 "LAUNCH" "Resolved core '$CORE_ID' as $CORE_RUNTIME from '$CORE_JSON'"
 
 CORE_FIELDS=$(jq -r --arg g "$CORE_GROUP" --arg c "$CORE_ID" \
 	'.[$g][$c] // {} | [(.launcher // ""), (.prep // ""), (.done // "")] | @tsv' \
@@ -245,65 +245,65 @@ RESOLVE_LAUNCHER() {
 }
 
 LAUNCH_PREP=$(printf '%s' "$CORE_FIELDS" | cut -f2) # Optional preparation step before content run
-[ -n "$LAUNCH_PREP" ] && LOG_DEBUG "$0" 0 "LAUNCH" "$(printf "Resolved launch prep: '%s'" "$LAUNCH_PREP")"
+[ -n "$LAUNCH_PREP" ] && LOG_DEBUG "$0" 0 "LAUNCH" "Resolved launch prep: '$LAUNCH_PREP'"
 
 # Override launch script priority: ROM -> CORE -> DIR
 OVERRIDE_ROOT="$MUOS_SHARE_DIR/info/override"
 
 if [ -f "$OVERRIDE_ROOT/${NAME}.sh" ]; then
 	LAUNCH_EXEC="$OVERRIDE_ROOT/${NAME}.sh"
-	LOG_INFO "$0" 0 "LAUNCH" "$(printf "Using ROM override launcher: '%s'" "$LAUNCH_EXEC")"
+	LOG_INFO "$0" 0 "LAUNCH" "Using ROM override launcher: '$LAUNCH_EXEC'"
 elif [ -f "$OVERRIDE_ROOT/${LAUNCH}.sh" ]; then
 	LAUNCH_EXEC="$OVERRIDE_ROOT/${LAUNCH}.sh"
-	LOG_INFO "$0" 0 "LAUNCH" "$(printf "Using CORE override launcher: '%s'" "$LAUNCH_EXEC")"
+	LOG_INFO "$0" 0 "LAUNCH" "Using CORE override launcher: '$LAUNCH_EXEC'"
 elif [ -f "$OVERRIDE_ROOT/${R_DIR##*/}.sh" ]; then
 	LAUNCH_EXEC="$OVERRIDE_ROOT/${R_DIR##*/}.sh"
-	LOG_INFO "$0" 0 "LAUNCH" "$(printf "Using DIR override launcher: '%s'" "$LAUNCH_EXEC")"
+	LOG_INFO "$0" 0 "LAUNCH" "Using DIR override launcher: '$LAUNCH_EXEC'"
 else
 	LAUNCH_EXEC=$(RESOLVE_LAUNCHER "$CORE_LAUNCHER") # REQUIRED main launcher to run the content
-	LOG_DEBUG "$0" 0 "LAUNCH" "$(printf "Using core-defined launcher: '%s'" "$LAUNCH_EXEC")"
+	LOG_DEBUG "$0" 0 "LAUNCH" "Using core-defined launcher: '$LAUNCH_EXEC'"
 fi
 
 ENSURE_REMOVED_SYNC "$ROM_GO"
 
 LAUNCH_DONE=$(printf '%s' "$CORE_FIELDS" | cut -f3) # Optional cleanup script after successful run
-[ -n "$LAUNCH_DONE" ] && LOG_DEBUG "$0" 0 "LAUNCH" "$(printf "Resolved launch done: '%s'" "$LAUNCH_DONE")"
+[ -n "$LAUNCH_DONE" ] && LOG_DEBUG "$0" 0 "LAUNCH" "Resolved launch done: '$LAUNCH_DONE'"
 
 # Ensure the main launcher was provided, could probably provide some visual feedback
 # on the frontend side of things but we'll deal with that later...
 if [ -z "$LAUNCH_EXEC" ]; then
-	LOG_ERROR "$0" 0 "LAUNCH" "$(printf "Unresolved launcher '%s' for core '%s' in '%s'" "$CORE_LAUNCHER" "$CORE_ID" "$CORE_JSON")"
+	LOG_ERROR "$0" 0 "LAUNCH" "Unresolved launcher '$CORE_LAUNCHER' for core '$CORE_ID' in '$CORE_JSON'"
 	printf 'Unresolved launcher %s for core %s\n' "$CORE_LAUNCHER" "$CORE_ID" >&2
 else
 	if [ -n "$LAUNCH_PREP" ]; then
-		LOG_INFO "$0" 0 "LAUNCH" "$(printf "Running prep script '%s'" "$LAUNCH_PREP")"
+		LOG_INFO "$0" 0 "LAUNCH" "Running prep script '$LAUNCH_PREP'"
 		"$LAUNCH_PREP" "$NAME" "$CORE" "$ROM"
 	fi
 
 	if IS_ONE "$USE_ACTIVITY"; then
-		LOG_INFO "$0" 0 "LAUNCH" "$(printf "Activity tracker start for '%s'" "$NAME")"
+		LOG_INFO "$0" 0 "LAUNCH" "Activity tracker start for '$NAME'"
 		TRACK_SYSTEM="$ASSIGN" TRACK_RUNTIME="$CORE_RUNTIME" "$MUOS_TRACK_BIN" "$NAME" "$CORE" "$ROM" start
 	fi
 
 	/opt/muos/script/system/hook.sh content_start "$NAME" "$CORE" "$ROM"
 
-	LOG_INFO "$0" 0 "LAUNCH" "$(printf "Executing launcher '%s' for '%s'" "$LAUNCH_EXEC" "$NAME")"
+	LOG_INFO "$0" 0 "LAUNCH" "Executing launcher '$LAUNCH_EXEC' for '$NAME'"
 	PICKLES_SYSTEM="$ASSIGN" "$LAUNCH_EXEC" "$NAME" "$CORE" "$ROM"
 	LAUNCH_RC=$?
 
 	if [ "$LAUNCH_RC" -eq 0 ]; then
-		LOG_SUCCESS "$0" 0 "LAUNCH" "$(printf "Launcher exited successfully for '%s'" "$NAME")"
+		LOG_SUCCESS "$0" 0 "LAUNCH" "Launcher exited successfully for '$NAME'"
 	else
-		LOG_WARN "$0" 0 "LAUNCH" "$(printf "Launcher exited with code %s for '%s'" "$LAUNCH_RC" "$NAME")"
+		LOG_WARN "$0" 0 "LAUNCH" "Launcher exited with code $LAUNCH_RC for '$NAME'"
 	fi
 
 	if IS_ONE "$USE_ACTIVITY"; then
-		LOG_INFO "$0" 0 "LAUNCH" "$(printf "Activity tracker stop for '%s'" "$NAME")"
+		LOG_INFO "$0" 0 "LAUNCH" "Activity tracker stop for '$NAME'"
 		TRACK_EXIT="$LAUNCH_RC" "$MUOS_TRACK_BIN" "$NAME" "$CORE" "$ROM" stop
 	fi
 
 	if [ -n "$LAUNCH_DONE" ]; then
-		LOG_INFO "$0" 0 "LAUNCH" "$(printf "Running done script '%s'" "$LAUNCH_DONE")"
+		LOG_INFO "$0" 0 "LAUNCH" "Running done script '$LAUNCH_DONE'"
 		"$LAUNCH_DONE" "$NAME" "$CORE" "$ROM"
 	fi
 

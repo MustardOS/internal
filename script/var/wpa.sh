@@ -24,7 +24,8 @@ WPA_NETWORK() {
 
 			WPA_METHODS="WPA-PSK"
 			WPA_PMF=0
-			if [ "$(GET_VAR "config" "settings/network/pmf")" = 1 ]; then
+			READ_VAR CONFIG_SETTINGS_NETWORK_PMF "config" "settings/network/pmf"
+			if [ "$CONFIG_SETTINGS_NETWORK_PMF" = 1 ]; then
 				WPA_METHODS="WPA-PSK WPA-PSK-SHA256"
 				WPA_PMF=1
 			fi
@@ -39,7 +40,7 @@ WPA_NETWORK() {
 }
 
 WIFI_POWER_SAVE() {
-	WPS_IFACE=$(GET_VAR "device" "network/iface")
+	READ_VAR WPS_IFACE "device" "network/iface"
 	[ -n "$WPS_IFACE" ] && [ -d "/sys/class/net/$WPS_IFACE" ] || return 0
 	[ -L "/sys/class/net/$WPS_IFACE/phy80211" ] || [ -d "/sys/class/net/$WPS_IFACE/wireless" ] || return 0
 

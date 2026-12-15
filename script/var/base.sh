@@ -102,7 +102,7 @@ IS_ONE() {
 }
 
 NET_IFACE_NAME() {
-	NIN_ACTIVE=$(GET_VAR "device" "network/iface_active")
+	READ_VAR NIN_ACTIVE "device" "network/iface_active"
 	if [ -n "$NIN_ACTIVE" ] && [ -d "/sys/class/net/$NIN_ACTIVE" ]; then
 		printf '%s\n' "$NIN_ACTIVE"
 	else

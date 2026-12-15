@@ -2,8 +2,8 @@
 
 . /opt/muos/script/var/log.sh
 
-OPT_URL=$(GET_VAR "config" "extra/optimised/data")
-OPT_ENABLED=$(GET_VAR "config" "settings/advanced/optimised")
+READ_VAR OPT_URL "config" "extra/optimised/data"
+READ_VAR OPT_ENABLED "config" "settings/advanced/optimised"
 OPT_NET_STATE=$(NET_STATE_FILE)
 
 OPT_DIR="$MUOS_STORE_DIR/info/manifest"

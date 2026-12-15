@@ -14,7 +14,7 @@ LOG_INFO "$0" 0 "PURGE" "Storage purge started"
 TASK_IS_NATIVE || FRONTEND stop
 
 SLEEP_AND_GO() {
-	LOG_INFO "$0" 0 "PURGE" "$(printf "Exiting with code %s" "$1")"
+	LOG_INFO "$0" 0 "PURGE" "Exiting with code $1"
 	TASK_IS_NATIVE || {
 		sleep 5
 		FRONTEND start storage
@@ -39,14 +39,14 @@ fi
 for M_PATH in "$@"; do
 	case "$M_PATH" in
 		/* | *..*)
-			LOG_ERROR "$0" 0 "PURGE" "$(printf "Invalid path: '%s'" "$M_PATH")"
+			LOG_ERROR "$0" 0 "PURGE" "Invalid path: '$M_PATH'"
 			TASK_ERROR "bad_path" "$(printf "Invalid path '%s', it must be relative" "$M_PATH")"
 			SLEEP_AND_GO 1
 			;;
 	esac
 done
 
-LOG_INFO "$0" 0 "PURGE" "$(printf "Purging paths: %s" "$*")"
+LOG_INFO "$0" 0 "PURGE" "Purging paths: ${*}"
 
 if [ "$DO_SYNC" -eq 1 ]; then
 	LOG_INFO "$0" 0 "PURGE" "Syncing before purge"
@@ -58,7 +58,7 @@ if [ "$DO_SYNC" -eq 1 ]; then
 	fi
 fi
 
-SD2_ROOT="$(GET_VAR "device" "storage/sdcard/mount")"
+READ_VAR SD2_ROOT "device" "storage/sdcard/mount"
 
 if [ -z "$SD2_ROOT" ] || ! grep -qs " $SD2_ROOT " /proc/mounts; then
 	LOG_ERROR "$0" 0 "PURGE" "Secondary storage not detected"
@@ -80,13 +80,13 @@ for M_PATH in "$@"; do
 
 	if [ -d "$SD2" ]; then
 		if ! rm -rf "${SD2:?}"; then
-			LOG_ERROR "$0" 0 "PURGE" "$(printf "Failed to remove '%s'" "$SD2")"
+			LOG_ERROR "$0" 0 "PURGE" "Failed to remove '$SD2'"
 			TASK_ERROR "remove_failed" "$(printf "Could not remove '%s'" "$SD2")"
 			SLEEP_AND_GO 1
 		fi
 		REMOVED=$((REMOVED + 1))
 	else
-		LOG_INFO "$0" 0 "PURGE" "$(printf "Nothing to purge at '%s'" "$SD2")"
+		LOG_INFO "$0" 0 "PURGE" "Nothing to purge at '$SD2'"
 	fi
 
 	DONE_COUNT=$((DONE_COUNT + 1))
@@ -110,6 +110,6 @@ TASK_STATUS "Sync Filesystem"
 
 sync
 
-LOG_SUCCESS "$0" 0 "PURGE" "$(printf "Purge of %s completed" "$*")"
+LOG_SUCCESS "$0" 0 "PURGE" "Purge of ${*} completed"
 TASK_COMPLETE "Purge completed"
 SLEEP_AND_GO 0

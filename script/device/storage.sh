@@ -20,16 +20,16 @@ DURING_BOOT="${3:-0}" # 1 = do not trigger bind logic if we are booting
 	exit 2
 }
 
-FIRST_INIT="$(GET_VAR "config" "boot/first_init")"
-ROM_MOUNT="$(GET_VAR "device" "storage/rom/mount")"
-CARD_MODE="$(GET_VAR "config" "danger/cardmode")"
+READ_VAR FIRST_INIT "config" "boot/first_init"
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
+READ_VAR CARD_MODE "config" "danger/cardmode"
 
-DEV="$(GET_VAR "device" "storage/$TYPE/dev")"
+READ_VAR DEV "device" "storage/$TYPE/dev"
 [ "$TYPE" = sdcard ] && DEV=$(SECONDARY_DEVICE)
-SEP="$(GET_VAR "device" "storage/$TYPE/sep")"
-NUM="$(GET_VAR "device" "storage/$TYPE/num")"
+READ_VAR SEP "device" "storage/$TYPE/sep"
+READ_VAR NUM "device" "storage/$TYPE/num"
 
-MOUNT_POINT="$(GET_VAR "device" "storage/$TYPE/mount")"
+READ_VAR MOUNT_POINT "device" "storage/$TYPE/mount"
 
 DEVICE="${DEV}${SEP}${NUM}"
 
@@ -48,7 +48,7 @@ MOUNT_READY() {
 	# Apply scheduler tuning if supported
 	if [ -e "/sys/block/$DEV/queue/scheduler" ]; then
 		if [ "$CARD_MODE" = "noop" ]; then
-			echo "noop" >"/sys/block/$DEV/queue/scheduler" 2>/dev/null
+			echo "none" >"/sys/block/$DEV/queue/scheduler" 2>/dev/null || echo "noop" >"/sys/block/$DEV/queue/scheduler" 2>/dev/null
 			echo "write back" >"/sys/block/$DEV/queue/write_cache" 2>/dev/null
 		else
 			echo "deadline" >"/sys/block/$DEV/queue/scheduler" 2>/dev/null
@@ -122,8 +122,8 @@ REFRESH_LABEL() {
 MOUNT_DEVICE() {
 	mkdir -p "$MOUNT_POINT" || return 1
 
-	FS_TYPE="$(GET_VAR "device" "storage/$TYPE/type")"
-	FS_LABEL="$(GET_VAR "device" "storage/$TYPE/label")"
+	READ_VAR FS_TYPE "device" "storage/$TYPE/type"
+	READ_VAR FS_LABEL "device" "storage/$TYPE/label"
 
 	if [ ! -e "$MUOS_CONF_SYSTEM/reclaim/$TYPE" ] && [ -b "/dev/$DEVICE" ] && FS_OPTIONS "$FS_TYPE" &&
 		MOUNT_FILESYSTEM "$FS_TYPE" "$FS_OPTS" "/dev/$DEVICE" "$MOUNT_POINT" 2>/dev/null; then
@@ -139,9 +139,9 @@ MOUNT_DEVICE() {
 	if [ -e "$RECLAIM_FLAG" ]; then
 		if [ "$FS_TYPE" = exfat ]; then
 			if RECLAIM_OUT=$(/opt/muos/frontend/tool/muexfat reclaim "/dev/$DEVICE" 2>&1); then
-				LOG_INFO "$0" 0 "STORAGE" "$(printf "Reclaimed unused space on %s: %s" "$DEVICE" "$RECLAIM_OUT")"
+				LOG_INFO "$0" 0 "STORAGE" "Reclaimed unused space on $DEVICE: $RECLAIM_OUT"
 			else
-				LOG_WARN "$0" 0 "STORAGE" "$(printf "Could not reclaim unused space on %s: %s" "$DEVICE" "$RECLAIM_OUT")"
+				LOG_WARN "$0" 0 "STORAGE" "Could not reclaim unused space on $DEVICE: $RECLAIM_OUT"
 			fi
 		fi
 		rm -f "$RECLAIM_FLAG"

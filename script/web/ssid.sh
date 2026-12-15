@@ -2,8 +2,9 @@
 
 . /opt/muos/script/var/log.sh
 
-IFCE="$(GET_VAR "device" "network/iface_active")"
-[ -n "$IFCE" ] || IFCE="$(GET_VAR "device" "network/iface")"
+READ_VAR IFCE "device" "network/iface_active"
+READ_VAR DEVICE_NETWORK_IFACE "device" "network/iface"
+[ -n "$IFCE" ] || IFCE="$DEVICE_NETWORK_IFACE"
 
 NET_SCAN="/tmp/net_scan"
 NET_SCAN_WORK="${NET_SCAN}.$$"
@@ -54,12 +55,14 @@ SUPPLICANT_SSIDS() {
 # If we are already connected, do NOT touch network at all... The live state counts as well as the
 # saved profile, so a connection is never dropped because the profile was briefly cleared.
 WAS_ACTIVE=0
-[ -n "$(GET_VAR "config" "network/active")" ] && WAS_ACTIVE=1
+READ_VAR CONFIG_NETWORK_ACTIVE "config" "network/active"
+[ -n "$CONFIG_NETWORK_ACTIVE" ] && WAS_ACTIVE=1
 [ -n "$IFCE" ] && ip -4 -o addr show dev "$IFCE" 2>/dev/null | grep -q ' inet ' && WAS_ACTIVE=1
 [ "$(timeout 3 wpa_cli -i "$IFCE" status 2>/dev/null | sed -n 's/^wpa_state=//p')" = "COMPLETED" ] && WAS_ACTIVE=1
 FINISH_SCAN() {
 	if [ "$WAS_ACTIVE" -eq 0 ]; then
-		if [ "$(GET_VAR "device" "network/scan_stop")" = 1 ]; then
+		READ_VAR DEVICE_NETWORK_SCAN_STOP "device" "network/scan_stop"
+		if [ "$DEVICE_NETWORK_SCAN_STOP" = 1 ]; then
 			/opt/muos/script/init/async/S02network.sh stop
 		else
 			/opt/muos/script/init/async/S02network.sh disconnect
@@ -71,9 +74,10 @@ FINISH_SCAN() {
 }
 
 if [ "$WAS_ACTIVE" -eq 0 ]; then
-	[ "$(GET_VAR "device" "network/autoload")" = 1 ] && /opt/muos/script/init/async/S02network.sh load
+	READ_VAR DEVICE_NETWORK_AUTOLOAD "device" "network/autoload"
+	[ "$DEVICE_NETWORK_AUTOLOAD" = 1 ] && /opt/muos/script/init/async/S02network.sh load
 
-	ACTIVE_IFCE=$(GET_VAR "device" "network/iface_active")
+	READ_VAR ACTIVE_IFCE "device" "network/iface_active"
 	[ -n "$ACTIVE_IFCE" ] && IFCE="$ACTIVE_IFCE"
 
 	IFCE_WAIT=0
@@ -82,21 +86,21 @@ if [ "$WAS_ACTIVE" -eq 0 ]; then
 		IFCE_WAIT=$((IFCE_WAIT + 1))
 	done
 
-	LOG_INFO "$0" 0 "SSID-SCAN" "$(printf "Setting '%s' device up" "$IFCE")"
+	LOG_INFO "$0" 0 "SSID-SCAN" "Setting '$IFCE' device up"
 	ip link set dev "$IFCE" up
 fi
 
 rfkill unblock wifi 2>/dev/null
 
 LOG_INFO "$0" 0 "SSID-SCAN" "Scanning for networks..."
-SCAN_TYPE=$(GET_VAR "device" "network/type")
+READ_VAR SCAN_TYPE "device" "network/type"
 SCAN_DATA=""
 SCAN_ATTEMPT=1
 while :; do
 	SCAN_DATA=$(SCAN_SSIDS | grep -v -e '^$' -e '^\\x00')
 	[ -n "$SCAN_DATA" ] || [ "$SCAN_ATTEMPT" -ge 2 ] && break
 
-	LOG_WARN "$0" 0 "SSID-SCAN" "$(printf "Scan attempt %s found nothing, trying again" "$SCAN_ATTEMPT")"
+	LOG_WARN "$0" 0 "SSID-SCAN" "Scan attempt $SCAN_ATTEMPT found nothing, trying again"
 	SCAN_ATTEMPT=$((SCAN_ATTEMPT + 1))
 	sleep 2
 done

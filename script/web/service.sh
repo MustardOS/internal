@@ -50,13 +50,15 @@ VALID_LOCAL_NAME() {
 }
 
 REMOTE_VIEW_PUBLIC() {
-	[ "$(GET_VAR "config" "web/remote_privacy")" = "0" ]
+	READ_VAR CONFIG_WEB_REMOTE_PRIVACY "config" "web/remote_privacy"
+	[ "$CONFIG_WEB_REMOTE_PRIVACY" = "0" ]
 }
 
 REMOTE_VIEW_SECONDS() {
 	REMOTE_VIEW_PUBLIC || [ "$(WEB_SETTING landing_auth)" = "1" ] || return 0
 
-	case "$(GET_VAR "config" "web/remote_view")" in
+	READ_VAR CONFIG_WEB_REMOTE_VIEW "config" "web/remote_view"
+	case "$CONFIG_WEB_REMOTE_VIEW" in
 		0) ;;
 		1 | 6) printf '30' ;;
 		3) printf '180' ;;
@@ -70,7 +72,8 @@ REMOTE_VIEW_SECONDS() {
 # can use them can already see everything on the screen.
 # Remote Controls is 0 for off, 1 for buttons and 2 for buttons with the analogue sticks
 REMOTE_CONTROL_SET() {
-	case "$(GET_VAR "config" "web/remote_control")" in
+	READ_VAR CONFIG_WEB_REMOTE_CONTROL "config" "web/remote_control"
+	case "$CONFIG_WEB_REMOTE_CONTROL" in
 		1 | 2) return 0 ;;
 		*) return 1 ;;
 	esac
@@ -91,11 +94,13 @@ REMOTE_CONTROL_ON() {
 
 # Sound rides along with the Live picture, so it follows the same access rules
 REMOTE_SOUND_ON() {
-	case "$(GET_VAR "config" "web/remote_sound")" in
+	READ_VAR CONFIG_WEB_REMOTE_SOUND "config" "web/remote_sound"
+	case "$CONFIG_WEB_REMOTE_SOUND" in
 		1 | 2 | 3) ;;
 		*) return 1 ;;
 	esac
-	[ "$(GET_VAR "config" "web/remote_view")" = "6" ] &&
+	READ_VAR CONFIG_WEB_REMOTE_VIEW "config" "web/remote_view"
+	[ "$CONFIG_WEB_REMOTE_VIEW" = "6" ] &&
 		[ -n "$(REMOTE_VIEW_SECONDS)" ] &&
 		[ -x /opt/muos/frontend/tool/muscreen ] &&
 		command -v pw-record >/dev/null 2>&1
@@ -103,7 +108,8 @@ REMOTE_SOUND_ON() {
 
 # Low, Medium and High trade network use against how soon and how well the sound plays
 REMOTE_SOUND_RATE() {
-	case "$(GET_VAR "config" "web/remote_sound")" in
+	READ_VAR CONFIG_WEB_REMOTE_SOUND "config" "web/remote_sound"
+	case "$CONFIG_WEB_REMOTE_SOUND" in
 		1) printf 16000 ;;
 		3) printf 48000 ;;
 		*) printf 24000 ;;
@@ -111,7 +117,8 @@ REMOTE_SOUND_RATE() {
 }
 
 REMOTE_SOUND_BUFFER() {
-	case "$(GET_VAR "config" "web/remote_sound")" in
+	READ_VAR CONFIG_WEB_REMOTE_SOUND "config" "web/remote_sound"
+	case "$CONFIG_WEB_REMOTE_SOUND" in
 		1) printf 250 ;;
 		3) printf 80 ;;
 		*) printf 150 ;;
@@ -123,7 +130,7 @@ BOOL_WEB_SETTING() {
 }
 
 WEB_SETTING() {
-	WEB_SETTING_VALUE=$(GET_VAR "config" "web/$1")
+	READ_VAR WEB_SETTING_VALUE "config" "web/$1"
 	case "$WEB_SETTING_VALUE" in
 		0 | 1) ;;
 		*)
@@ -177,7 +184,7 @@ PREPARE_LANDING_ROOT() {
 	mkdir -p "$LANDING_ROOT/state" || return 1
 	"$LANDING_STATUS" once || LOG_WARN "$0" 0 "WEB" "Web Dashboard could not gather its first reading"
 
-	MDNS_NAME=$(GET_VAR "config" "web/mdns_name")
+	READ_VAR MDNS_NAME "config" "web/mdns_name"
 	VALID_LOCAL_NAME "$MDNS_NAME" || MDNS_NAME=muos
 	LOCAL_NAME=
 	if [ "$(WEB_SETTING mdns)" = "1" ] && [ -s "$MDNS_NAME_FILE" ]; then
@@ -241,7 +248,7 @@ START_MDNS() {
 		return 1
 	}
 
-	MDNS_NAME=$(GET_VAR "config" "web/mdns_name")
+	READ_VAR MDNS_NAME "config" "web/mdns_name"
 	VALID_LOCAL_NAME "$MDNS_NAME" || MDNS_NAME=muos
 	mkdir -p "$MUOS_RUN_DIR/landing/state"
 	rm -f "$MDNS_NAME_FILE" "$MDNS_DISCOVERY_FILE"
@@ -355,7 +362,8 @@ MANAGE_WEBSERV() {
 						# Live streams the screen through muscreen instead of a picture every interval,
 						# which stays as the fallback when the stream cannot start.
 						LANDING_LIVE=/opt/muos/frontend/tool/muscreen
-						if [ "$(GET_VAR "config" "web/remote_view")" = "6" ] && [ -x "$LANDING_LIVE" ]; then
+						READ_VAR CONFIG_WEB_REMOTE_VIEW "config" "web/remote_view"
+						if [ "$CONFIG_WEB_REMOTE_VIEW" = "6" ] && [ -x "$LANDING_LIVE" ]; then
 							set -- "$@" --screen-live "$LANDING_LIVE"
 							set -- "$@" --live-fps "$(GET_VAR "config" "web/live_fps")" \
 								--live-quality "$(GET_VAR "config" "web/live_quality")"
@@ -364,7 +372,8 @@ MANAGE_WEBSERV() {
 						fi
 
 						REMOTE_VIEW_PUBLIC && set -- "$@" --screen-public
-						[ "$(GET_VAR "config" "web/remote_view")" = "7" ] && set -- "$@" --screen-manual
+						READ_VAR CONFIG_WEB_REMOTE_VIEW "config" "web/remote_view"
+						[ "$CONFIG_WEB_REMOTE_VIEW" = "7" ] && set -- "$@" --screen-manual
 						REMOTE_CONTROL_ON && set -- "$@" --remote-input
 						REMOTE_CONTROL_PUBLIC && set -- "$@" --remote-public
 						REMOTE_CONTROL_ON && [ "$(GET_VAR "config" "web/remote_local_priority")" != "0" ] &&
@@ -433,10 +442,10 @@ MANAGE_WEBSERV() {
 						-p "$SFTP_PORT" -P "$MUOS_RUN_DIR/dropbear-sftp.pid" -W 1048576 -K 30 -T 5
 					;;
 				ttyd)
-					TTYD_USER=$(GET_VAR "config" "web/ttyd_user")
-					TTYD_PASS=$(GET_VAR "config" "web/ttyd_pass")
+					READ_VAR TTYD_USER "config" "web/ttyd_user"
+					READ_VAR TTYD_PASS "config" "web/ttyd_pass"
 					TTYD_PORT=$(GET_WEB_PORT "ttyd_port" 8080)
-					TTYD_IFACE=$(GET_VAR "device" "network/iface_active")
+					READ_VAR TTYD_IFACE "device" "network/iface_active"
 					[ -n "$TTYD_IFACE" ] || TTYD_IFACE=$(GET_VAR "device" "network/iface")
 					TTYD_BIND=$(ip -4 -o addr show dev "$TTYD_IFACE" 2>/dev/null | awk 'NR==1 {sub(/\/.*/, "", $4); print $4}')
 
@@ -514,7 +523,7 @@ case "$1" in
 
 		if [ "$(WEB_SETTING "$2")" = "1" ]; then
 			MANAGE_WEBSERV start "$2" || {
-				LOG_ERROR "$0" 0 "WEB" "$(printf "Failed to start '%s' web service" "$2")"
+				LOG_ERROR "$0" 0 "WEB" "Failed to start '$2' web service"
 				exit 1
 			}
 		fi
@@ -539,7 +548,7 @@ case "$1" in
 		for WEBSRV in $SERVICE_LIST; do
 			if [ "$(WEB_SETTING "$WEBSRV")" = "1" ]; then
 				MANAGE_WEBSERV start "$WEBSRV" ||
-					LOG_ERROR "$0" 0 "WEB" "$(printf "Failed to start '%s' web service" "$WEBSRV")" &
+					LOG_ERROR "$0" 0 "WEB" "Failed to start '$WEBSRV' web service" &
 			else
 				MANAGE_WEBSERV stop "$WEBSRV" &
 			fi

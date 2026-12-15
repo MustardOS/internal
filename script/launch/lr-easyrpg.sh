@@ -13,7 +13,7 @@ FILE=${3%/}
 	LOG_INFO "$0" 0 "FILE" "$FILE"
 ) &
 
-HOME="$(GET_VAR "device" "board/home")"
+READ_VAR HOME "device" "board/home"
 export HOME
 
 SETUP_SDL_ENVIRONMENT

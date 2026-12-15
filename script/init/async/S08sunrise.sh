@@ -15,12 +15,12 @@ IS_RUNNING() {
 }
 
 APPLY_TEMP() {
-	COLOUR_DEV=$(GET_VAR "device" "screen/colour")
+	READ_VAR COLOUR_DEV "device" "screen/colour"
 	[ -n "$COLOUR_DEV" ] && [ -e "$COLOUR_DEV" ] && printf "%s" "$1" >"$COLOUR_DEV"
 }
 
 APPLY_TEMP_BOOT() {
-	COLOUR_DEV=$(GET_VAR "device" "screen/colour")
+	READ_VAR COLOUR_DEV "device" "screen/colour"
 	[ -n "$COLOUR_DEV" ] && [ -e "$COLOUR_DEV" ] || return
 	START_TEMP=$(cat "$COLOUR_DEV" 2>/dev/null)
 	TARGET_TEMP=$1
@@ -37,10 +37,10 @@ APPLY_TEMP_BOOT() {
 }
 
 CURRENT_TEMP() {
-	SUNRISE_TEMP=$(GET_VAR "config" "settings/colour/sunrise_temp")
-	SUNSET_TEMP=$(GET_VAR "config" "settings/colour/sunset_temp")
-	SUNRISE_TIME=$(GET_VAR "config" "settings/colour/sunrise_time")
-	SUNSET_TIME=$(GET_VAR "config" "settings/colour/sunset_time")
+	READ_VAR SUNRISE_TEMP "config" "settings/colour/sunrise_temp"
+	READ_VAR SUNSET_TEMP "config" "settings/colour/sunset_temp"
+	READ_VAR SUNRISE_TIME "config" "settings/colour/sunrise_time"
+	READ_VAR SUNSET_TIME "config" "settings/colour/sunset_time"
 
 	: "${SUNRISE_TEMP:=30}"
 	: "${SUNSET_TEMP:=30}"
@@ -81,13 +81,13 @@ DAEMON_LOOP() {
 }
 
 DO_START() {
-	SCHEDULE_MODE=$(GET_VAR "config" "settings/colour/schedule_mode")
+	READ_VAR SCHEDULE_MODE "config" "settings/colour/schedule_mode"
 	if [ "${SCHEDULE_MODE:-0}" = "1" ]; then
 		if IS_RUNNING; then
 			kill "$_PID" 2>/dev/null
 			rm -f "$PID_FILE"
 		fi
-		SUNRISE_TEMP=$(GET_VAR "config" "settings/colour/sunrise_temp")
+		READ_VAR SUNRISE_TEMP "config" "settings/colour/sunrise_temp"
 		if [ "${1:-0}" = "1" ]; then
 			APPLY_TEMP_BOOT "${SUNRISE_TEMP:-30}"
 		else
@@ -112,7 +112,7 @@ DO_STOP() {
 	else
 		echo "Sunrise not running"
 	fi
-	SUNRISE_TEMP=$(GET_VAR "config" "settings/colour/sunrise_temp")
+	READ_VAR SUNRISE_TEMP "config" "settings/colour/sunrise_temp"
 	APPLY_TEMP "${SUNRISE_TEMP:-30}"
 }
 

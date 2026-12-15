@@ -3,8 +3,8 @@
 . /opt/muos/script/var/config.sh
 . /opt/muos/script/var/wpa.sh
 
-SSID="$(GET_VAR "config" "network/ssid")"
-PASS="$(GET_VAR "config" "network/pass")"
+READ_VAR SSID "config" "network/ssid"
+READ_VAR PASS "config" "network/pass"
 
 umask 077
 WPA_CONFIG_TMP=$(mktemp "$WPA_CONFIG.XXXXXX") || exit 1

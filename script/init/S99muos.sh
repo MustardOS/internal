@@ -4,12 +4,12 @@
 [ -n "$MUOS_SERVICE_LOADED" ] || . /opt/muos/script/var/service.sh
 [ -n "$MUOS_RUNTIME_LOADED" ] || . /opt/muos/script/var/runtime.sh
 
-FACTORY_RESET=$(GET_VAR "config" "boot/factory_reset")
+READ_VAR FACTORY_RESET "config" "boot/factory_reset"
 
 INIT_SELF="/opt/muos/script/init/S99muos.sh"
 
 CAPTURE_PSTORE() {
-	PSTORE_DIR=$(GET_VAR "device" "board/pstore_dir")
+	READ_VAR PSTORE_DIR "device" "board/pstore_dir"
 	[ -n "$PSTORE_DIR" ] || return 0
 	[ -d /sys/fs/pstore ] || return 0
 
@@ -137,7 +137,7 @@ DO_START() {
 		exit 0
 	fi
 
-	ROM_MOUNT=$(GET_VAR "device" "storage/rom/mount")
+	READ_VAR ROM_MOUNT "device" "storage/rom/mount"
 
 	LOG_INFO "$0" 0 "BOOTING" "Copying Root Home Files"
 	ROOT_HOME_SOURCE=/opt/muos/share/conf/rootfs/root
@@ -148,9 +148,9 @@ DO_START() {
 		fi
 	) &
 
-	USB_FUNCTION=$(GET_VAR "config" "settings/advanced/usb_function")
-	FIRST_INIT=$(GET_VAR "config" "boot/first_init")
-	RA_CACHE=$(GET_VAR "config" "settings/advanced/retrocache")
+	READ_VAR USB_FUNCTION "config" "settings/advanced/usb_function"
+	READ_VAR FIRST_INIT "config" "boot/first_init"
+	READ_VAR RA_CACHE "config" "settings/advanced/retrocache"
 
 	LOG_INFO "$0" 0 "BOOTING" "Removing Existing Update Scripts"
 	rm -rf "/opt/update.sh"

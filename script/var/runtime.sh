@@ -5,7 +5,8 @@ MUOS_RUNTIME_LOADED=1
 [ -n "${MUOS_LOG_LOADED-}" ] || . "${MUOS_VAR_DIR:-/opt/muos/script/var}/log.sh"
 
 GPTOKEYB() {
-	PM_DIR="$(GET_VAR "device" "storage/rom/mount")/MUOS/PortMaster"
+	READ_VAR ROM_MOUNT "device" "storage/rom/mount"
+	PM_DIR="$ROM_MOUNT/MUOS/PortMaster"
 	GPTOKEYB_DIR="$MUOS_SHARE_DIR/emulator/gptokeyb"
 
 	if [ -f "$GPTOKEYB_DIR/$2.gptk" ]; then
@@ -20,7 +21,7 @@ GPTOKEYB() {
 }
 
 GET_WEB_PORT() {
-	WEB_PORT_VALUE=$(GET_VAR "config" "web/$1")
+	READ_VAR WEB_PORT_VALUE "config" "web/$1"
 	case "$WEB_PORT_VALUE" in
 		'' | *[!0-9]*) WEB_PORT_VALUE="$2" ;;
 		*)
@@ -33,7 +34,7 @@ GET_WEB_PORT() {
 }
 
 LOG_CLEANER() {
-	LOG_DIR="$(GET_VAR "device" "storage/rom/mount")"
+	READ_VAR LOG_DIR "device" "storage/rom/mount"
 	DAYS=7
 
 	find "$LOG_DIR" -type f -name '*.log' -mtime +"$DAYS" -exec rm -f -- {} +
@@ -101,7 +102,7 @@ BOOT_GUARD_ARM() {
 
 		SET_VAR_DURABLE "system" "$BOOT_ATTEMPT_KEY" "0"
 
-		LOG_WARN "$0" 0 "BOOTING" "$(printf "Boot attempt %s with no confirmed frontend, this boot is safe mode" "$BOOT_COUNT")"
+		LOG_WARN "$0" 0 "BOOTING" "Boot attempt $BOOT_COUNT with no confirmed frontend, this boot is safe mode"
 	else
 		rm -f "$SAFE_MODE_FLAG" 2>/dev/null
 	fi

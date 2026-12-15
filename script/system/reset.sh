@@ -2,11 +2,11 @@
 
 . /opt/muos/script/var/storage.sh
 
-ROM_DEV="$(GET_VAR "device" "storage/rom/dev")"
-ROM_SEP="$(GET_VAR "device" "storage/rom/sep")"
-ROM_NUM="$(GET_VAR "device" "storage/rom/num")"
-ROM_TYPE="$(GET_VAR "device" "storage/rom/type")"
-ROM_MOUNT="$(GET_VAR "device" "storage/rom/mount")"
+READ_VAR ROM_DEV "device" "storage/rom/dev"
+READ_VAR ROM_SEP "device" "storage/rom/sep"
+READ_VAR ROM_NUM "device" "storage/rom/num"
+READ_VAR ROM_TYPE "device" "storage/rom/type"
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
 
 NETWORK_ENABLED=$(BOARD_HAS network && echo 1 || echo 0)
 NET_IFACE="$(NET_IFACE_NAME)"
@@ -49,7 +49,7 @@ FORMAT_OUTPUT=$(MAKE_FILESYSTEM "$ROM_TYPE" "$ROM_PART" "$ROM_LABEL" 2>&1) || {
 	mkdir -p "$MUOS_LOG_DIR"
 	printf '%s\n' "$FORMAT_OUTPUT" >"$MUOS_LOG_DIR/factory-format.txt"
 	printf '%s\n' "$FORMAT_OUTPUT" >&2
-	LOG_ERROR "$0" 0 "FACTORY RESET" "$(printf "Could not format %s as %s" "$ROM_PART" "$ROM_TYPE")"
+	LOG_ERROR "$0" 0 "FACTORY RESET" "Could not format $ROM_PART as $ROM_TYPE"
 	killall -q mpv muxmessage
 	CRITICAL_FAILURE format "$ROM_PART" "$ROM_TYPE"
 	exit 1
@@ -178,7 +178,7 @@ LOG_INFO "$0" 0 "FACTORY RESET" "Finalising ROM Partition"
 if umount "$ROM_MOUNT"; then
 	SET_VAR "device" "storage/rom/active" "0"
 else
-	LOG_ERROR "$0" 0 "FACTORY RESET" "$(printf "Could not unmount %s" "$ROM_MOUNT")"
+	LOG_ERROR "$0" 0 "FACTORY RESET" "Could not unmount $ROM_MOUNT"
 	killall -q mpv muxmessage
 	CRITICAL_FAILURE mount "Could not finalise $ROM_MOUNT"
 	exit 1

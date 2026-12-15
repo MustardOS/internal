@@ -8,7 +8,7 @@ case "${1:-start}" in
 esac
 
 HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
-HAS_UDC=$(GET_VAR "device" "board/udc")
+READ_VAR HAS_UDC "device" "board/udc"
 
 DO_START() {
 	[ "${HAS_NETWORK:-0}" -eq 1 ] || [ -n "$HAS_UDC" ] || return 0

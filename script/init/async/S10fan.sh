@@ -2,13 +2,13 @@
 
 [ -n "$MUOS_LOG_LOADED" ] || . /opt/muos/script/var/log.sh
 
-FAN_STATE=$(GET_VAR "device" "fan/state")
-FAN_MAX=$(GET_VAR "device" "fan/max")
-FAN_ZONES=$(GET_VAR "device" "fan/zones")
-FAN_OFF=$(GET_VAR "device" "fan/temp_off")
-FAN_LOW=$(GET_VAR "device" "fan/temp_min")
-FAN_HIGH=$(GET_VAR "device" "fan/temp_max")
-FAN_POLL=$(GET_VAR "device" "fan/poll")
+READ_VAR FAN_STATE "device" "fan/state"
+READ_VAR FAN_MAX "device" "fan/max"
+READ_VAR FAN_ZONES "device" "fan/zones"
+READ_VAR FAN_OFF "device" "fan/temp_off"
+READ_VAR FAN_LOW "device" "fan/temp_min"
+READ_VAR FAN_HIGH "device" "fan/temp_max"
+READ_VAR FAN_POLL "device" "fan/poll"
 FAN_PID_FILE="$MUOS_RUN_DIR/fan.pid"
 
 HOTTEST() {

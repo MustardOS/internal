@@ -6,7 +6,7 @@ FORCE_COPY=0
 [ "$1" = "FORCE_COPY" ] && FORCE_COPY=1
 
 DRASTIC_INPUT_SCHEMA=2
-DRASTIC_MAP=$(GET_VAR "device" "board/sdl_map")
+READ_VAR DRASTIC_MAP "device" "board/sdl_map"
 [ -n "$DRASTIC_MAP" ] || exit 1
 DRASTIC_INPUT_MARKER="$DRASTIC_INPUT_SCHEMA:${DRASTIC_MAP%%,*}"
 

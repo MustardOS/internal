@@ -55,7 +55,7 @@ STORAGE_DOC() {
 		SD_TYPE=${SD_ENTRY%%:*}
 		SD_LABEL=${SD_ENTRY#*:}
 
-		SD_MOUNT=$(GET_VAR "device" "storage/$SD_TYPE/mount")
+		READ_VAR SD_MOUNT "device" "storage/$SD_TYPE/mount"
 		IS_MOUNTED "$SD_MOUNT" || continue
 
 		SD_SIZE=$(DISK_KIB "$SD_MOUNT")
@@ -232,7 +232,7 @@ ELAPSED_SINCE() {
 }
 
 DEVICE_ADDRESS() {
-	DA_IFACE=$(GET_VAR "device" "network/iface_active")
+	READ_VAR DA_IFACE "device" "network/iface_active"
 	[ -n "$DA_IFACE" ] || DA_IFACE=$(GET_VAR "device" "network/iface")
 	[ -n "$DA_IFACE" ] || return 0
 
@@ -267,7 +267,7 @@ WRITE_STATUS() {
 	case "$WS_UPTIME" in '' | *[!0-9]*) WS_UPTIME=0 ;; esac
 
 	WS_NOW=$(date '+%s')
-	WS_PROCESS=$(GET_VAR "system" "foreground_process")
+	READ_VAR WS_PROCESS "system" "foreground_process"
 	case "$WS_NOW" in '' | *[!0-9]*) WS_NOW=0 ;; esac
 
 	WS_BOOT=
@@ -279,8 +279,8 @@ WRITE_STATUS() {
 	WS_VOLTAGE=$(READ_UINT "$BATTERY_DIR/voltage")
 	WS_CHARGING=$(READ_UINT "$BATTERY_DIR/charging")
 
-	WS_WIDTH=$(GET_VAR "device" "screen/width")
-	WS_HEIGHT=$(GET_VAR "device" "screen/height")
+	READ_VAR WS_WIDTH "device" "screen/width"
+	READ_VAR WS_HEIGHT "device" "screen/height"
 	WS_SCREEN=
 	[ -n "$WS_WIDTH" ] && [ -n "$WS_HEIGHT" ] && WS_SCREEN="${WS_WIDTH}x${WS_HEIGHT}"
 
@@ -341,7 +341,7 @@ WRITE_STATUS() {
 }
 
 WRITE_LANGUAGE() {
-	WL_NAME=$(GET_VAR "config" "settings/general/language")
+	READ_VAR WL_NAME "config" "settings/general/language"
 	[ -n "$WL_NAME" ] || WL_NAME=English
 	[ "$WL_NAME" = "$LANGUAGE_CACHED" ] && [ -e "$LANGUAGE_FILE" ] && return 0
 

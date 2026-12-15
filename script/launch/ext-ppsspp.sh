@@ -14,20 +14,23 @@ RESET_GRAPHICS_BACKEND() {
 	rm -f "$PPSSPP_DIR/.config/ppsspp/PSP/SYSTEM/FailedGraphicsBackends.txt"
 }
 
-KMS_ORIENTATION=$(GET_VAR "device" "screen/kms_orientation")
+READ_VAR KMS_ORIENTATION "device" "screen/kms_orientation"
 if [ -n "$KMS_ORIENTATION" ]; then
 	export SDL_KMSDRM_ORIENTATION="$KMS_ORIENTATION"
-	PPSSPP_DISPLAY_ROTATION=$(GET_VAR "device" "screen/kms_rotation")
+	READ_VAR PPSSPP_DISPLAY_ROTATION "device" "screen/kms_rotation"
 	export PPSSPP_DISPLAY_ROTATION
 fi
 
 # Prevent blackscreen due to "an issue with the ordering of the RGBA 8888 or something like that" (acmeplus 2025)
-[ "$(GET_VAR "device" "screen/set_alpha")" != "1" ] || setalpha 0
+READ_VAR DEVICE_SCREEN_SET_ALPHA "device" "screen/set_alpha"
+[ "$DEVICE_SCREEN_SET_ALPHA" != "1" ] || setalpha 0
 
 # PowerVR returns no core GLES functions through eglGetProcAddress, which hides GLES 3 from PPSSPP
-[ "$(GET_VAR "device" "gpu/egl_proc_preload")" = 1 ] && export LD_PRELOAD="$PPSSPP_DIR/libs/libeglproc.so${LD_PRELOAD:+:$LD_PRELOAD}"
+READ_VAR DEVICE_GPU_EGL_PROC_PRELOAD "device" "gpu/egl_proc_preload"
+[ "$DEVICE_GPU_EGL_PROC_PRELOAD" = 1 ] && export LD_PRELOAD="$PPSSPP_DIR/libs/libeglproc.so${LD_PRELOAD:+:$LD_PRELOAD}"
 
-[ "$(GET_VAR "device" "gpu/reset_backend")" = 1 ] && RESET_GRAPHICS_BACKEND
+READ_VAR DEVICE_GPU_RESET_BACKEND "device" "gpu/reset_backend"
+[ "$DEVICE_GPU_RESET_BACKEND" = 1 ] && RESET_GRAPHICS_BACKEND
 
 case "$FILE" in
 	*.psp)

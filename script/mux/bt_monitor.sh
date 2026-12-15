@@ -25,7 +25,7 @@ IS_AUDIO_DEVICE() {
 
 HANDLE_DISCONNECT() {
 	MAC="$1"
-	LOG_INFO "$0" 0 "BTMONITOR" "$(printf "Device '%s' disconnected" "$MAC")"
+	LOG_INFO "$0" 0 "BTMONITOR" "Device '$MAC' disconnected"
 
 	# Revert audio routing to the built-in sink when an audio device drops so a
 	# headset powering off on idle does not leave audio pointed at something dead
@@ -37,7 +37,7 @@ HANDLE_DISCONNECT() {
 
 HANDLE_CONNECT() {
 	MAC="$1"
-	LOG_INFO "$0" 0 "BTMONITOR" "$(printf "Device '%s' connected" "$MAC")"
+	LOG_INFO "$0" 0 "BTMONITOR" "Device '$MAC' connected"
 
 	# Route anything audio to the device if it reconnected on its own
 	IS_AUDIO_DEVICE "$MAC" && "$SCRIPT_DIR/audio_sink.sh" set-bt "$MAC" >/dev/null 2>&1 &
@@ -72,7 +72,7 @@ DO_START() {
 	if [ -f "$MONITOR_PID_FILE" ]; then
 		OLD_PID=$(cat "$MONITOR_PID_FILE" 2>/dev/null)
 		if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
-			LOG_INFO "$0" 0 "BTMONITOR" "$(printf "Monitor already running (PID %s)" "$OLD_PID")"
+			LOG_INFO "$0" 0 "BTMONITOR" "Monitor already running (PID $OLD_PID)"
 			return 0
 		fi
 		rm -f "$MONITOR_PID_FILE"

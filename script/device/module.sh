@@ -3,12 +3,13 @@
 . /opt/muos/script/var/log.sh
 
 HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
-NET_NAME=$(GET_VAR "device" "network/name")
+READ_VAR NET_NAME "device" "network/name"
 
 RUMBLE_GPIO_LOW() {
-	[ "$(GET_VAR "device" "board/rumble_gpio_dir")" = low ] || return 0
+	READ_VAR DEVICE_BOARD_RUMBLE_GPIO_DIR "device" "board/rumble_gpio_dir"
+	[ "$DEVICE_BOARD_RUMBLE_GPIO_DIR" = low ] || return 0
 
-	RUMBLE_GPIO=$(GET_VAR "device" "board/rumble")
+	READ_VAR RUMBLE_GPIO "device" "board/rumble"
 	case "$RUMBLE_GPIO" in
 		/sys/class/gpio/gpio*/value) RUMBLE_GPIO=${RUMBLE_GPIO%/value} ;;
 		*) return 0 ;;
@@ -23,7 +24,7 @@ RUMBLE_GPIO_LOW() {
 # Out-of-tree modules are only valid for the exact kernel build in board/module_build.
 # If the kernel is rebuilt, they are skipped (no crash) until the module is rebuilt.
 LOAD_EXTRA_MODULE() {
-	MODULE_EXTRA=$(GET_VAR "device" "board/module_extra")
+	READ_VAR MODULE_EXTRA "device" "board/module_extra"
 	[ -n "$MODULE_EXTRA" ] || return 0
 
 	EXTRA_NAME=${MODULE_EXTRA%%:*}
@@ -39,11 +40,12 @@ LOAD_EXTRA_MODULE() {
 }
 
 GPU_MAX_FREQ() {
-	GPU_PATH=$(GET_VAR "device" "gpu/max_path")
+	READ_VAR GPU_PATH "device" "gpu/max_path"
 	[ -n "$GPU_PATH" ] || return 0
-	[ "$(GET_VAR "config" "settings/advanced/maxgpu")" -eq 1 ] || return 0
+	READ_VAR CONFIG_SETTINGS_ADVANCED_MAXGPU "config" "settings/advanced/maxgpu"
+	[ "$CONFIG_SETTINGS_ADVANCED_MAXGPU" -eq 1 ] || return 0
 
-	GPU_FREQ="$(GET_VAR "config" "danger/gpu_max")"
+	READ_VAR GPU_FREQ "config" "danger/gpu_max"
 	case "$GPU_FREQ" in
 		'' | 0 | *[!0-9]*)
 			GPU_FREQ=$(tr ' ' '\n' <"$GPU_PATH/devfreq/gpu/available_frequencies" 2>/dev/null | grep -v '^$' | sort -n | tail -1)
@@ -88,11 +90,11 @@ if [ ! -f "$DEPMOD_STAMP" ] || [ -n "$(find "$MODULES_DIR" -newer "$DEPMOD_STAMP
 	depmod -a 2>/dev/null && touch "$DEPMOD_STAMP"
 fi
 
-GPU_MODULE=$(GET_VAR "device" "board/gpu_module")
+READ_VAR GPU_MODULE "device" "board/gpu_module"
 
 case "$1" in
 	load)
-		[ -z "$GPU_MODULE" ] || modprobe -q "$GPU_MODULE" || LOG_ERROR "$0" 0 "MODULE" "$(printf "Could not load %s" "$GPU_MODULE")"
+		[ -z "$GPU_MODULE" ] || modprobe -q "$GPU_MODULE" || LOG_ERROR "$0" 0 "MODULE" "Could not load $GPU_MODULE"
 
 		for LOAD_MODULE in $(GET_VAR "device" "board/modules_load"); do
 			modprobe -q "$LOAD_MODULE"
@@ -103,9 +105,11 @@ case "$1" in
 		LOAD_EXTRA_MODULE
 		GPU_MAX_FREQ
 
-		[ -z "$(GET_VAR "device" "storage/emmc_module")" ] || /opt/muos/script/device/emmc.sh load
+		READ_VAR DEVICE_STORAGE_EMMC_MODULE "device" "storage/emmc_module"
+		[ -z "$DEVICE_STORAGE_EMMC_MODULE" ] || /opt/muos/script/device/emmc.sh load
 
-		if [ "$(GET_VAR "device" "board/muinput")" = 1 ] && ! pidof muinput >/dev/null 2>&1; then
+		READ_VAR DEVICE_BOARD_MUINPUT "device" "board/muinput"
+		if [ "$DEVICE_BOARD_MUINPUT" = 1 ] && ! pidof muinput >/dev/null 2>&1; then
 			/opt/muos/frontend/daemon/muinput &
 		fi
 

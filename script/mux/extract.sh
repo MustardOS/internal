@@ -21,7 +21,7 @@ ALL_DONE() {
 	RUN_LOG_FINISH "${1:-0}"
 	[ -e "/tmp/no_fe" ] && exit 0
 
-	LOG_INFO "$0" 0 "EXTRACT" "$(printf "Cleanup and exit (code: %s)" "${1:-0}")"
+	LOG_INFO "$0" 0 "EXTRACT" "Cleanup and exit (code: ${1:-0})"
 	TASK_STATUS "Sync Filesystem"
 	sync
 
@@ -84,7 +84,7 @@ VERIFY_UPDATE() {
 		return 0
 	fi
 
-	LOG_INFO "$0" 0 "EXTRACT" "$(printf "Using streaming verification for %s bytes (/tmp has %s bytes free)" "$UPDATE_BYTES" "$UPDATE_STAGE_HAVE")"
+	LOG_INFO "$0" 0 "EXTRACT" "Using streaming verification for $UPDATE_BYTES bytes (/tmp has $UPDATE_STAGE_HAVE bytes free)"
 	TASK_DETAIL "Streaming verification for large update"
 	UPDATE_HASH_PIPE="$UPDATE_STAGE/hash-input"
 	UPDATE_HASH_RESULT="$UPDATE_STAGE/hash-result"
@@ -177,7 +177,7 @@ EXTRACT_SECTIONS() {
 		TASK_ERROR "scan_failed" "The archive contents could not be read."
 		ALL_DONE 1
 	fi
-	LOG_DEBUG "$0" 0 "EXTRACT" "$(printf "Top-level entries: %s" "$TOP_LEVEL")"
+	LOG_DEBUG "$0" 0 "EXTRACT" "Top-level entries: $TOP_LEVEL"
 
 	for TOP in $TOP_LEVEL; do
 		EXTRACT_TOTAL=$((EXTRACT_TOTAL + 1))
@@ -185,13 +185,13 @@ EXTRACT_SECTIONS() {
 		LABEL=""
 		PATTERN="${TOP}/*"
 
-		LOG_DEBUG "$0" 0 "EXTRACT" "$(printf "Processing section: '%s'" "$TOP")"
+		LOG_DEBUG "$0" 0 "EXTRACT" "Processing section: '$TOP'"
 
 		ARC_UNSET
 
 		EXTRACTOR="/opt/muos/script/archive/$TOP.sh"
 		if [ ! -r "$EXTRACTOR" ]; then
-			LOG_WARN "$0" 0 "EXTRACT" "$(printf "Skipping unsupported section: '%s'" "$TOP")"
+			LOG_WARN "$0" 0 "EXTRACT" "Skipping unsupported section: '$TOP'"
 			TASK_DETAIL "$(printf "Skipping unsupported section: %s" "$TOP")"
 			continue
 		fi
@@ -235,7 +235,7 @@ EXTRACT_SECTIONS() {
 
 		REQ="$(GET_ARCHIVE_BYTES "$ARCHIVE" "$TOP/")"
 		if ! CHECK_SPACE_FOR_DEST "$REQ" "$TOP" "$SPACE_TARGET"; then
-			LOG_ERROR "$0" 0 "EXTRACT" "$(printf "Not enough free space to restore '%s'" "$TOP")"
+			LOG_ERROR "$0" 0 "EXTRACT" "Not enough free space to restore '$TOP'"
 			TASK_ERROR "no_space" "$(printf "There is not enough free space to restore %s." "$LABEL")"
 			ALL_DONE 1
 		fi
@@ -243,12 +243,12 @@ EXTRACT_SECTIONS() {
 		TASK_STATUS "$(printf "Extracting '%s'" "$LABEL")"
 		TASK_DETAIL "$(printf "Destination '%s'" "$DEST")"
 		if EXTRACT_ARCHIVE "$LABEL" "$ARCHIVE" "$DEST" "$PATTERN"; then
-			LOG_SUCCESS "$0" 0 "EXTRACT" "$(printf "Extracted '%s' to '%s'" "$LABEL" "$DEST")"
+			LOG_SUCCESS "$0" 0 "EXTRACT" "Extracted '$LABEL' to '$DEST'"
 			TASK_DETAIL "$(printf "Extracted '%s' successfully" "$LABEL")"
 			ARC_STATUS=0
 			EXTRACT_DONE=$((EXTRACT_DONE + 1))
 		else
-			LOG_ERROR "$0" 0 "EXTRACT" "$(printf "Failed to extract '%s'" "$LABEL")"
+			LOG_ERROR "$0" 0 "EXTRACT" "Failed to extract '$LABEL'"
 			TASK_DETAIL "$(printf "Failed to extract '%s'" "$LABEL")"
 			ARC_STATUS=1
 			EXTRACT_FAILED="$EXTRACT_FAILED $TOP"
@@ -270,7 +270,7 @@ EXTRACT_SECTIONS() {
 	TASK_DETAIL "$(printf "%s %s of %s %s" "${1:-Restored}" "$EXTRACT_DONE" "$EXTRACT_TOTAL" "${2:-Sections}")"
 
 	if [ -n "$EXTRACT_FAILED" ]; then
-		LOG_ERROR "$0" 0 "EXTRACT" "$(printf "Sections not restored:%s" "$EXTRACT_FAILED")"
+		LOG_ERROR "$0" 0 "EXTRACT" "Sections not restored:$EXTRACT_FAILED"
 		TASK_ERROR "extract_failed" "$(printf "These sections could not be restored:%s" "$EXTRACT_FAILED")"
 		ALL_DONE 1
 	fi
@@ -287,7 +287,7 @@ BACKUP_LIMITS() {
 }
 
 if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
-	LOG_ERROR "$0" 0 "EXTRACT" "$(printf "Invalid argument count: %s" "$#")"
+	LOG_ERROR "$0" 0 "EXTRACT" "Invalid argument count: $#"
 	TASK_ERROR "bad_arguments" "$(printf "Usage: %s <archive> [mux module]" "$0")"
 	ALL_DONE 1
 fi
@@ -295,7 +295,7 @@ fi
 ARCHIVE="$1"
 RUN_LOG_BEGIN archive "${ARCHIVE##*/}"
 if [ ! -e "$ARCHIVE" ]; then
-	LOG_ERROR "$0" 0 "EXTRACT" "$(printf "Archive not found: '%s'" "$ARCHIVE")"
+	LOG_ERROR "$0" 0 "EXTRACT" "Archive not found: '$ARCHIVE'"
 	TASK_ERROR "archive_missing" "$(printf "Archive '%s' was not found" "$ARCHIVE")"
 	ALL_DONE 1
 fi
@@ -304,7 +304,7 @@ ARCHIVE_NAME="${ARCHIVE##*/}"
 BASENAME="${ARCHIVE_NAME%.*}"
 FRONTEND_START_PROGRAM="${2:-archive}"
 
-LOG_INFO "$0" 0 "EXTRACT" "$(printf "Inspecting archive: '%s'" "$ARCHIVE_NAME")"
+LOG_INFO "$0" 0 "EXTRACT" "Inspecting archive: '$ARCHIVE_NAME'"
 TASK_STATUS "Inspecting Archive..."
 
 ARCHIVE_CAPABILITY=
@@ -314,7 +314,7 @@ case "$ARCHIVE_NAME" in
 	pico-8_*) ARCHIVE_CAPABILITY=external ;;
 esac
 if [ -n "$ARCHIVE_CAPABILITY" ] && ! CAPABLE "$ARCHIVE_CAPABILITY"; then
-	LOG_ERROR "$0" 0 "EXTRACT" "$(printf "Archive '%s' needs '%s', which this system does not support" "$ARCHIVE_NAME" "$ARCHIVE_CAPABILITY")"
+	LOG_ERROR "$0" 0 "EXTRACT" "Archive '$ARCHIVE_NAME' needs '$ARCHIVE_CAPABILITY', which this system does not support"
 	TASK_ERROR "archive_unsupported" "$(printf "Archive '%s' cannot be installed on this system" "$ARCHIVE_NAME")"
 	ALL_DONE 1
 fi
@@ -338,7 +338,7 @@ case "$ARCHIVE_NAME" in
 				mkdir -p "$MUOS_SHARE_DIR/application/Splore" &&
 				cp "$MUOS_SHARE_DIR/emulator/pico8/splore.txt" "$MUOS_SHARE_DIR/application/Splore/mux_launch.sh" &&
 				chmod +x "$MUOS_SHARE_DIR/application/Splore/mux_launch.sh"; then
-				LOG_SUCCESS "$0" 0 "EXTRACT" "$(printf "Extracted PICO-8 to '%s'" "$BIOS_DIR")"
+				LOG_SUCCESS "$0" 0 "EXTRACT" "Extracted PICO-8 to '$BIOS_DIR'"
 				TASK_DETAIL "$(printf "Extracted 'pico-8' folder to '%s'" "$BIOS_DIR")"
 			else
 				LOG_ERROR "$0" 0 "EXTRACT" "Failed to extract PICO-8 folder"
@@ -380,7 +380,7 @@ case "$ARCHIVE_NAME" in
 		LOG_INFO "$0" 0 "EXTRACT" "Detected theme alternative archive (.muxalt)"
 		SAFE_ARCHIVE "$ARCHIVE" || REJECT_UNSAFE_ARCHIVE "$ARCHIVE"
 
-		ACTIVE="$(GET_VAR "config" "theme/active")"
+		READ_VAR ACTIVE "config" "theme/active"
 		if ! EXTRACT_ARCHIVE "Theme Alternative" "$ARCHIVE" "$MUOS_STORE_DIR/theme/$ACTIVE"; then
 			LOG_ERROR "$0" 0 "EXTRACT" "Theme alternative extraction failed"
 			TASK_ERROR "extract_failed" "The archive could not be extracted."
@@ -487,13 +487,13 @@ case "$ARCHIVE_NAME" in
 				TASK_ERROR "control_failed" "Control initialisation failed after the core download."
 				ALL_DONE 1
 			}
-			rm -f "$ARCHIVE" || LOG_WARN "$0" 0 "EXTRACT" "$(printf "Could not remove core archive: '%s'" "$ARCHIVE_NAME")"
+			rm -f "$ARCHIVE" || LOG_WARN "$0" 0 "EXTRACT" "Could not remove core archive: '$ARCHIVE_NAME'"
 		else
 			EXTRACT_SECTIONS
 		fi
 		;;
 	*)
-		LOG_WARN "$0" 0 "EXTRACT" "$(printf "No extraction method for: '%s'" "$ARCHIVE_NAME")"
+		LOG_WARN "$0" 0 "EXTRACT" "No extraction method for: '$ARCHIVE_NAME'"
 		TASK_ERROR "no_method" "$(printf "There is no extraction method for '%s'" "$ARCHIVE_NAME")"
 		;;
 esac
@@ -503,7 +503,7 @@ case "$ARCHIVE_NAME" in
 	*.muxupd)
 		UPDATE_SCRIPT=/opt/update.sh
 		if [ -s "$UPDATE_SCRIPT" ]; then
-			LOG_INFO "$0" 0 "EXTRACT" "$(printf "Running update script: '%s'" "$UPDATE_SCRIPT")"
+			LOG_INFO "$0" 0 "EXTRACT" "Running update script: '$UPDATE_SCRIPT'"
 			TASK_STATUS "Running Update Script..."
 			chmod 755 "$UPDATE_SCRIPT"
 			if ! "$UPDATE_SCRIPT"; then
@@ -523,5 +523,5 @@ if ! mkdir -p "/opt/muos/update/installed" || ! : >"/opt/muos/update/installed/$
 	ALL_DONE 1
 fi
 
-LOG_SUCCESS "$0" 0 "EXTRACT" "$(printf "Marked '%s' as installed" "$ARCHIVE_NAME")"
+LOG_SUCCESS "$0" 0 "EXTRACT" "Marked '$ARCHIVE_NAME' as installed"
 ALL_DONE 0

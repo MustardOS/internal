@@ -5,7 +5,7 @@
 FORCE_COPY=0
 [ "$1" = "FORCE_COPY" ] && FORCE_COPY=1
 
-ROM_MOUNT="$(GET_VAR "device" "storage/rom/mount")"
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
 RMP_LOG="$ROM_MOUNT/MUOS/log/psx.remap.log"
 LOG_DATE="$(date +'[%Y-%m-%d]')"
 

@@ -11,7 +11,8 @@ SET_VAR "system" "foreground_process" "muxretro"
 FRESH_ARG=""
 [ -e "/tmp/ra_no_load" ] && FRESH_ARG="--fresh"
 
-LOGPATH="$(GET_VAR "device" "storage/rom/mount")/MUOS/log/ecwolf.log"
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
+LOGPATH="$ROM_MOUNT/MUOS/log/ecwolf.log"
 mkdir -p "$(dirname "$LOGPATH")"
 printf "Starting Wolfenstein 3D (Pickles)\n" >"$LOGPATH"
 

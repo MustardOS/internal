@@ -10,7 +10,8 @@ SET_VAR "system" "foreground_process" "muxretro"
 FRESH_ARG=""
 [ -e "/tmp/ra_no_load" ] && FRESH_ARG="--fresh"
 
-LOGPATH="$(GET_VAR "device" "storage/rom/mount")/MUOS/log/nxengine.log"
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
+LOGPATH="$ROM_MOUNT/MUOS/log/nxengine.log"
 
 printf "Starting Cave Story (Pickles)\n" >"$LOGPATH"
 DOUK_BIOS="$MUOS_STORE_DIR/bios/nxengine/Doukutsu.exe"

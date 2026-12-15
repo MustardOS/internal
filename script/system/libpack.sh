@@ -38,7 +38,7 @@ if [ -n "$LIBPACK_BEST" ] && [ -f "${LIBPACK_BEST%.sqfs}.manifest" ]; then
 			esac
 		done
 
-		LOG_INFO "$0" 0 "LIBPACK" "$(printf "Installed library pack %s" "$LIBPACK_NAME")"
+		LOG_INFO "$0" 0 "LIBPACK" "Installed library pack $LIBPACK_NAME"
 	else
 		rm -f "$LIBPACK_DEST/$LIBPACK_NAME.sqfs.tmp" "$LIBPACK_DEST/$LIBPACK_NAME.manifest.tmp"
 	fi

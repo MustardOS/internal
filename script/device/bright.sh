@@ -9,12 +9,12 @@ mkdir -p "$MUOS_RUN_DIR"
 exec 9>"$MUOS_RUN_DIR/brightness.lock"
 flock -x 9 # of seagulls
 
-DEVICE_MODE=$(GET_VAR "config" "boot/device_mode")
+READ_VAR DEVICE_MODE "config" "boot/device_mode"
 { [ -z "$1" ] || [ "$DEVICE_MODE" -ne 0 ]; } && exit 0
 
-INC_BRIGHT=$(GET_VAR "config" "settings/advanced/incbright")
-CURR_BRIGHT=$(GET_VAR "config" "settings/general/brightness")
-MAX_BRIGHT=$(GET_VAR "device" "screen/bright")
+READ_VAR INC_BRIGHT "config" "settings/advanced/incbright"
+READ_VAR CURR_BRIGHT "config" "settings/general/brightness"
+READ_VAR MAX_BRIGHT "device" "screen/bright"
 
 FB_BLANK="/tmp/fb_blank"
 MUX_BLANK="/tmp/mux_blank"
@@ -27,11 +27,18 @@ SAFE_BRIGHT=10
 TRANSIENT=0
 [ "${2:-}" = transient ] && TRANSIENT=1
 
+READ_BLANK() {
+	BLANK_STATE=
+	[ -r "$FB_BLANK" ] && read -r BLANK_STATE <"$FB_BLANK" 2>/dev/null
+	BLANK_STATE=${BLANK_STATE:-0}
+}
+
 SET_BLANK() {
 	TARGET_BLANK=$1
 	FORCE_BLANK=${2:-0}
 
-	[ "$FORCE_BLANK" -eq 0 ] && [ "$(cat "$FB_BLANK" 2>/dev/null || printf 0)" -eq "$TARGET_BLANK" ] && return
+	READ_BLANK
+	[ "$FORCE_BLANK" -eq 0 ] && [ "$BLANK_STATE" -eq "$TARGET_BLANK" ] && return
 
 	echo "$TARGET_BLANK" >/sys/class/graphics/fb0/blank
 	echo "$TARGET_BLANK" >"$FB_BLANK"
@@ -58,14 +65,17 @@ SET_CURRENT() {
 
 	HW_BRIGHT=$NEW_BRIGHT
 
-	DESIRED_BLANK=$([ "$NEW_BRIGHT" -eq 0 ] && printf 4 || printf 0)
-	CURRENT_BLANK=$(cat "$FB_BLANK" 2>/dev/null || printf 0)
+	DESIRED_BLANK=0
+	[ "$NEW_BRIGHT" -eq 0 ] && DESIRED_BLANK=4
+	READ_BLANK
+	CURRENT_BLANK=$BLANK_STATE
 
 	# Keep framebuffer blank state in sync...
 	if [ "$CURRENT_BLANK" -ne "$DESIRED_BLANK" ]; then
 		SET_BLANK "$DESIRED_BLANK"
-	elif [ "$FORCE" -eq 1 ] && [ "$(GET_VAR "device" "screen/no_force_blank")" != 1 ]; then
-		SET_BLANK "$DESIRED_BLANK" 1
+	elif [ "$FORCE" -eq 1 ]; then
+		READ_VAR NO_FORCE_BLANK "device" "screen/no_force_blank"
+		[ "$NO_FORCE_BLANK" = 1 ] || SET_BLANK "$DESIRED_BLANK" 1
 	fi
 
 	if [ "$NEW_BRIGHT" -le 0 ]; then

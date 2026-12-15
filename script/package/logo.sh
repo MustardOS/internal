@@ -34,11 +34,11 @@ SET_LOGO() {
 	TASK_DETAIL "$(basename "$IMAGE")"
 	TASK_PROGRESS 10 100
 
-	BOOT_MOUNT=$(GET_VAR "device" "storage/boot/mount")
+	READ_VAR BOOT_MOUNT "device" "storage/boot/mount"
 	[ -n "$BOOT_MOUNT" ] || ALL_DONE 1 "No boot storage found"
 
-	DEVICE_W=$(GET_VAR "device" "screen/internal/width")
-	DEVICE_H=$(GET_VAR "device" "screen/internal/height")
+	READ_VAR DEVICE_W "device" "screen/internal/width"
+	READ_VAR DEVICE_H "device" "screen/internal/height"
 
 	[ -n "$DEVICE_W" ] || DEVICE_W=$(GET_VAR "device" "screen/width")
 	[ -n "$DEVICE_H" ] || DEVICE_H=$(GET_VAR "device" "screen/height")

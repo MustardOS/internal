@@ -78,9 +78,9 @@ PXRES=${FBSET_GEO%% *}
 PYRES=${FBSET_GEO##* }
 
 # Rotation
-ROT="$(GET_VAR device sdl/rotation)"
+READ_VAR ROT device sdl/rotation
 
-KMS_ORIENTATION=$(GET_VAR "device" "screen/kms_orientation")
+READ_VAR KMS_ORIENTATION "device" "screen/kms_orientation"
 if [ -n "$KMS_ORIENTATION" ]; then
 	export SDL_KMSDRM_ORIENTATION="$KMS_ORIENTATION"
 	ROT=1
@@ -187,7 +187,8 @@ esac
 
 case "$CORE" in
 	ext-mupen64plus-glidemk2 | ext-mupen64plus-glidemk2-full)
-		[ "$(GET_VAR "device" "screen/set_alpha")" != "1" ] || setalpha 0
+		READ_VAR DEVICE_SCREEN_SET_ALPHA "device" "screen/set_alpha"
+		[ "$DEVICE_SCREEN_SET_ALPHA" != "1" ] || setalpha 0
 		;;
 esac
 

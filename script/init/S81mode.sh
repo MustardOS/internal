@@ -2,15 +2,15 @@
 
 [ -n "$MUOS_LOG_LOADED" ] || . /opt/muos/script/var/log.sh
 
-HDMI_PATH=$(GET_VAR "device" "screen/hdmi")
+READ_VAR HDMI_PATH "device" "screen/hdmi"
 BOARD_HDMI=$(BOARD_HAS hdmi && echo 1 || echo 0)
 
-INTERNAL_WIDTH=$(GET_VAR "device" "screen/internal/width")
-INTERNAL_HEIGHT=$(GET_VAR "device" "screen/internal/height")
+READ_VAR INTERNAL_WIDTH "device" "screen/internal/width"
+READ_VAR INTERNAL_HEIGHT "device" "screen/internal/height"
 
-BRIGHT_ADV=$(GET_VAR "config" "settings/advanced/brightness")
-BRIGHT_DEF=$(GET_VAR "config" "settings/general/brightness")
-BRIGHT_MAX=$(GET_VAR "device" "screen/bright")
+READ_VAR BRIGHT_ADV "config" "settings/advanced/brightness"
+READ_VAR BRIGHT_DEF "config" "settings/general/brightness"
+READ_VAR BRIGHT_MAX "device" "screen/bright"
 
 HANDHELD_START() {
 	SET_VAR "config" "boot/device_mode" "0"

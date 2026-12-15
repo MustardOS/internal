@@ -2,16 +2,16 @@
 
 [ -n "$MUOS_AUDIO_LOADED" ] || . /opt/muos/script/var/audio.sh
 
-PF_INTERNAL=$(GET_VAR "device" "audio/pf_internal")
-PF_EXTERNAL=$(GET_VAR "device" "audio/pf_external")
+READ_VAR PF_INTERNAL "device" "audio/pf_internal"
+READ_VAR PF_EXTERNAL "device" "audio/pf_external"
 
-SPEAKER_GPIO=$(GET_VAR "device" "audio/speaker_gpio")
+READ_VAR SPEAKER_GPIO "device" "audio/speaker_gpio"
 
 SPEAKER_GPIO_PATH="/sys/class/gpio/gpio${SPEAKER_GPIO}"
 
 BOARD_HDMI=$(BOARD_HAS hdmi && echo 1 || echo 0)
 if [ "${BOARD_HDMI:-0}" -eq 1 ]; then
-	HDMI_PATH=$(GET_VAR "device" "screen/hdmi")
+	READ_VAR HDMI_PATH "device" "screen/hdmi"
 	HDMI_VALUE=0
 	[ -n "$HDMI_PATH" ] && [ -f "$HDMI_PATH" ] && IFS= read -r HDMI_VALUE <"$HDMI_PATH"
 
@@ -20,12 +20,12 @@ if [ "${BOARD_HDMI:-0}" -eq 1 ]; then
 		*) BOOT_CONSOLE_MODE=0 ;;
 	esac
 else
-	BOOT_CONSOLE_MODE=$(GET_VAR "config" "boot/device_mode")
+	READ_VAR BOOT_CONSOLE_MODE "config" "boot/device_mode"
 fi
 
-ADV_VOL=$(GET_VAR "config" "settings/advanced/volume")
-ADV_OD=$(GET_VAR "config" "settings/advanced/overdrive")
-ADV_AR=$(GET_VAR "config" "settings/advanced/audio_ready")
+READ_VAR ADV_VOL "config" "settings/advanced/volume"
+READ_VAR ADV_OD "config" "settings/advanced/overdrive"
+READ_VAR ADV_AR "config" "settings/advanced/audio_ready"
 
 DBUS_SOCKET="/run/dbus/system_bus_socket"
 
@@ -90,7 +90,7 @@ RESTORE_CONF() {
 
 PRIME_AUDIO_OUTPUT() {
 	command -v aplay >/dev/null 2>&1 || return 1
-	aplay -q -D "${PRIME_DEVICE:-pipewire}" -t raw -f S16_LE -r 48000 -c 2 -s 240000 /dev/zero >/dev/null 2>&1 &
+	aplay -q -D "${PRIME_DEVICE:-pipewire}" -t raw -f S16_LE -r "$AUDIO_RATE" -c 2 -s $((AUDIO_RATE * 5)) /dev/zero >/dev/null 2>&1 &
 	AUDIO_PRIME_PID=$!
 	sleep 0.5
 	kill -0 "$AUDIO_PRIME_PID" 2>/dev/null
@@ -240,7 +240,7 @@ GET_BOOT_RUNTIME_PERCENT() {
 
 APPLY_AUDIO_SUSPEND() {
 	WP_MIN=$1
-	ADV_AS=$(GET_VAR "config" "settings/advanced/audio_suspend")
+	READ_VAR ADV_AS "config" "settings/advanced/audio_suspend"
 
 	WP5_SUSPEND="/usr/share/wireplumber/wireplumber.conf.d/70-muos-audio-suspend.conf"
 	WP4_SUSPEND="/usr/share/wireplumber/main.lua.d/70-muos-audio-suspend.lua"
@@ -357,7 +357,7 @@ START_PIPEWIRE() {
 			STOP_PROC pipewire
 		fi
 
-		LOG_INFO "$0" 0 "PIPEWIRE" "$(printf "Starting PipeWire (runtime: %s)" "$PIPEWIRE_RUNTIME_DIR")"
+		LOG_INFO "$0" 0 "PIPEWIRE" "Starting PipeWire (runtime: $PIPEWIRE_RUNTIME_DIR)"
 		PIPEWIRE_RUNTIME_DIR="$PIPEWIRE_RUNTIME_DIR" \
 			XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
 			chrt -f 88 pipewire -c "$MUOS_SHARE_DIR/conf/pipewire.conf" >/dev/null 2>&1 &
@@ -404,11 +404,11 @@ FINALISE_AUDIO() {
 	[ -n "$DEF_ID" ] || WAIT_FOR_SINK "$TARGET_NAME" 0 "$NODE_TIMEOUT"
 
 	if [ -z "$DEF_ID" ] && WAIT_FOR_SINK "" any 1; then
-		LOG_WARN "$0" 0 "PIPEWIRE" "$(printf "Target node '%s' did not appear, using built-in output '%s'" "$TARGET_NAME" "$DEF_LABEL")"
+		LOG_WARN "$0" 0 "PIPEWIRE" "Target node '$TARGET_NAME' did not appear, using built-in output '$DEF_LABEL'"
 	fi
 
 	if [ -z "$DEF_ID" ]; then
-		LOG_WARN "$0" 0 "PIPEWIRE" "$(printf "Target node '%s' not ready after timeout" "$TARGET_NAME")"
+		LOG_WARN "$0" 0 "PIPEWIRE" "Target node '$TARGET_NAME' not ready after timeout"
 		ENABLE_DEVICE_AMP
 		SET_VAR "device" "audio/ready" "1"
 
@@ -428,7 +428,7 @@ FINALISE_AUDIO() {
 			LOG_WARN "$0" 0 "PIPEWIRE" "Unable to save the selected default audio node"
 		fi
 	else
-		LOG_WARN "$0" 0 "PIPEWIRE" "$(printf "Unable to set default node '%s'" "$DEF_ID")"
+		LOG_WARN "$0" 0 "PIPEWIRE" "Unable to set default node '$DEF_ID'"
 	fi
 
 	case "$ADV_VOL" in
@@ -456,7 +456,7 @@ FINALISE_AUDIO() {
 
 	SET_VAR "device" "audio/ready" "1"
 
-	LOG_SUCCESS "$0" 0 "PIPEWIRE" "$(printf "Audio finalised (node=%s, volume=%s%%)" "$DEF_ID" "$APPLY_VOL")"
+	LOG_SUCCESS "$0" 0 "PIPEWIRE" "Audio finalised (node=$DEF_ID, volume=$APPLY_VOL%)"
 	return 0
 }
 
@@ -487,13 +487,13 @@ DO_START() {
 	WAIT_UNTIL DBUS_READY || LOG_WARN "$0" 0 "PIPEWIRE" "D-Bus not ready after timeout; proceeding"
 
 	if ! WAIT_UNTIL SOCKET_READY; then
-		LOG_WARN "$0" 0 "PIPEWIRE" "$(printf "PipeWire socket '%s' not ready after timeout" "$PW_SOCKET")"
+		LOG_WARN "$0" 0 "PIPEWIRE" "PipeWire socket '$PW_SOCKET' not ready after timeout"
 		ENABLE_DEVICE_AMP
 		SET_VAR "device" "audio/ready" "1"
 		exit 1
 	fi
 
-	LOG_SUCCESS "$0" 0 "PIPEWIRE" "$(printf "PipeWire socket is available (%s)" "$PW_SOCKET")"
+	LOG_SUCCESS "$0" 0 "PIPEWIRE" "PipeWire socket is available ($PW_SOCKET)"
 	wpctl set-mute @DEFAULT_AUDIO_SINK@ 1 >/dev/null 2>&1
 
 	AUDIO_WARMUP 0
@@ -512,7 +512,8 @@ DO_START() {
 }
 
 DO_PRIME() {
-	case "$(GET_VAR "device" "audio/prime_mode")" in
+	READ_VAR DEVICE_AUDIO_PRIME_MODE "device" "audio/prime_mode"
+	case "$DEVICE_AUDIO_PRIME_MODE" in
 		route)
 			if ! SOCKET_READY; then
 				LOG_WARN "$0" 0 "PIPEWIRE" "Audio output priming skipped because PipeWire is unavailable"
@@ -620,7 +621,7 @@ DO_RELOAD() {
 }
 
 PRINT_STATUS() {
-	READY=$(GET_VAR "device" "audio/ready")
+	READ_VAR READY "device" "audio/ready"
 	SOCK=0
 	SINK=0
 	PW_RUNNING=0
@@ -654,7 +655,6 @@ PRINT_STATUS() {
 }
 
 ALSA_CONF="/etc/asound.conf"
-ALSA_RATE=44100
 
 ALSA_FIND_CARD() {
 	for AFC_CARD in /sys/class/sound/card[0-9]*; do
@@ -713,7 +713,7 @@ pcm.mustardos_mix {
 	ipc_perm 0666
 	slave {
 		pcm "hw:$1,0"
-		rate $ALSA_RATE
+		rate $AUDIO_RATE
 		period_size 256
 		buffer_size 1024
 	}
@@ -753,7 +753,7 @@ ALSA_START() {
 
 	ALSA_CARD_NUM=$(ALSA_FIND_CARD)
 	printf '%s\n' "$ALSA_CARD_NUM" >"$ALSA_CARD_FILE"
-	LOG_INFO "$0" 0 "AUDIO" "$(printf "Using plain ALSA on card %s" "$ALSA_CARD_NUM")"
+	LOG_INFO "$0" 0 "AUDIO" "Using plain ALSA on card $ALSA_CARD_NUM"
 
 	RESTORE_CONF "$MUOS_SHARE_DIR/conf/rootfs/alsa.conf" "/usr/share/alsa/alsa.conf"
 	if ! ALSA_WRITE_CONF "$ALSA_CARD_NUM"; then
@@ -769,7 +769,7 @@ ALSA_START() {
 	RESET_MIXER
 
 	rm -f "$ALSA_MUTE_FILE"
-	aplay -q -D default -t raw -f S16_LE -r "$ALSA_RATE" -c 2 -s 2205 /dev/zero >/dev/null 2>&1
+	aplay -q -D default -t raw -f S16_LE -r "$AUDIO_RATE" -c 2 -s 2205 /dev/zero >/dev/null 2>&1
 	AUDIO_SET_VOLUME "$(GET_BOOT_RUNTIME_PERCENT)"
 
 	ENABLE_DEVICE_AMP
@@ -789,7 +789,8 @@ ALSA_STOP() {
 
 ALSA_PRIME() {
 	PRIME_DEVICE=default
-	case "$(GET_VAR "device" "audio/prime_mode")" in
+	READ_VAR DEVICE_AUDIO_PRIME_MODE "device" "audio/prime_mode"
+	case "$DEVICE_AUDIO_PRIME_MODE" in
 		route)
 			PRIME_AUDIO_OUTPUT || {
 				LOG_WARN "$0" 0 "AUDIO" "Audio output priming did not complete"
@@ -808,7 +809,7 @@ ALSA_PRIME() {
 }
 
 ALSA_STATUS() {
-	READY=$(GET_VAR "device" "audio/ready")
+	READ_VAR READY "device" "audio/ready"
 	printf "Audio:\t\t\tplain ALSA (no PipeWire)\n"
 	printf "Card:\t\t\t%s\n" "$(ALSA_CARD)"
 	printf "Volume Control:\t\t%s\n" "$(AUDIO_OUTPUT_READY && printf "available" || printf "missing")"

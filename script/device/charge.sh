@@ -3,11 +3,11 @@
 . /opt/muos/script/var/boot.sh
 . /opt/muos/script/var/display.sh
 
-BOOT_MODE=$(GET_VAR "device" "battery/boot_mode")
-FACTORY_RESET=$(GET_VAR "config" "boot/factory_reset")
-DEBUGFS=$(GET_VAR "device" "board/debugfs")
-GOVERNOR=$(GET_VAR "device" "cpu/governor")
-LED=$(GET_VAR "device" "led/normal")
+READ_VAR BOOT_MODE "device" "battery/boot_mode"
+READ_VAR FACTORY_RESET "config" "boot/factory_reset"
+READ_VAR DEBUGFS "device" "board/debugfs"
+READ_VAR GOVERNOR "device" "cpu/governor"
+READ_VAR LED "device" "led/normal"
 EXIT_STATUS_FILE="/tmp/charger_exit"
 
 CHARGER_BOOT() {

@@ -8,14 +8,14 @@ mkdir -p "$MUOS_RUN_DIR"
 exec 9>"$MUOS_RUN_DIR/volume.lock"
 flock -x 9
 
-MIN=$(GET_VAR "device" "audio/min")
-MAX=$(GET_VAR "device" "audio/max")
+READ_VAR MIN "device" "audio/min"
+READ_VAR MAX "device" "audio/max"
 
 [ -n "$MIN" ] || MIN=0
 [ -n "$MAX" ] || MAX=100
 
-INC=$(GET_VAR "config" "settings/advanced/incvolume")
-OVD=$(GET_VAR "config" "settings/advanced/overdrive")
+READ_VAR INC "config" "settings/advanced/incvolume"
+READ_VAR OVD "config" "settings/advanced/overdrive"
 
 [ -n "$INC" ] || INC=1
 [ "$OVD" = "1" ] && MAX=200
@@ -30,12 +30,10 @@ NORMALISE_VALUE() {
 	[ -n "$VALUE" ] || VALUE=$MIN
 	[ "$VALUE" -lt "$MIN" ] && VALUE=$MIN
 	[ "$VALUE" -gt "$MAX" ] && VALUE=$MAX
-
-	printf "%s\n" "$VALUE"
 }
 
 SET_CURRENT() {
-	VALUE=$(NORMALISE_VALUE "$1")
+	NORMALISE_VALUE "$1"
 
 	AUDIO_SET_VOLUME "$VALUE"
 	[ "${2:-1}" = "0" ] || AUDIO_SET_MUTE 0
@@ -51,7 +49,8 @@ STEP_CURRENT() {
 		CUR=${STATE% *}
 		MUTED=${STATE#* }
 	else
-		CUR=$(GET_SAVED_AUDIO_VOLUME)
+		GET_SAVED_AUDIO_VOLUME >/dev/null
+		CUR=$SAVED_VOL
 		MUTED=1
 	fi
 

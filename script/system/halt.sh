@@ -4,8 +4,8 @@
 . /opt/muos/script/var/service.sh
 . /opt/muos/script/var/theme.sh
 
-RUMBLE_DEVICE="$(GET_VAR "device" "board/rumble")"
-RUMBLE_SETTING="$(GET_VAR "config" "settings/advanced/rumble")"
+READ_VAR RUMBLE_DEVICE "device" "board/rumble"
+READ_VAR RUMBLE_SETTING "config" "settings/advanced/rumble"
 
 INIT_DIR="/opt/muos/script/init"
 
@@ -91,13 +91,13 @@ STOP_DIR() {
 	SKIP=${3:-}
 
 	if [ ! -d "$DIR" ]; then
-		LOG_WARN "$0" 0 "HALT" "$(printf "Skipping %s: %s does not exist" "$LABEL" "$DIR")"
+		LOG_WARN "$0" 0 "HALT" "Skipping $LABEL: $DIR does not exist"
 		return 0
 	fi
 
 	SCRIPT_LIST=$(find "$DIR" -maxdepth 1 -name 'S??*' -type f 2>/dev/null | sort -r)
 	if [ -z "$SCRIPT_LIST" ]; then
-		LOG_WARN "$0" 0 "HALT" "$(printf "Skipping %s: no S??* scripts found in %s" "$LABEL" "$DIR")"
+		LOG_WARN "$0" 0 "HALT" "Skipping $LABEL: no S??* scripts found in $DIR"
 		return 0
 	fi
 
@@ -105,7 +105,7 @@ STOP_DIR() {
 		[ -f "$SCRIPT" ] || continue
 		NAME=$(basename "$SCRIPT")
 		case " $SKIP " in *" $NAME "*) continue ;; esac
-		LOG_INFO "$0" 0 "HALT" "$(printf "Stopping %s (%s)" "$NAME" "$LABEL")"
+		LOG_INFO "$0" 0 "HALT" "Stopping $NAME ($LABEL)"
 		case "$SCRIPT" in
 			*.sh) RUN_WITH_TIMEOUT 8 3 /bin/sh "$SCRIPT" stop ;;
 			*) RUN_WITH_TIMEOUT 8 3 "$SCRIPT" stop ;;
@@ -194,7 +194,7 @@ DRAW_SPLASH() {
 		LOG_INFO "$0" 0 "HALT" "Splash ready"
 	elif [ "$SPLASH_GONE" -eq 1 ]; then
 		# Nothing was drawn, so whatever the frontend left behind is still on screen
-		LOG_WARN "$0" 0 "HALT" "$(printf "Splash stopped before drawing anything after %s00ms" "$SPLASH_POLL")"
+		LOG_WARN "$0" 0 "HALT" "Splash stopped before drawing anything after ${SPLASH_POLL}00ms"
 	else
 		LOG_WARN "$0" 0 "HALT" "Splash did not become ready within three seconds"
 		kill -TERM "$SPLASH_PID" 2>/dev/null
@@ -222,14 +222,16 @@ LOG_INFO "$0" 0 "HALT" "Stopping web services"
 RUN_WITH_TIMEOUT 5 1 /opt/muos/script/web/service.sh stopall >/dev/null 2>&1
 
 # Check if random theme is enabled and run the random theme script if necessary
-if [ "$(GET_VAR "config" "settings/advanced/random_theme")" -eq 1 ] 2>/dev/null; then
+READ_VAR CONFIG_SETTINGS_ADVANCED_RANDOM_THEME "config" "settings/advanced/random_theme"
+if [ "$CONFIG_SETTINGS_ADVANCED_RANDOM_THEME" -eq 1 ] 2>/dev/null; then
 	LOG_INFO "$0" 0 "HALT" "Applying random theme"
 	RUN_WITH_TIMEOUT 10 2 env MUOS_TASK_UI=halt /opt/muos/script/package/theme.sh install "?R"
 fi
 
-if [ "$(GET_VAR "config" "settings/theme/menu_random")" -eq 1 ] 2>/dev/null; then
+READ_VAR CONFIG_SETTINGS_THEME_MENU_RANDOM "config" "settings/theme/menu_random"
+if [ "$CONFIG_SETTINGS_THEME_MENU_RANDOM" -eq 1 ] 2>/dev/null; then
 	LOG_INFO "$0" 0 "HALT" "Applying random main menu style"
-	MENU_STYLE=$(GET_VAR "config" "settings/theme/menu_style")
+	READ_VAR MENU_STYLE "config" "settings/theme/menu_style"
 	NEW_STYLE=$MENU_STYLE
 	while [ "$NEW_STYLE" = "$MENU_STYLE" ]; do
 		set -- 2 3 4 5 6 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24
@@ -324,9 +326,9 @@ REMOUNT_READ_ONLY() {
 
 	for MOUNT_POINT in $MOUNT_LIST; do
 		if RUN_WITH_TIMEOUT 3 1 mount -o remount,ro "$MOUNT_POINT"; then
-			LOG_INFO "$0" 0 "HALT" "$(printf "Remounted %s read only" "$MOUNT_POINT")"
+			LOG_INFO "$0" 0 "HALT" "Remounted $MOUNT_POINT read only"
 		else
-			LOG_WARN "$0" 0 "HALT" "$(printf "Could not remount %s read only, still in use" "$MOUNT_POINT")"
+			LOG_WARN "$0" 0 "HALT" "Could not remount $MOUNT_POINT read only, still in use"
 		fi
 	done
 }
@@ -336,16 +338,17 @@ REMOUNT_READ_ONLY() {
 # only remount above skips FUSE. So those mounts alone are unmounted here,
 # newest first so binds of the storage go before the storage itself.
 UNMOUNT_FUSE_EXFAT() {
-	[ "$(GET_VAR "device" "storage/exfat")" = fuse ] || return 0
+	READ_VAR DEVICE_STORAGE_EXFAT "device" "storage/exfat"
+	[ "$DEVICE_STORAGE_EXFAT" = fuse ] || return 0
 
 	FUSE_LIST=$(awk '$1 ~ /^\/dev\// && $3 == "fuseblk" { print $2 }' /proc/mounts | awk '{ line[NR] = $0 } END { for (i = NR; i > 0; i--) print line[i] }')
 	[ -n "$FUSE_LIST" ] || return 0
 
 	for MOUNT_POINT in $FUSE_LIST; do
 		if RUN_WITH_TIMEOUT 5 1 umount "$MOUNT_POINT"; then
-			LOG_INFO "$0" 0 "HALT" "$(printf "Unmounted FUSE exFAT %s" "$MOUNT_POINT")"
+			LOG_INFO "$0" 0 "HALT" "Unmounted FUSE exFAT $MOUNT_POINT"
 		else
-			LOG_WARN "$0" 0 "HALT" "$(printf "Could not unmount FUSE exFAT %s" "$MOUNT_POINT")"
+			LOG_WARN "$0" 0 "HALT" "Could not unmount FUSE exFAT $MOUNT_POINT"
 		fi
 	done
 }
@@ -371,7 +374,7 @@ PMIC_POWER_OFF() {
 
 	RUN_DEVICE_SCRIPT amp.sh stop
 
-	PMIC_CONF=$(GET_VAR "device" "board/pmic_poweroff")
+	READ_VAR PMIC_CONF "device" "board/pmic_poweroff"
 	set -- $PMIC_CONF
 	[ "$#" -ge 4 ] || return 0
 	PMIC_BUS=$1
@@ -394,7 +397,7 @@ PMIC_POWER_OFF() {
 PMIC_RESTART() {
 	[ "$ACTION" = reboot ] || return 0
 
-	PMIC_CONF=$(GET_VAR "device" "board/pmic_restart")
+	READ_VAR PMIC_CONF "device" "board/pmic_restart"
 	set -- $PMIC_CONF
 	[ "$#" -ge 4 ] || return 0
 	PMIC_BUS=$1
@@ -419,12 +422,12 @@ PMIC_RESTART() {
 	fi
 }
 
-LOG_INFO "$0" 0 "HALT" "$(printf "Handing off to %s -f" "$ACTION")"
+LOG_INFO "$0" 0 "HALT" "Handing off to $ACTION -f"
 PMIC_POWER_OFF
 PMIC_RESTART
 "$ACTION" -f
 
 if [ "$ACTION" = poweroff ]; then
-	POWEROFF_WRITE=$(GET_VAR "device" "board/poweroff_write")
+	READ_VAR POWEROFF_WRITE "device" "board/poweroff_write"
 	[ -z "$POWEROFF_WRITE" ] || echo "${POWEROFF_WRITE#* }" >"${POWEROFF_WRITE%% *}"
 fi

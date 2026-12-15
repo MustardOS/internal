@@ -8,7 +8,7 @@ LOG_INFO "$0" 0 "TWEAK" "Applying device tweaks"
 HK_COMBO() {
 	[ -z "$1" ] && return 0
 
-	HK_SET=$(GET_VAR "device" "board/hotkey")
+	READ_VAR HK_SET "device" "board/hotkey"
 	[ -n "$HK_SET" ] || return 0
 	COMBO_FILE="$MUOS_SHARE_DIR/hotkey/$HK_SET.ini"
 
@@ -55,19 +55,20 @@ done
 
 HOTKEY restart
 
-C_BRIGHT="$(GET_VAR "config" "settings/general/brightness")"
+READ_VAR C_BRIGHT "config" "settings/general/brightness"
 if [ "$C_BRIGHT" -lt 1 ]; then
 	LOG_DEBUG "$0" 0 "TWEAK" "Applying brightness ramp-up"
 	/opt/muos/script/device/bright.sh U
 else
-	LOG_DEBUG "$0" 0 "TWEAK" "$(printf "Applying brightness level %s" "$C_BRIGHT")"
+	LOG_DEBUG "$0" 0 "TWEAK" "Applying brightness level $C_BRIGHT"
 	/opt/muos/script/device/bright.sh "$C_BRIGHT"
 fi
 
 APPLY_POWER_LED menu
 LED_CONTROL_CHANGE restore
 
-if [ "$(GET_VAR "config" "settings/advanced/overdrive")" -eq 1 ]; then
+READ_VAR CONFIG_SETTINGS_ADVANCED_OVERDRIVE "config" "settings/advanced/overdrive"
+if [ "$CONFIG_SETTINGS_ADVANCED_OVERDRIVE" -eq 1 ]; then
 	LOG_DEBUG "$0" 0 "TWEAK" "Audio overdrive enabled - max set to 200"
 	SET_VAR "device" "audio/max" "200"
 else
@@ -82,8 +83,8 @@ GADGET_WD() {
 	[ -r "$GADGET_PID" ] && kill -0 "$(cat "$GADGET_PID" 2>/dev/null)" 2>/dev/null
 }
 
-USB_FUNC="$(GET_VAR "config" "settings/advanced/usb_function")"
-LOG_INFO "$0" 0 "TWEAK" "$(printf "USB function mode: %s" "$USB_FUNC")"
+READ_VAR USB_FUNC "config" "settings/advanced/usb_function"
+LOG_INFO "$0" 0 "TWEAK" "USB function mode: $USB_FUNC"
 SET_OTG_USB_ROLE "$USB_FUNC"
 case "$USB_FUNC" in
 	0)
@@ -119,9 +120,10 @@ esac
 /opt/muos/script/system/swap.sh &
 
 CARD_MODE_SWITCH() {
-	LOG_DEBUG "$0" 0 "TWEAK" "$(printf "Setting card mode for '%s'" "$1")"
-	if [ "$(GET_VAR "config" "danger/cardmode")" = "noop" ]; then
-		echo "noop" >"/sys/block/$1/queue/scheduler"
+	LOG_DEBUG "$0" 0 "TWEAK" "Setting card mode for '$1'"
+	READ_VAR CONFIG_DANGER_CARDMODE "config" "danger/cardmode"
+	if [ "$CONFIG_DANGER_CARDMODE" = "noop" ]; then
+		echo "none" >"/sys/block/$1/queue/scheduler" 2>/dev/null || echo "noop" >"/sys/block/$1/queue/scheduler"
 		echo "write back" >"/sys/block/$1/queue/write_cache"
 	else
 		echo "deadline" >"/sys/block/$1/queue/scheduler"

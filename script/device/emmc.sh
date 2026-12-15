@@ -3,10 +3,11 @@
 . /opt/muos/script/var/log.sh
 
 [ "${1:-load}" = load ] || exit 0
-[ "$(GET_VAR "config" "danger/emmc")" = 1 ] || exit 0
+READ_VAR CONFIG_DANGER_EMMC "config" "danger/emmc"
+[ "$CONFIG_DANGER_EMMC" = 1 ] || exit 0
 
-EMMC_MODULE=$(GET_VAR "device" "storage/emmc_module")
-EMMC_DEV=$(GET_VAR "device" "storage/emmc_dev")
+READ_VAR EMMC_MODULE "device" "storage/emmc_module"
+READ_VAR EMMC_DEV "device" "storage/emmc_dev"
 
 if [ -n "$EMMC_MODULE" ]; then
 	if [ ! -f "$EMMC_MODULE" ]; then

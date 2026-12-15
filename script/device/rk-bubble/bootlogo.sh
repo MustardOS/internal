@@ -2,21 +2,21 @@
 
 . /opt/muos/script/var/log.sh
 
-BOOT_MOUNT=$(GET_VAR "device" "storage/boot/mount")
-LOGO_FILE=$(GET_VAR "device" "bootlogo/file")
-LOGO_MAX=$(GET_VAR "device" "bootlogo/max")
+READ_VAR BOOT_MOUNT "device" "storage/boot/mount"
+READ_VAR LOGO_FILE "device" "bootlogo/file"
+READ_VAR LOGO_MAX "device" "bootlogo/max"
 STAGED="$BOOT_MOUNT/$LOGO_FILE"
 
 APPLY() {
 	SRC=$1
 	[ -f "$SRC" ] || {
-		LOG_ERROR "$0" 0 "BOOTLOGO" "$(printf "No such image: %s" "$SRC")"
+		LOG_ERROR "$0" 0 "BOOTLOGO" "No such image: $SRC"
 		return 1
 	}
 	[ -n "$BOOT_MOUNT" ] && [ -n "$LOGO_FILE" ] && [ -n "$LOGO_MAX" ] || return 1
 
-	SCREEN_W=$(GET_VAR "device" "screen/internal/width")
-	SCREEN_H=$(GET_VAR "device" "screen/internal/height")
+	READ_VAR SCREEN_W "device" "screen/internal/width"
+	READ_VAR SCREEN_H "device" "screen/internal/height"
 	[ -n "$SCREEN_W" ] && [ -n "$SCREEN_H" ] || return 1
 
 	if ! /opt/muos/frontend/tool/mubootlogo "$SRC" "$STAGED" "$SCREEN_W" "$SCREEN_H" "$LOGO_MAX" >/dev/null; then

@@ -3,17 +3,17 @@
 [ -n "$MUOS_LOG_LOADED" ] || . /opt/muos/script/var/log.sh
 [ -n "$MUOS_THEME_LOADED" ] || . /opt/muos/script/var/theme.sh
 
-FACTORY_RESET=$(GET_VAR "config" "boot/factory_reset")
+READ_VAR FACTORY_RESET "config" "boot/factory_reset"
 [ "$FACTORY_RESET" -eq 1 ] && exit 0
 
-ROM_MOUNT=$(GET_VAR "device" "storage/rom/mount")
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
 
-BOOT_DEV=$(GET_VAR "device" "storage/boot/dev")
-BOOT_SEP=$(GET_VAR "device" "storage/boot/sep")
-BOOT_NUM=$(GET_VAR "device" "storage/boot/num")
-BOOT_TYPE=$(GET_VAR "device" "storage/boot/type")
-BOOT_MOUNT=$(GET_VAR "device" "storage/boot/mount")
-SPLASH_REDRAW=$(GET_VAR "device" "screen/boot_splash_redraw")
+READ_VAR BOOT_DEV "device" "storage/boot/dev"
+READ_VAR BOOT_SEP "device" "storage/boot/sep"
+READ_VAR BOOT_NUM "device" "storage/boot/num"
+READ_VAR BOOT_TYPE "device" "storage/boot/type"
+READ_VAR BOOT_MOUNT "device" "storage/boot/mount"
+READ_VAR SPLASH_REDRAW "device" "screen/boot_splash_redraw"
 
 MOUNT_BOOT() {
 	DEVICE="${BOOT_DEV}${BOOT_SEP}${BOOT_NUM}"
@@ -22,8 +22,8 @@ MOUNT_BOOT() {
 
 	if mount -t "$BOOT_TYPE" -o rw,utf8,noatime,nofail "/dev/$DEVICE" "$BOOT_MOUNT"; then
 		if [ ! -f "$BOOT_MOUNT/bootlogo.bmp" ]; then
-			BOOT_W=$(GET_VAR "device" "screen/internal/width")
-			BOOT_H=$(GET_VAR "device" "screen/internal/height")
+			READ_VAR BOOT_W "device" "screen/internal/width"
+			READ_VAR BOOT_H "device" "screen/internal/height"
 			[ -n "$BOOT_W" ] || BOOT_W=$(GET_VAR "device" "screen/width")
 			[ -n "$BOOT_H" ] || BOOT_H=$(GET_VAR "device" "screen/height")
 			BOOT_LOGO="$MUOS_SHARE_DIR/bootlogo/${BOOT_W}x${BOOT_H}/bootlogo.bmp"
@@ -50,7 +50,7 @@ DO_START() {
 	/opt/muos/script/device/emmc.sh load
 
 	# Boards that load a filesystem module by hand wait up to 10 seconds for it
-	WAIT_MODULE=$(GET_VAR "device" "storage/wait_module")
+	READ_VAR WAIT_MODULE "device" "storage/wait_module"
 	if [ -n "$WAIT_MODULE" ]; then
 		ELAPSED=0
 		while [ ! -d "/sys/module/$WAIT_MODULE" ] && [ "$ELAPSED" -lt 100 ]; do

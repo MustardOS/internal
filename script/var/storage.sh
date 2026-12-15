@@ -6,8 +6,9 @@ MUOS_STORAGE_LOADED=1
 [ -n "${MUOS_RUNTIME_LOADED-}" ] || . "${MUOS_VAR_DIR:-/opt/muos/script/var}/runtime.sh"
 
 SECONDARY_DEVICE() {
-	EMMC_SECONDARY=$(GET_VAR "device" "storage/emmc_secondary")
-	if [ -n "$EMMC_SECONDARY" ] && [ "$(GET_VAR "config" "danger/emmc")" = 1 ]; then
+	READ_VAR EMMC_SECONDARY "device" "storage/emmc_secondary"
+	READ_VAR CONFIG_DANGER_EMMC "config" "danger/emmc"
+	if [ -n "$EMMC_SECONDARY" ] && [ "$CONFIG_DANGER_EMMC" = 1 ]; then
 		printf '%s\n' "$EMMC_SECONDARY"
 	else
 		GET_VAR "device" "storage/sdcard/dev"
@@ -34,7 +35,8 @@ ENSURE_REMOVED_SYNC() {
 }
 
 SET_OTG_USB_ROLE() {
-	[ "$(GET_VAR "device" "board/otg_role")" = 1 ] || return 0
+	READ_VAR DEVICE_BOARD_OTG_ROLE "device" "board/otg_role"
+	[ "$DEVICE_BOARD_OTG_ROLE" = 1 ] || return 0
 
 	case "${1:-$(GET_VAR "config" "settings/advanced/usb_function")}" in
 		0) USB_ROLE="otg" ;;
@@ -51,7 +53,7 @@ SET_OTG_USB_ROLE() {
 		esac
 		[ "$OTG_CURRENT" = "$USB_ROLE" ] && return 0
 		printf "%s" "$USB_ROLE" >"$OTG_MODE" || return 1
-		LOG_INFO "$0" 0 "USB" "$(printf "USB role set: %s" "$USB_ROLE")"
+		LOG_INFO "$0" 0 "USB" "USB role set: $USB_ROLE"
 		return 0
 	done
 
@@ -100,7 +102,8 @@ WAIT_FOR_AUDIO_READY() {
 	LOG_INFO "$0" 0 "BOOTING" "Waiting for PipeWire initialisation"
 
 	while [ "$AUDIO_WAIT" -lt "$AUDIO_WAIT_MAX" ]; do
-		[ "$(GET_VAR "device" "audio/ready")" = "1" ] && return 0
+		READ_VAR DEVICE_AUDIO_READY "device" "audio/ready"
+		[ "$DEVICE_AUDIO_READY" = "1" ] && return 0
 		AUDIO_WAIT=$((AUDIO_WAIT + 1))
 		sleep 0.1
 	done
@@ -116,7 +119,8 @@ RESET_DPAD_MODE() {
 	IS_ONE "$BOARD_STICK_VALUE" && return 0
 	[ -n "$DPAD_SWAP_PATH" ] || return 0
 
-	case "$(GET_VAR "device" "board/swap_mode")" in
+	READ_VAR DEVICE_BOARD_SWAP_MODE "device" "board/swap_mode"
+	case "$DEVICE_BOARD_SWAP_MODE" in
 		value) printf "0" >"$DPAD_SWAP_PATH" ;;
 		file) ENSURE_REMOVED_SYNC "$DPAD_SWAP_PATH" ;;
 	esac
@@ -154,12 +158,12 @@ APPLY_OPTIONAL_FILE() {
 	DESCRIPTION=$3
 
 	if [ -s "$SOURCE_FILE" ]; then
-		LOG_DEBUG "$0" 0 "LAUNCH" "$(printf "Applying %s from '%s' to '%s'" "$DESCRIPTION" "$SOURCE_FILE" "$TARGET_FILE")"
+		LOG_DEBUG "$0" 0 "LAUNCH" "Applying $DESCRIPTION from '$SOURCE_FILE' to '$TARGET_FILE'"
 		cat "$SOURCE_FILE" >"$TARGET_FILE"
 		return $?
 	fi
 
-	LOG_WARN "$0" 0 "LAUNCH" "$(printf "Missing %s file: '%s'" "$DESCRIPTION" "$SOURCE_FILE")"
+	LOG_WARN "$0" 0 "LAUNCH" "Missing $DESCRIPTION file: '$SOURCE_FILE'"
 	return 1
 }
 
@@ -172,16 +176,16 @@ RESTORE_FRAMEBUFFER_MODE() {
 
 	if IS_ONE "$DEVICE_MODE_VALUE"; then
 		# Keep whatever buffering the HDMI switch settled on
-		EXTERNAL_BUFFERS=$(GET_VAR "device" "screen/external/buffers")
+		READ_VAR EXTERNAL_BUFFERS "device" "screen/external/buffers"
 		case "$EXTERNAL_BUFFERS" in
 			1 | 2 | 3 | 4) ;;
 			*) EXTERNAL_BUFFERS=2 ;;
 		esac
 
-		LOG_DEBUG "$0" 0 "LAUNCH" "$(printf "Switching framebuffer to external %sx%s@32 x%s" "$EXTERNAL_WIDTH" "$EXTERNAL_HEIGHT" "$EXTERNAL_BUFFERS")"
+		LOG_DEBUG "$0" 0 "LAUNCH" "Switching framebuffer to external ${EXTERNAL_WIDTH}x$EXTERNAL_HEIGHT@32 x$EXTERNAL_BUFFERS"
 		FB_SWITCH "$EXTERNAL_WIDTH" "$EXTERNAL_HEIGHT" 32 "$EXTERNAL_BUFFERS"
 	else
-		LOG_DEBUG "$0" 0 "LAUNCH" "$(printf "Switching framebuffer to internal %sx%s@32" "$INTERNAL_WIDTH" "$INTERNAL_HEIGHT")"
+		LOG_DEBUG "$0" 0 "LAUNCH" "Switching framebuffer to internal ${INTERNAL_WIDTH}x$INTERNAL_HEIGHT@32"
 		FB_SWITCH "$INTERNAL_WIDTH" "$INTERNAL_HEIGHT" 32
 	fi
 }
@@ -208,7 +212,8 @@ EXFAT_NATIVE_READY() {
 EXFAT_FUSE="/sbin/mount.exfat-fuse"
 
 EXFAT_USES_FUSE() {
-	[ "$(GET_VAR "device" "storage/exfat")" = fuse ]
+	READ_VAR DEVICE_STORAGE_EXFAT "device" "storage/exfat"
+	[ "$DEVICE_STORAGE_EXFAT" = fuse ]
 }
 
 EXFAT_FUSE_READY() {

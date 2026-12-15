@@ -199,7 +199,7 @@ PROFILE_WRITE_LOG() {
 		[ -s "$PWL_PROBLEMS" ] && cat "$PWL_PROBLEMS"
 	} >"$PWL_TARGET"
 
-	LOG_WARN "$0" 0 "PROFILE" "$(printf "Profile problems written to '%s'" "$PWL_TARGET")"
+	LOG_WARN "$0" 0 "PROFILE" "Profile problems written to '$PWL_TARGET'"
 }
 
 PROFILE_CLEAR_LOG() {
@@ -258,7 +258,7 @@ PROFILE_TIMEZONE() {
 
 PROFILE_SET_TIMEZONE() {
 	[ -f "$PROFILE_ZONEINFO/$1" ] || {
-		LOG_WARN "$0" 0 "PROFILE" "$(printf "Timezone '%s' is not on this device" "$1")"
+		LOG_WARN "$0" 0 "PROFILE" "Timezone '$1' is not on this device"
 		return 1
 	}
 
@@ -338,7 +338,7 @@ PROFILE_APPLY_LINES() {
 		if ! { [ -x "$MUOS_VAR_BIN" ] && "$MUOS_VAR_BIN" apply global <"$PAL_PENDING" 2>/dev/null; }; then
 			while IFS= read -r PAL_LINE; do
 				SET_VAR "config" "${PAL_LINE%%=*}" "${PAL_LINE#*=}" ||
-					LOG_WARN "$0" 0 "PROFILE" "$(printf "Could not set '%s'" "${PAL_LINE%%=*}")"
+					LOG_WARN "$0" 0 "PROFILE" "Could not set '${PAL_LINE%%=*}'"
 			done <"$PAL_PENDING"
 		fi
 	fi
@@ -367,7 +367,7 @@ PROFILE_APPLY() {
 	PA_MODE=$2
 
 	[ -r "$PA_FILE" ] || {
-		LOG_ERROR "$0" 0 "PROFILE" "$(printf "Profile not found: '%s'" "$PA_FILE")"
+		LOG_ERROR "$0" 0 "PROFILE" "Profile not found: '$PA_FILE'"
 		return 1
 	}
 
@@ -398,7 +398,7 @@ PROFILE_APPLY() {
 	mkdir -p "$PROFILE_STATE"
 	printf '%s' "${PA_NAME:-${PA_FILE##*/}}" >"$PROFILE_ACTIVE"
 
-	LOG_INFO "$0" 0 "PROFILE" "$(printf "Applied '%s' (%s)" "${PA_NAME:-$PA_FILE}" "$PA_MODE")"
+	LOG_INFO "$0" 0 "PROFILE" "Applied '${PA_NAME:-$PA_FILE}' ($PA_MODE)"
 }
 
 PROFILE_RESET() {
@@ -438,7 +438,7 @@ PROFILE_SAVE() {
 	esac
 
 	PROFILE_WRITE_CURRENT "$PS_TARGET" "$PS_NAME" "$PS_DESC" "user" 1 || return 1
-	LOG_INFO "$0" 0 "PROFILE" "$(printf "Saved current settings as '%s'" "$PS_NAME")"
+	LOG_INFO "$0" 0 "PROFILE" "Saved current settings as '$PS_NAME'"
 }
 
 # Blanks the install/ lines so line numbers in any error log still match the original file
@@ -500,7 +500,7 @@ PROFILE_IMPORT_OEM() {
 	} >"$PIO_TEMP" && /opt/muos/script/system/replace.sh "$PIO_TEMP" "$PIO_TARGET"
 	rm -f "$PIO_LINES"
 
-	LOG_INFO "$0" 0 "PROFILE" "$(printf "Imported OEM profile '%s'" "$PIO_NAME")"
+	LOG_INFO "$0" 0 "PROFILE" "Imported OEM profile '$PIO_NAME'"
 	PROFILE_APPLY "$PIO_TARGET" merge
 }
 
@@ -716,7 +716,7 @@ PROFILE_WIFI_PROFILE() {
 		return 1
 	}
 
-	LOG_INFO "$0" 0 "PROFILE" "$(printf "Saved network profile '%s' from wifi.conf" "$PWP_NAME")"
+	LOG_INFO "$0" 0 "PROFILE" "Saved network profile '$PWP_NAME' from wifi.conf"
 }
 
 PROFILE_CHECK() {
@@ -729,7 +729,7 @@ PROFILE_CHECK() {
 
 for PROFILE_REQUIRED in "$PROFILE_DEFAULT" "$PROFILE_RULES"; do
 	[ -r "$PROFILE_REQUIRED" ] || {
-		LOG_ERROR "$0" 0 "PROFILE" "$(printf "Profile system file missing: '%s'" "$PROFILE_REQUIRED")"
+		LOG_ERROR "$0" 0 "PROFILE" "Profile system file missing: '$PROFILE_REQUIRED'"
 		exit 1
 	}
 done

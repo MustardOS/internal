@@ -2,9 +2,9 @@
 
 . /opt/muos/script/var/log.sh
 
-PROC="$(GET_VAR config system/foreground_process)"
+READ_VAR PROC config system/foreground_process
 
-LOG_DEBUG "$0" 0 "PROC_DIE" "$(printf "Resolving foreground process: '%s'" "$PROC")"
+LOG_DEBUG "$0" 0 "PROC_DIE" "Resolving foreground process: '$PROC'"
 
 case "$PROC" in
 	mux*) exit 0 ;;
@@ -13,12 +13,12 @@ case "$PROC" in
 esac
 
 if [ -z "$PIDS" ]; then
-	LOG_WARN "$0" 0 "PROC_DIE" "$(printf "No matching PIDs for '%s'" "$PROC")"
+	LOG_WARN "$0" 0 "PROC_DIE" "No matching PIDs for '$PROC'"
 	exit 1
 fi
 
 # Die bart die
 for PID in $PIDS; do
-	LOG_INFO "$0" 0 "PROC_DIE" "$(printf "Killing PID %s ('%s')" "$PID" "$PROC")"
+	LOG_INFO "$0" 0 "PROC_DIE" "Killing PID $PID ('$PROC')"
 	kill -9 "$PID" 2>/dev/null
 done

@@ -19,7 +19,7 @@ case "$CPU_COUNT" in
 esac
 
 if [ "$CPU_COUNT" -lt 3 ]; then
-	LOG_INFO "$0" 0 "IRQ" "$(printf "Only %s cores, leaving interrupts where they are" "$CPU_COUNT")"
+	LOG_INFO "$0" 0 "IRQ" "Only $CPU_COUNT cores, leaving interrupts where they are"
 	exit 0
 fi
 

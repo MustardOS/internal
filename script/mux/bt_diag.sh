@@ -84,7 +84,7 @@ DO_RUN() {
 		CHECK "$INFO" "hciconfig not available"
 	fi
 
-	BOARD_NAME=$(GET_VAR "device" "board/name")
+	READ_VAR BOARD_NAME "device" "board/name"
 	CHECK "$INFO" "Board: ${BOARD_NAME:-unknown}"
 	read -r BT_DIAG_MODULE BT_DIAG_NEED <<EOF
 $(GET_VAR "device" "bluetooth/diag_module")

@@ -3,36 +3,36 @@
 [ -n "$MUOS_STORAGE_LOADED" ] || . /opt/muos/script/var/storage.sh
 . /opt/muos/script/var/wpa.sh
 
-ADDR=$(GET_VAR "config" "network/address")
-SUBN=$(GET_VAR "config" "network/subnet")
-SSID=$(GET_VAR "config" "network/ssid")
-PASS=$(GET_VAR "config" "network/pass")
-GATE=$(GET_VAR "config" "network/gateway")
-TYPE=$(GET_VAR "config" "network/type")
-DNSA=$(GET_VAR "config" "network/dns")
+READ_VAR ADDR "config" "network/address"
+READ_VAR SUBN "config" "network/subnet"
+READ_VAR SSID "config" "network/ssid"
+READ_VAR PASS "config" "network/pass"
+READ_VAR GATE "config" "network/gateway"
+READ_VAR TYPE "config" "network/type"
+READ_VAR DNSA "config" "network/dns"
 
 case "$1" in
 	start | restart | connect) DEL_VAR "config" "network/address" ;;
 esac
 
-FACTORY_RESET=$(GET_VAR "config" "boot/factory_reset")
+READ_VAR FACTORY_RESET "config" "boot/factory_reset"
 
 HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
-NET_MODULE=$(GET_VAR "device" "network/module")
+READ_VAR NET_MODULE "device" "network/module"
 case "$NET_MODULE" in
 	/*) ;;
 	*.ko) NET_MODULE="/lib/modules/$(uname -r)/$NET_MODULE" ;;
 esac
-NET_IFACE=$(GET_VAR "device" "network/iface")
-NET_NAME=$(GET_VAR "device" "network/name")
+READ_VAR NET_IFACE "device" "network/iface"
+READ_VAR NET_NAME "device" "network/name"
 
-NET_COMPAT=$(GET_VAR "config" "settings/network/compat")
-MAX_WAIT=$(GET_VAR "config" "settings/network/wait_timer")
-RETRIES=$(GET_VAR "config" "settings/network/con_retry")
+READ_VAR NET_COMPAT "config" "settings/network/compat"
+READ_VAR MAX_WAIT "config" "settings/network/wait_timer"
+READ_VAR RETRIES "config" "settings/network/con_retry"
 RETRY_DELAY="${RETRY_DELAY:-2}"
 
-CONNECT_ON_BOOT=$(GET_VAR "config" "settings/network/boot")
-NET_DRIVER_TYPE=$(GET_VAR "device" "network/type")
+READ_VAR CONNECT_ON_BOOT "config" "settings/network/boot"
+READ_VAR NET_DRIVER_TYPE "device" "network/type"
 WPA_SUPPLICANT="/usr/sbin/wpa_supplicant"
 
 CUS_HOST="MUOS/info/hostname"
@@ -54,7 +54,7 @@ CURRENT_PROFILE=""
 [ -n "$NET_IFACE" ] || NET_IFACE=$(GET_VAR "device" "network/iface_active")
 [ -n "$NET_IFACE" ] || NET_IFACE="wlan0"
 
-IFCE=$(GET_VAR "device" "network/iface_active")
+READ_VAR IFCE "device" "network/iface_active"
 [ -n "$IFCE" ] || IFCE="$NET_IFACE"
 
 RC_OK=0
@@ -74,7 +74,7 @@ if [ -z "$DNSA" ]; then
 	SET_VAR "config" "network/dns" "$DNSA"
 fi
 
-SYS_DNS=$(GET_VAR "config" "settings/network/system_dns")
+READ_VAR SYS_DNS "config" "settings/network/system_dns"
 DNSA2=""
 case "$SYS_DNS" in
 	1) DNSA="1.1.1.1"; DNSA2="1.0.0.1" ;;
@@ -127,14 +127,14 @@ LIVE_NETWORK_CONNECTED() {
 
 BLOCK_PROFILE_SWITCH() {
 	BLOCK_TARGET="$1"
-	BLOCK_ACTIVE=$(GET_VAR "config" "network/active")
+	READ_VAR BLOCK_ACTIVE "config" "network/active"
 
 	[ -n "$BLOCK_ACTIVE" ] || return 1
 	[ "$BLOCK_ACTIVE" != "$BLOCK_TARGET" ] || return 1
 
 	LIVE_NETWORK_CONNECTED || return 1
 
-	LOG_WARN "$0" 0 "NETWORK" "$(printf "Refusing network switch from '%s' to '%s'; disconnect first" "$BLOCK_ACTIVE" "$BLOCK_TARGET")"
+	LOG_WARN "$0" 0 "NETWORK" "Refusing network switch from '$BLOCK_ACTIVE' to '$BLOCK_TARGET'; disconnect first"
 
 	return 0
 }
@@ -272,7 +272,7 @@ TUNE_WIRELESS_POWER() {
 
 APPLY_TX_POWER() {
 	TX_IFACE=$1
-	TX_DBM=$(GET_VAR "device" "network/txpower")
+	READ_VAR TX_DBM "device" "network/txpower"
 	case "$TX_DBM" in
 		'' | *[!0-9]*) return 0 ;;
 	esac
@@ -349,7 +349,8 @@ LOAD_MODULE() {
 	done
 
 	if [ -n "$NET_NAME" ] && ! MODULE_LOADED "$NET_NAME"; then
-		case "$(GET_VAR "device" "network/load_method")" in
+		READ_VAR DEVICE_NETWORK_LOAD_METHOD "device" "network/load_method"
+		case "$DEVICE_NETWORK_LOAD_METHOD" in
 			force) modprobe -qf "$NET_NAME" ;;
 			name) modprobe -q "$NET_NAME" ;;
 			module) modprobe -q "$NET_MODULE" ;;
@@ -357,7 +358,8 @@ LOAD_MODULE() {
 		esac
 	fi
 
-	if [ "${NET_COMPAT:-0}" -eq 1 ] && [ "$(GET_VAR "device" "network/sdio_wait")" = 1 ]; then
+	READ_VAR DEVICE_NETWORK_SDIO_WAIT "device" "network/sdio_wait"
+	if [ "${NET_COMPAT:-0}" -eq 1 ] && [ "$DEVICE_NETWORK_SDIO_WAIT" = 1 ]; then
 		WAIT_FOR_SDIO || return 1
 	fi
 
@@ -366,7 +368,7 @@ LOAD_MODULE() {
 		NET_IFACE="$NET_IFACE_TMP"
 		IFCE="$NET_IFACE_TMP"
 	elif [ -z "$NET_IFACE" ]; then
-		NET_IFACE=$(GET_VAR "device" "network/iface_active")
+		READ_VAR NET_IFACE "device" "network/iface_active"
 		[ -n "$NET_IFACE" ] || NET_IFACE="wlan0"
 		IFCE="$NET_IFACE"
 	fi
@@ -400,7 +402,8 @@ UNLOAD_MODULE() {
 	killall -q dhcpcd udhcpc
 	sleep 2
 
-	if [ "$(GET_VAR "device" "network/keep_module")" != 1 ] && MODULE_LOADED "$NET_NAME"; then
+	READ_VAR DEVICE_NETWORK_KEEP_MODULE "device" "network/keep_module"
+	if [ "$DEVICE_NETWORK_KEEP_MODULE" != 1 ] && MODULE_LOADED "$NET_NAME"; then
 		modprobe -qr "$NET_NAME"
 		sleep 2
 	fi
@@ -480,19 +483,19 @@ RESTORE_HOSTNAME() {
 	hostname "$HOSTNAME"
 	printf "%s" "$HOSTNAME" >"/etc/hostname"
 
-	LOG_INFO "$0" 0 "NETWORK" "$(printf "Hostname restored to %s" "$HOSTNAME")"
+	LOG_INFO "$0" 0 "NETWORK" "Hostname restored to $HOSTNAME"
 }
 
 PREPARE_DHCPCD_CONF() {
 	mkdir -p "$MUOS_RUN_DIR" || return 1
 
 	if [ ! -f "$DHCP_CONF_SRC" ]; then
-		LOG_ERROR "$0" 0 "NETWORK" "$(printf "Missing dhcpcd config: %s" "$DHCP_CONF_SRC")"
+		LOG_ERROR "$0" 0 "NETWORK" "Missing dhcpcd config: $DHCP_CONF_SRC"
 		return 1
 	fi
 
 	cp "$DHCP_CONF_SRC" "$DHCP_CONF_RUN" || {
-		LOG_ERROR "$0" 0 "NETWORK" "$(printf "Failed to copy dhcpcd config: %s -> %s" "$DHCP_CONF_SRC" "$DHCP_CONF_RUN")"
+		LOG_ERROR "$0" 0 "NETWORK" "Failed to copy dhcpcd config: $DHCP_CONF_SRC -> $DHCP_CONF_RUN"
 		return 1
 	}
 
@@ -531,7 +534,7 @@ CALCULATE_IAID() {
 		return 1
 	}
 
-	LOG_INFO "$0" 0 "NETWORK" "$(printf "Using IAID: %s" "$IAID")"
+	LOG_INFO "$0" 0 "NETWORK" "Using IAID: $IAID"
 
 	return 0
 }
@@ -541,7 +544,7 @@ LOG_DHCPCD_OUTPUT() {
 
 	while IFS= read -r LINE || [ -n "$LINE" ]; do
 		[ -n "$LINE" ] || continue
-		LOG_WARN "$0" 0 "NETWORK" "$(printf "dhcpcd: %s" "$LINE")"
+		LOG_WARN "$0" 0 "NETWORK" "dhcpcd: $LINE"
 	done <"$DHCPCD_LOG"
 
 	return 0
@@ -703,7 +706,7 @@ WPA_FREQ_HINT() {
 	')
 	[ -n "$HINT_FREQS" ] || return 0
 
-	LOG_INFO "$0" 0 "NETWORK" "$(printf "Limiting the first association scan to %s MHz" "$HINT_FREQS")"
+	LOG_INFO "$0" 0 "NETWORK" "Limiting the first association scan to $HINT_FREQS MHz"
 	sed -i "s/^\tscan_ssid=1\$/\tscan_ssid=1\n\tscan_freq=$HINT_FREQS/" "$WPA_CONFIG"
 }
 
@@ -763,7 +766,7 @@ WAIT_NETWORK_ASSOC() {
 WIFI_CONFIG() {
 	[ "$IFCE" = "eth0" ] && return 0
 
-	LOG_INFO "$0" 0 "NETWORK" "$(printf "Setting ESSID: %s" "$SSID")"
+	LOG_INFO "$0" 0 "NETWORK" "Setting ESSID: $SSID"
 
 	NET_STATUS "AUTHENTICATING"
 	/opt/muos/script/web/password.sh || {
@@ -810,7 +813,8 @@ IP_DHCP() {
 
 	DHCPCD_BROADCAST=
 	UDHCPC_BROADCAST=
-	if [ "$(GET_VAR "device" "network/dhcp_broadcast")" = 1 ]; then
+	READ_VAR DEVICE_NETWORK_DHCP_BROADCAST "device" "network/dhcp_broadcast"
+	if [ "$DEVICE_NETWORK_DHCP_BROADCAST" = 1 ]; then
 		DHCPCD_BROADCAST=-J
 		UDHCPC_BROADCAST=-B
 	fi
@@ -827,7 +831,7 @@ IP_DHCP() {
 		rm -f "$DHCPCD_LOG"
 
 		if ! dhcpcd -4 -q $DHCPCD_BROADCAST -f "$DHCP_CONF_RUN" "$IFCE" >"$DHCPCD_LOG" 2>&1; then
-			LOG_ERROR "$0" 0 "NETWORK" "$(printf "dhcpcd failed using %s" "$DHCP_CONF_RUN")"
+			LOG_ERROR "$0" 0 "NETWORK" "dhcpcd failed using $DHCP_CONF_RUN"
 			LOG_DHCPCD_OUTPUT
 			FAIL_WITH "DHCP_FAILED" "$RC_DHCP_FAILED"
 			return $?
@@ -877,7 +881,7 @@ IP_STATIC() {
 	# Convert dotted subnet mask to CIDR prefix length if needed
 	# (e.g. 255.255.255.0 -> 24) so it accepts the address correctly
 	CIDR=$(MASK_TO_CIDR "$SUBN")
-	LOG_INFO "$0" 0 "NETWORK" "$(printf "Static config: %s/%s via %s dns %s" "$ADDR" "$CIDR" "$GATE" "$DNSA")"
+	LOG_INFO "$0" 0 "NETWORK" "Static config: $ADDR/$CIDR via $GATE dns $DNSA"
 
 	ip addr flush dev "$IFCE"
 	ip route del default dev "$IFCE" 2>/dev/null
@@ -933,12 +937,12 @@ VALIDATE_NETWORK() {
 				LOG_WARN "$0" 0 "NETWORK" "Gateway did not respond to ARP"
 			fi
 
-			LOG_SUCCESS "$0" 0 "NETWORK" "$(printf "Network is now active (%s)" "$IP")"
+			LOG_SUCCESS "$0" 0 "NETWORK" "Network is now active ($IP)"
 			return 0
 		fi
 	done
 
-	LOG_WARN "$0" 0 "NETWORK" "$(printf "Network has local address %s but external validation failed" "$IP")"
+	LOG_WARN "$0" 0 "NETWORK" "Network has local address $IP but external validation failed"
 	return 0
 }
 
@@ -1302,16 +1306,16 @@ TRY_CONNECT() {
 }
 
 SETUP_PROXY() {
-	PROXY_ENABLED=$(GET_VAR "config" "settings/network/proxy_enabled")
+	READ_VAR PROXY_ENABLED "config" "settings/network/proxy_enabled"
 
 	if [ "${PROXY_ENABLED:-0}" -ne 1 ]; then
 		CLEAR_PROXY
 		return 0
 	fi
 
-	PROXY_TYPE_IDX=$(GET_VAR "config" "settings/network/proxy_type")
-	PROXY_SERVER=$(GET_VAR "config" "settings/network/proxy_server")
-	PROXY_NOPROXY=$(GET_VAR "config" "settings/network/proxy_noproxy")
+	READ_VAR PROXY_TYPE_IDX "config" "settings/network/proxy_type"
+	READ_VAR PROXY_SERVER "config" "settings/network/proxy_server"
+	READ_VAR PROXY_NOPROXY "config" "settings/network/proxy_noproxy"
 
 	[ -z "$PROXY_SERVER" ] && {
 		CLEAR_PROXY
@@ -1364,7 +1368,7 @@ SETUP_PROXY() {
 		export no_proxy="$PROXY_NOPROXY"
 	fi
 
-	LOG_INFO "$0" 0 "NETWORK" "$(printf "Proxy configured: %s" "$PROXY_URL")"
+	LOG_INFO "$0" 0 "NETWORK" "Proxy configured: $PROXY_URL"
 }
 
 CLEAR_PROXY() {
@@ -1428,7 +1432,8 @@ DO_START() {
 
 	# Load the shared WiFi/BT module and unblock rfkill regardless of
 	# connect-on-boot, since Bluetooth uses the same hardware chip.
-	[ "$(GET_VAR "device" "network/autoload")" = 1 ] && LOAD_MODULE
+	READ_VAR DEVICE_NETWORK_AUTOLOAD "device" "network/autoload"
+	[ "$DEVICE_NETWORK_AUTOLOAD" = 1 ] && LOAD_MODULE
 
 	rfkill unblock all 2>/dev/null
 
@@ -1451,7 +1456,7 @@ DO_START() {
 
 		BEST_PROFILE=$(SELECT_BEST_PROFILE)
 		if [ -n "$BEST_PROFILE" ]; then
-			LOG_INFO "$0" 0 "NETWORK" "$(printf "Auto-connect selecting highest-priority profile in range: %s" "$BEST_PROFILE")"
+			LOG_INFO "$0" 0 "NETWORK" "Auto-connect selecting highest-priority profile in range: $BEST_PROFILE"
 			CONNECT_PROFILE="$BEST_PROFILE"
 			CONNECT_MODE="connect"
 		fi
@@ -1463,11 +1468,11 @@ DO_START() {
 		fi
 
 		if ! LOAD_PROFILE_BY_NAME "$CONNECT_PROFILE"; then
-			LOG_ERROR "$0" 0 "NETWORK" "$(printf "Connect profile not found: %s" "$CONNECT_PROFILE")"
+			LOG_ERROR "$0" 0 "NETWORK" "Connect profile not found: $CONNECT_PROFILE"
 			return 1
 		fi
 
-		PREV_ACTIVE=$(GET_VAR "config" "network/active")
+		READ_VAR PREV_ACTIVE "config" "network/active"
 		if [ -n "$PREV_ACTIVE" ] && [ "$PREV_ACTIVE" != "$CURRENT_PROFILE" ]; then
 			rm -f "$NET_STATUS_DIR/$PREV_ACTIVE.status"
 		fi
@@ -1480,7 +1485,7 @@ DO_START() {
 	RELOAD_DONE=0
 
 	while [ "$RETRY_CURR" -lt "${RETRIES:-3}" ]; do
-		NET_NAME=$(GET_VAR "device" "network/name")
+		READ_VAR NET_NAME "device" "network/name"
 
 		if [ -n "$NET_NAME" ]; then
 			WAIT_FOR_MODULE "$NET_NAME" 5
@@ -1546,7 +1551,7 @@ DO_START() {
 		fi
 
 		RETRY_CURR=$((RETRY_CURR + 1))
-		LOG_WARN "$0" 0 "NETWORK" "$(printf "Retrying Network Connection (%s/%s)" "$RETRY_CURR" "${RETRIES:-3}")"
+		LOG_WARN "$0" 0 "NETWORK" "Retrying Network Connection ($RETRY_CURR/${RETRIES:-3})"
 		sleep "$RETRY_DELAY"
 	done
 
@@ -1572,14 +1577,14 @@ DO_STOP() {
 	DESTROY_DHCPCD
 
 	# Clear the connected profile status and the active pointer
-	CURRENT_PROFILE=$(GET_VAR "config" "network/active")
+	READ_VAR CURRENT_PROFILE "config" "network/active"
 	NET_STATUS_CLEAR
 	CLEAR_ACTIVE
 
 	: >"$WPA_CONFIG"
 	chmod 0600 "$WPA_CONFIG"
 
-	LOG_INFO "$0" 0 "NETWORK" "$(printf "Clearing '%s' network session" "$IFCE")"
+	LOG_INFO "$0" 0 "NETWORK" "Clearing '$IFCE' network session"
 	ip addr flush dev "$IFCE"
 	ip route del default dev "$IFCE" 2>/dev/null
 
@@ -1603,7 +1608,7 @@ DO_STOP() {
 }
 
 DO_STATUS() {
-	ACTIVE_PROFILE=$(GET_VAR "config" "network/active")
+	READ_VAR ACTIVE_PROFILE "config" "network/active"
 
 	CURRENT_STATUS=""
 	[ -n "$ACTIVE_PROFILE" ] && [ -f "$NET_STATUS_DIR/$ACTIVE_PROFILE.status" ] &&

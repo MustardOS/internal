@@ -3,13 +3,13 @@
 [ -n "$MUOS_LOG_LOADED" ] || . /opt/muos/script/var/log.sh
 . /opt/muos/script/var/emulator.sh
 
-FACTORY_RESET=$(GET_VAR "config" "boot/factory_reset")
+READ_VAR FACTORY_RESET "config" "boot/factory_reset"
 [ "$FACTORY_RESET" -eq 1 ] && exit 0
 
-OVERDRIVE=$(GET_VAR "config" "settings/advanced/overdrive")
-THERMAL=$(GET_VAR "config" "settings/advanced/thermal")
+READ_VAR OVERDRIVE "config" "settings/advanced/overdrive"
+READ_VAR THERMAL "config" "settings/advanced/thermal"
 
-HAS_TOUCH=$(GET_VAR "device" "board/touch")
+READ_VAR HAS_TOUCH "device" "board/touch"
 
 INIT_SELF="/opt/muos/script/init/async/S05device.sh"
 
@@ -67,7 +67,8 @@ DO_START() {
 		done
 	fi
 
-	if [ "$(GET_VAR "device" "screen/set_alpha")" = "1" ]; then
+	READ_VAR DEVICE_SCREEN_SET_ALPHA "device" "screen/set_alpha"
+	if [ "$DEVICE_SCREEN_SET_ALPHA" = "1" ]; then
 		# Modified GPU parameters
 		echo 0 >/sys/module/pvrsrvkm/parameters/PVRDebugLevel
 

@@ -25,10 +25,11 @@ fi
 
 EMUDIR="$MUOS_SHARE_DIR/emulator/scummvm"
 CONFIG="$EMUDIR/.config/scummvm/scummvm.ini"
-LOGPATH="$(GET_VAR "device" "storage/rom/mount")/MUOS/log/scummvm/log.txt"
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
+LOGPATH="$ROM_MOUNT/MUOS/log/scummvm/log.txt"
 SAVE="$MUOS_STORE_DIR/save/file/ScummVM-Ext"
 
-mkdir -p "$(GET_VAR "device" "storage/rom/mount")/MUOS/log/scummvm"
+mkdir -p "$ROM_MOUNT/MUOS/log/scummvm"
 
 mkdir -p "$SAVE"
 chmod +x "$EMUDIR"/scummvm
@@ -77,11 +78,13 @@ case "$SCVM" in
 		;;
 esac
 
-DPAD_SWAP=$(GET_VAR "device" "board/swap")
+READ_VAR DPAD_SWAP "device" "board/swap"
 
 # Switch analogue<>dpad for stickless devices
-[ "$(GET_VAR "device" "board/stick")" -eq 0 ] && STICK_ROT=2 || STICK_ROT=0
-[ -n "$DPAD_SWAP" ] && case "$(GET_VAR "device" "board/swap_mode")" in
+READ_VAR DEVICE_BOARD_STICK "device" "board/stick"
+[ "$DEVICE_BOARD_STICK" -eq 0 ] && STICK_ROT=2 || STICK_ROT=0
+READ_VAR DEVICE_BOARD_SWAP_MODE "device" "board/swap_mode"
+[ -n "$DPAD_SWAP" ] && case "$DEVICE_BOARD_SWAP_MODE" in
 	value) printf "%s" "$STICK_ROT" >"$DPAD_SWAP" ;;
 	file) [ ! -f "$DPAD_SWAP" ] && touch "$DPAD_SWAP" ;;
 	*) ;;

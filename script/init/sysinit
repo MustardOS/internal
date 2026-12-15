@@ -59,7 +59,7 @@ RUN_ASYNC_START() {
 }
 
 BLOCK_BOARD_MODULES() {
-	BOARD_MODULE_BLOCK=$(GET_VAR "device" "board/module_blacklist")
+	READ_VAR BOARD_MODULE_BLOCK "device" "board/module_blacklist"
 	[ -n "$BOARD_MODULE_BLOCK" ] || return 0
 	mkdir -p /run/modprobe.d
 	for BOARD_MODULE in $BOARD_MODULE_BLOCK; do
@@ -95,7 +95,7 @@ RUN_CRITICAL_START() {
 		LOG_WARN "$0" 0 "BOOTING" "D-Bus initialisation reported an error"
 	fi
 
-	AUDIO_WAIT=$(GET_VAR "config" "settings/advanced/audio_ready")
+	READ_VAR AUDIO_WAIT "config" "settings/advanced/audio_ready"
 	if IS_ONE "$AUDIO_WAIT"; then
 		RUN_BOOT_SERVICE S75bluetooth.sh Bluetooth &
 	else
@@ -119,7 +119,7 @@ case "${1:-start}" in
 				LOG_WARN "$0" 0 "BOOTING" "Config cache build failed or timed out, continuing without it"
 		} &
 
-		EARLY_GOVERNOR=$(GET_VAR "device" "cpu/governor")
+		READ_VAR EARLY_GOVERNOR "device" "cpu/governor"
 		[ -w "$EARLY_GOVERNOR" ] && printf '%s' performance >"$EARLY_GOVERNOR"
 
 		FBCON_DISABLE

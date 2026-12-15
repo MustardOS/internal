@@ -13,7 +13,7 @@ RA_DEFAULT="$MUOS_SHARE_DIR/emulator/retroarch/retroarch.default.cfg"
 RA_CONFIG_DIR="$MUOS_SHARE_DIR/info/config"
 DEVICE_CONFIG_DIR="$DEVICE_CONTROL_DIR/ra-config"
 
-BOARD_NAME="$(GET_VAR "device" "board/name")"
+READ_VAR BOARD_NAME "device" "board/name"
 
 if [ "$FORCE_COPY" -eq 1 ] || [ ! -f "$RA_CONF" ]; then
 	cp -f "$RA_DEFAULT" "$RA_CONF"

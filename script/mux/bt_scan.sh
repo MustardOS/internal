@@ -9,9 +9,9 @@ BT_SCAN="$BT_DIR/scan"
 BT_PAIRED="$BT_DIR/paired"
 BT_SCAN_LOCK="$BT_DIR/scan.lock"
 BT_SCAN_INFO_DIR="$MUOS_RUN_DIR/bt_scan_info"
-BT_SCAN_TIMEOUT=$(GET_VAR "config" "settings/advanced/bt_scan_timeout")
+READ_VAR BT_SCAN_TIMEOUT "config" "settings/advanced/bt_scan_timeout"
 SCAN_TIMEOUT=${BT_SCAN_TIMEOUT:-20}
-SHOW_RAW=$(GET_VAR "config" "settings/advanced/bt_raw")
+READ_VAR SHOW_RAW "config" "settings/advanced/bt_raw"
 LOCAL_MACS=
 
 mkdir -p "$BT_DIR"
@@ -165,14 +165,14 @@ WRITE_SCAN_RESULTS() {
 	mv -f "$TMP_BT_SCAN" "$BT_SCAN"
 
 	COUNT=$(wc -l <"$BT_SCAN" 2>/dev/null)
-	LOG_SUCCESS "$0" 0 "BTSCAN" "$(printf "Found %s device(s)" "${COUNT:-0}")"
+	LOG_SUCCESS "$0" 0 "BTSCAN" "Found ${COUNT:-0} device(s)"
 }
 
 DO_LIST() {
 	if [ -f "$BT_SCAN_LOCK" ]; then
 		LOCK_PID=$(cat "$BT_SCAN_LOCK" 2>/dev/null)
 		if [ -n "$LOCK_PID" ] && kill -0 "$LOCK_PID" 2>/dev/null; then
-			LOG_INFO "$0" 0 "BTSCAN" "$(printf "Scan already in progress (PID %s) - signalling stop and waiting" "$LOCK_PID")"
+			LOG_INFO "$0" 0 "BTSCAN" "Scan already in progress (PID $LOCK_PID) - signalling stop and waiting"
 			touch "$BT_SCAN_STOP"
 
 			WAIT_ELAPSED=0
@@ -182,7 +182,7 @@ DO_LIST() {
 			done
 
 			if [ -f "$BT_SCAN_LOCK" ]; then
-				LOG_WARN "$0" 0 "BTSCAN" "$(printf "Previous scan (PID %s) did not stop in time - aborting" "$LOCK_PID")"
+				LOG_WARN "$0" 0 "BTSCAN" "Previous scan (PID $LOCK_PID) did not stop in time - aborting"
 				exit 1
 			fi
 		else
@@ -195,7 +195,7 @@ DO_LIST() {
 	trap 'rm -f "$BT_SCAN_LOCK" "$BT_SCAN_STOP"' EXIT
 	: >"$BT_SCAN"
 
-	LOG_INFO "$0" 0 "BTSCAN" "$(printf "Scan starting (%ss)" "$SCAN_TIMEOUT")"
+	LOG_INFO "$0" 0 "BTSCAN" "Scan starting (${SCAN_TIMEOUT}s)"
 	timeout 5 bluetoothctl power on >/dev/null 2>&1
 	LOAD_LOCAL_MACS
 
@@ -269,7 +269,7 @@ DO_CONNECT() {
 		exit 1
 	}
 
-	LOG_INFO "$0" 0 "BTSCAN" "$(printf "Pairing and connecting to '%s'" "$MAC")"
+	LOG_INFO "$0" 0 "BTSCAN" "Pairing and connecting to '$MAC'"
 
 	timeout 5 bluetoothctl power on >/dev/null 2>&1
 	timeout 5 bluetoothctl unblock "$MAC" >/dev/null 2>&1
@@ -277,7 +277,7 @@ DO_CONNECT() {
 	BT_RAW=$(timeout 5 bluetoothctl info "$MAC" 2>/dev/null)
 	IS_PAIRED=$(printf "%s" "$BT_RAW" | awk -F': ' '/^\tPaired:/ { print $2; exit }')
 	if [ "$IS_PAIRED" != "yes" ]; then
-		LOG_WARN "$0" 0 "BTSCAN" "$(printf "Pairing with '%s' failed" "$MAC")"
+		LOG_WARN "$0" 0 "BTSCAN" "Pairing with '$MAC' failed"
 		"$(dirname "$0")/bt_device.sh" list
 		return 1
 	fi
@@ -285,7 +285,7 @@ DO_CONNECT() {
 	timeout 5 bluetoothctl trust "$MAC" >/dev/null 2>&1
 
 	if CONNECT_DEVICE "$MAC"; then
-		LOG_SUCCESS "$0" 0 "BTSCAN" "$(printf "Connected to '%s'" "$MAC")"
+		LOG_SUCCESS "$0" 0 "BTSCAN" "Connected to '$MAC'"
 		GLYPH_FIRST_CONNECT bluetooth
 
 		BT_ICON=$(timeout 5 bluetoothctl info "$MAC" 2>/dev/null | awk -F': ' '/^\tIcon:/ { print $2; exit }')
@@ -293,7 +293,7 @@ DO_CONNECT() {
 			audio-*) "$(dirname "$0")/audio_sink.sh" set-bt "$MAC" & ;;
 		esac
 	else
-		LOG_WARN "$0" 0 "BTSCAN" "$(printf "Connection to '%s' failed readiness verification" "$MAC")"
+		LOG_WARN "$0" 0 "BTSCAN" "Connection to '$MAC' failed readiness verification"
 		"$(dirname "$0")/bt_device.sh" list
 		return 1
 	fi
@@ -309,7 +309,7 @@ DO_INFO() {
 		exit 1
 	}
 
-	LOG_INFO "$0" 0 "BTSCAN" "$(printf "Fetching info for '%s'" "$MAC")"
+	LOG_INFO "$0" 0 "BTSCAN" "Fetching info for '$MAC'"
 
 	BT_INFO="$MUOS_RUN_DIR/bt_info"
 	MAC_CLEAN=$(printf "%s" "$MAC" | tr ':' '_')
@@ -369,7 +369,7 @@ DO_INFO() {
 		fi
 	fi
 
-	LOG_SUCCESS "$0" 0 "BTSCAN" "$(printf "Device info written to '%s'" "$BT_INFO")"
+	LOG_SUCCESS "$0" 0 "BTSCAN" "Device info written to '$BT_INFO'"
 }
 
 case "${1:-}" in

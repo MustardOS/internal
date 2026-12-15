@@ -6,8 +6,8 @@ CARD="${CARD:-0}"
 AUDIO_SWAP="/opt/muos/config/settings/advanced/audio_swap"
 
 CHANNEL_SWITCH() {
-	SWAP_MATRIX=$(GET_VAR "device" "audio/swap_matrix")
-	SWAP_CSET=$(GET_VAR "device" "audio/swap_cset")
+	READ_VAR SWAP_MATRIX "device" "audio/swap_matrix"
+	READ_VAR SWAP_CSET "device" "audio/swap_cset"
 
 	if [ -n "$SWAP_MATRIX" ]; then
 		FV="off"

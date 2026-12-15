@@ -9,7 +9,8 @@ DEVICE_FRONTEND_EXEC() { EXEC_MUX "$@"; }
 # shellcheck source=/dev/null
 DEVICE_FRONTEND_SCRIPT=$(DEVICE_SCRIPT frontend.sh) && . "$DEVICE_FRONTEND_SCRIPT"
 
-if [ "$(GET_VAR "config" "settings/advanced/audio_ready")" -eq 1 ]; then
+READ_VAR CONFIG_SETTINGS_ADVANCED_AUDIO_READY "config" "settings/advanced/audio_ready"
+if [ "$CONFIG_SETTINGS_ADVANCED_AUDIO_READY" -eq 1 ]; then
 	WAIT_FOR_AUDIO_READY 100 || LOG_WARN "$0" 0 "BOOTING" "Audio is not ready, starting the installer without it"
 fi
 
@@ -26,7 +27,7 @@ while :; do
 	[ -s "$ACT_GO" ] && {
 		IFS= read -r ACTION <"$ACT_GO"
 
-		LOG_INFO "$0" 0 "FRONTEND" "$(printf "Loading '%s' Action" "$ACTION")"
+		LOG_INFO "$0" 0 "FRONTEND" "Loading '$ACTION' Action"
 
 		case "$ACTION" in
 			"installer")

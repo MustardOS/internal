@@ -7,7 +7,7 @@ FORCE_COPY=0
 
 GCDB_STORE="$MUOS_SHARE_DIR/info/gamecontrollerdb"
 GCDB_FULL="$MUOS_SHARE_DIR/conf/gamecontrollerdb.txt"
-PORTMASTER_NAME=$(GET_VAR "device" "board/controller_name")
+READ_VAR PORTMASTER_NAME "device" "board/controller_name"
 [ -n "$PORTMASTER_NAME" ] || PORTMASTER_NAME="Deeplay-keys"
 
 mkdir -p "$GCDB_STORE"

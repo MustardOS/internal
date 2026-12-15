@@ -11,7 +11,8 @@ SET_VAR "system" "foreground_process" "retroarch"
 
 RA_ARGS=$(CONFIGURE_RETROARCH)
 
-LOGPATH="$(GET_VAR "device" "storage/rom/mount")/MUOS/log/nxengine.log"
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
+LOGPATH="$ROM_MOUNT/MUOS/log/nxengine.log"
 
 printf "Starting Cave Story (libretro)\n" >"$LOGPATH"
 DOUK_BIOS="$MUOS_STORE_DIR/bios/nxengine/Doukutsu.exe"

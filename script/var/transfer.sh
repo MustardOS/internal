@@ -47,7 +47,7 @@ TRANSFER_MEASURE() {
 	for M_PATH in "$@"; do
 		SRC="$SRC_ROOT/$M_PATH"
 		[ -d "$SRC" ] || {
-			LOG_INFO "$0" 0 "$TRANSFER_TAG" "$(printf "Skipping '%s', nothing at the source" "$M_PATH")"
+			LOG_INFO "$0" 0 "$TRANSFER_TAG" "Skipping '$M_PATH', nothing at the source"
 			continue
 		}
 
@@ -87,7 +87,7 @@ TRANSFER_RUN() {
 	for M_PATH in "$@"; do
 		case "$M_PATH" in
 			/* | *..*)
-				LOG_ERROR "$0" 0 "$TRANSFER_TAG" "$(printf "Invalid path: '%s'" "$M_PATH")"
+				LOG_ERROR "$0" 0 "$TRANSFER_TAG" "Invalid path: '$M_PATH'"
 				TASK_ERROR "bad_path" "$(printf "Invalid path '%s', it must be relative" "$M_PATH")"
 				return 1
 				;;
@@ -115,7 +115,7 @@ TRANSFER_RUN() {
 	DST_SPACE="$(df -k "$DST_ROOT" | awk 'NR==2 { print $4; exit }')"
 
 	if ! TRANSFER_IS_UINT "$DST_SPACE"; then
-		LOG_ERROR "$0" 0 "$TRANSFER_TAG" "$(printf "Unable to determine available space on '%s'" "$DST_ROOT")"
+		LOG_ERROR "$0" 0 "$TRANSFER_TAG" "Unable to determine available space on '$DST_ROOT'"
 		TASK_ERROR "space_unknown" "$(printf "Could not determine free space on '%s'" "$DST_ROOT")"
 		return 1
 	fi
@@ -124,21 +124,21 @@ TRANSFER_RUN() {
 	# to the boot card where filling it stops the frontend starting again
 	NEEDED=$((TRANSFER_SIZE + TRANSFER_SIZE / 20))
 	if [ "$DST_SPACE" -lt "$NEEDED" ]; then
-		LOG_ERROR "$0" 0 "$TRANSFER_TAG" "$(printf "Insufficient space - required: %s KB, available: %s KB" "$NEEDED" "$DST_SPACE")"
+		LOG_ERROR "$0" 0 "$TRANSFER_TAG" "Insufficient space - required: $NEEDED KB, available: $DST_SPACE KB"
 		TASK_ERROR "no_space" "$(printf "Not enough space, %s KB needed but only %s KB free" "$NEEDED" "$DST_SPACE")"
 		return 1
 	fi
 
-	LOG_INFO "$0" 0 "$TRANSFER_TAG" "$(printf "Found %s files (%s KB)" "$TRANSFER_TOTAL" "$TRANSFER_SIZE")"
+	LOG_INFO "$0" 0 "$TRANSFER_TAG" "Found $TRANSFER_TOTAL files ($TRANSFER_SIZE KB)"
 	TASK_DETAIL "$(printf "Found %s files (%s KB)" "$TRANSFER_TOTAL" "$TRANSFER_SIZE")"
 
 	for M_PATH in $TRANSFER_LIST; do
 		DST="$DST_ROOT/$M_PATH"
 		[ -d "$DST" ] && continue
 
-		LOG_INFO "$0" 0 "$TRANSFER_TAG" "$(printf "Creating destination directory: '%s'" "$DST")"
+		LOG_INFO "$0" 0 "$TRANSFER_TAG" "Creating destination directory: '$DST'"
 		mkdir -p "$DST" || {
-			LOG_ERROR "$0" 0 "$TRANSFER_TAG" "$(printf "Failed to create destination: '%s'" "$DST")"
+			LOG_ERROR "$0" 0 "$TRANSFER_TAG" "Failed to create destination: '$DST'"
 			TASK_ERROR "mkdir_failed" "$(printf "Could not create '%s'" "$DST")"
 			return 1
 		}
@@ -173,7 +173,7 @@ TRANSFER_RUN() {
 	TRANSFER_PID=""
 
 	if [ "$TRANSFER_STATUS" -ne 0 ]; then
-		LOG_ERROR "$0" 0 "$TRANSFER_TAG" "$(printf "rsync failed with status %s - see '%s'" "$TRANSFER_STATUS" "$TRANSFER_LOG")"
+		LOG_ERROR "$0" 0 "$TRANSFER_TAG" "rsync failed with status $TRANSFER_STATUS - see '$TRANSFER_LOG'"
 		TASK_ERROR "rsync_failed" "$(printf "Copy failed with status %s, see '%s'" "$TRANSFER_STATUS" "$TRANSFER_LOG")"
 		return 1
 	fi

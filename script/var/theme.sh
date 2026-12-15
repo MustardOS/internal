@@ -6,7 +6,7 @@ MUOS_THEME_LOADED=1
 
 # Degrees a raw screen capture is turned to be upright, for panels mounted sideways
 SCREEN_CAPTURE_ROTATION() {
-	CAPTURE_ROTATION=$(GET_VAR "device" "screen/capture_rotate")
+	READ_VAR CAPTURE_ROTATION "device" "screen/capture_rotate"
 	printf '%s' "${CAPTURE_ROTATION:-0}"
 }
 
@@ -21,7 +21,7 @@ DEVICE_THEME_FIX() {
 	ROLE="$1"
 	IMAGE="$2"
 
-	FIX_ROTATE=$(GET_VAR "device" "screen/bootlogo_rotate")
+	READ_VAR FIX_ROTATE "device" "screen/bootlogo_rotate"
 	case "$FIX_ROTATE" in
 		'' | 0) return 0 ;;
 	esac
@@ -235,18 +235,18 @@ APPLY_LOGO_IMAGE() {
 UPDATE_BOOTLOGO() {
 	rm -f "/tmp/btl_go"
 
-	BOOT_MOUNT=$(GET_VAR "device" "storage/boot/mount")
+	READ_VAR BOOT_MOUNT "device" "storage/boot/mount"
 	[ -n "$BOOT_MOUNT" ] || return 1
 
-	DEVICE_W=$(GET_VAR "device" "screen/internal/width")
-	DEVICE_H=$(GET_VAR "device" "screen/internal/height")
+	READ_VAR DEVICE_W "device" "screen/internal/width"
+	READ_VAR DEVICE_H "device" "screen/internal/height"
 
-	[ -n "$DEVICE_W" ] || DEVICE_W=$(GET_VAR "device" "screen/width")
-	[ -n "$DEVICE_H" ] || DEVICE_H=$(GET_VAR "device" "screen/height")
+	[ -n "$DEVICE_W" ] || READ_VAR DEVICE_W "device" "screen/width"
+	[ -n "$DEVICE_H" ] || READ_VAR DEVICE_H "device" "screen/height"
 	[ -n "$DEVICE_W" ] || return 1
 	[ -n "$DEVICE_H" ] || return 1
 
-	ACTIVE=$(GET_VAR "config" "theme/active")
+	READ_VAR ACTIVE "config" "theme/active"
 	THEME_DIR=$(THEME_DIR_FOR "$ACTIVE")
 	RES_DIR="${DEVICE_W}x${DEVICE_H}"
 
@@ -273,7 +273,8 @@ UPDATE_BOOTLOGO() {
 }
 
 CLEAR_CONSOLE_FRAME() {
-	[ "$(GET_VAR "device" "screen/console_clear")" = 1 ] || return 0
+	READ_VAR DEVICE_SCREEN_CONSOLE_CLEAR "device" "screen/console_clear"
+	[ "$DEVICE_SCREEN_CONSOLE_CLEAR" = 1 ] || return 0
 	SHOW_SPLASH clear
 }
 
@@ -296,27 +297,27 @@ SHOW_SPLASH() {
 		*) return 1 ;;
 	esac
 
-	DEVICE_W=$(GET_VAR "device" "screen/internal/width")
-	DEVICE_H=$(GET_VAR "device" "screen/internal/height")
+	READ_VAR DEVICE_W "device" "screen/internal/width"
+	READ_VAR DEVICE_H "device" "screen/internal/height"
 
-	[ -n "$DEVICE_W" ] || DEVICE_W=$(GET_VAR "device" "screen/width")
-	[ -n "$DEVICE_H" ] || DEVICE_H=$(GET_VAR "device" "screen/height")
+	[ -n "$DEVICE_W" ] || READ_VAR DEVICE_W "device" "screen/width"
+	[ -n "$DEVICE_H" ] || READ_VAR DEVICE_H "device" "screen/height"
 	[ -n "$DEVICE_W" ] || return 1
 	[ -n "$DEVICE_H" ] || return 1
 
-	ACTIVE=$(GET_VAR "config" "theme/active")
+	READ_VAR ACTIVE "config" "theme/active"
 	THEME_DIR=$(THEME_DIR_FOR "$ACTIVE")
 	RES_DIR="${DEVICE_W}x${DEVICE_H}"
 
 	# TODO: Add splash scale to advanced options
-	SCALE=$(GET_VAR "config" "settings/advanced/splash_scale")
+	READ_VAR SCALE "config" "settings/advanced/splash_scale"
 	case "$SCALE" in
 		0 | 1 | 2 | 3) ;;
 		*) SCALE=0 ;;
 	esac
 	[ "$ROLE" = content ] && SCALE=1
 
-	ROTATE=$(GET_VAR "device" "screen/splash_rotate")
+	READ_VAR ROTATE "device" "screen/splash_rotate"
 	case "$ROTATE" in
 		0 | 90 | 180 | 270) ;;
 		*) ROTATE=0 ;;
@@ -393,7 +394,7 @@ EOF
 
 	[ -z "$BACKGROUND_GRADIENT_COLOUR" ] && BACKGROUND_GRADIENT_COLOUR="$BACKGROUND_COLOUR"
 
-	SPLASH_FB=$(GET_VAR "device" "screen/splash_fb")
+	READ_VAR SPLASH_FB "device" "screen/splash_fb"
 
 	set -- -r "$ROTATE" -s "$SCALE" -g "${BACKGROUND_COLOUR}:${BACKGROUND_GRADIENT_COLOUR}"
 	[ -n "$SPLASH_FB" ] && set -- "$@" -f "$SPLASH_FB"
@@ -417,13 +418,15 @@ EOF
 			finish | press) set -- "$@" -d "$CONTENT_SECONDS" ;;
 			*) [ "$CONTENT_SECONDS" -gt 0 ] 2>/dev/null && set -- "$@" -d "$CONTENT_SECONDS" ;;
 		esac
-		[ "$CONTENT_FADE" -eq 1 ] 2>/dev/null &&
-			[ "$(GET_VAR "config" "visual/blackfade")" = 1 ] && set -- "$@" -F 200
+		if [ "$CONTENT_FADE" -eq 1 ] 2>/dev/null; then
+			READ_VAR VISUAL_BLACKFADE "config" "visual/blackfade"
+			[ "$VISUAL_BLACKFADE" = 1 ] && set -- "$@" -F 200
+		fi
 		"$SPLASH_BIN" -i "$CONTENT_IMAGE" "$@"
 		return $?
 	fi
 
-	CURR_LANG="$(GET_VAR "config" "settings/general/language")"
+	READ_VAR CURR_LANG "config" "settings/general/language"
 
 	for SRC in \
 		"$THEME_DIR/$RES_DIR/image/$CURR_LANG/$ROLE.png" \

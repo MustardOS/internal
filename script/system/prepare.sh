@@ -49,17 +49,17 @@ esac
 
 FS_CAN_MAKE "$FSTYPE" || REFUSE "no_tooling" "$(printf "This device cannot create %s filesystems" "$FSTYPE")"
 
-DEV="$(GET_VAR "device" "storage/$STORAGE/dev")"
+READ_VAR DEV "device" "storage/$STORAGE/dev"
 [ "$STORAGE" = sdcard ] && DEV=$(SECONDARY_DEVICE)
-SEP="$(GET_VAR "device" "storage/$STORAGE/sep")"
-MOUNT="$(GET_VAR "device" "storage/$STORAGE/mount")"
+READ_VAR SEP "device" "storage/$STORAGE/sep"
+READ_VAR MOUNT "device" "storage/$STORAGE/mount"
 
 [ -n "$DEV" ] || REFUSE "no_device" "No device is recorded for that storage"
 [ -b "/dev/$DEV" ] || REFUSE "no_device" "$(printf "/dev/%s is not a block device" "$DEV")"
 
-ROOT_DEV="$(GET_VAR "device" "storage/root/dev")"
-ROM_DEV="$(GET_VAR "device" "storage/rom/dev")"
-BOOT_DEV="$(GET_VAR "device" "storage/boot/dev")"
+READ_VAR ROOT_DEV "device" "storage/root/dev"
+READ_VAR ROM_DEV "device" "storage/rom/dev"
+READ_VAR BOOT_DEV "device" "storage/boot/dev"
 
 for GUARD in "$ROOT_DEV" "$ROM_DEV" "$BOOT_DEV"; do
 	[ -n "$GUARD" ] || continue

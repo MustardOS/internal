@@ -11,8 +11,8 @@ BOOT_PROGRESS_TARGET="$MUOS_RUN_DIR/boot/progress_target"
 BOOT_PROGRESS_TEXT="Starting up"
 
 LED_QUIET() {
-	LED_ANIM_DIR="/sys/class/led_anim"
-	[ -d "$LED_ANIM_DIR" ] || return 0
+	READ_VAR LED_ANIM_DIR "device" "led/path_sysfs"
+	[ -n "$LED_ANIM_DIR" ] && [ -d "$LED_ANIM_DIR" ] || return 0
 
 	for LED_ZONE in l r lr m f1 f2; do
 		printf "0" >"$LED_ANIM_DIR/effect_$LED_ZONE" 2>/dev/null
@@ -124,8 +124,10 @@ GPU_NODE_READY() {
 BOOT_PROGRESS_START() {
 	[ -x "$MESSAGE_EXEC" ] || return 0
 
-	[ "$(GET_VAR "config" "boot/factory_reset")" = "1" ] && return 0
-	[ "$(GET_VAR "config" "boot/first_init")" = "0" ] && return 0
+	READ_VAR CONFIG_BOOT_FACTORY_RESET "config" "boot/factory_reset"
+	[ "$CONFIG_BOOT_FACTORY_RESET" = "1" ] && return 0
+	READ_VAR CONFIG_BOOT_FIRST_INIT "config" "boot/first_init"
+	[ "$CONFIG_BOOT_FIRST_INIT" = "0" ] && return 0
 
 	rm -f "$MESSAGE_FINISH" "$BOOT_PROGRESS_DONE" "$LOADING_RELEASED_FLAG" 2>/dev/null
 
@@ -240,7 +242,8 @@ SHOW_MESSAGE() {
 }
 
 EXEC_MUX() {
-	if [ "$(GET_VAR "config" "boot/device_mode")" -eq 1 ]; then
+	READ_VAR CONFIG_BOOT_DEVICE_MODE "config" "boot/device_mode"
+	if [ "$CONFIG_BOOT_DEVICE_MODE" -eq 1 ]; then
 		while [ ! -f "$MUOS_RUN_DIR/hdmi_mode" ]; do sleep 0.05; done
 	fi
 
@@ -263,7 +266,7 @@ EXEC_MUX() {
 	MODULE_RC=$?
 
 	if [ "$MODULE_RC" -ne 0 ] && [ ! -f "$SAFE_QUIT" ]; then
-		LOG_ERROR "$0" 0 "FRONTEND" "$(printf "%s exited with status %s before quitting cleanly" "$MODULE" "$MODULE_RC")"
+		LOG_ERROR "$0" 0 "FRONTEND" "$MODULE exited with status $MODULE_RC before quitting cleanly"
 		return "$MODULE_RC"
 	fi
 

@@ -9,7 +9,7 @@ USAGE() {
 
 . /opt/muos/script/var/log.sh
 
-LOG_INFO "$0" 0 "FIND" "$(printf "Search initiated with %s argument(s)" "$#")"
+LOG_INFO "$0" 0 "FIND" "Search initiated with $# argument(s)"
 
 RESULTS_JSON="$(GET_VAR "device" "storage/rom/mount")/MUOS/info/search.json"
 
@@ -68,7 +68,7 @@ JSON_OUT=$(TMD "final.json")
 
 S_TERM="$1"
 
-LOG_INFO "$0" 0 "FIND" "$(printf "Search term: '%s' (local: %s)" "$S_TERM" "$LOCAL_MODE")"
+LOG_INFO "$0" 0 "FIND" "Search term: '$S_TERM' (local: $LOCAL_MODE)"
 
 # Shift one argument over so we are left with only directories to search
 shift
@@ -85,7 +85,8 @@ for ROOT in "$@"; do
 done
 
 SKIP_FILE="$(GET_VAR "device" "storage/sdcard/mount")/MUOS/info/skip.ini"
-[ ! -s "$SKIP_FILE" ] && SKIP_FILE="$(GET_VAR "device" "storage/rom/mount")/MUOS/info/skip.ini"
+READ_VAR DEVICE_STORAGE_ROM_MOUNT "device" "storage/rom/mount"
+[ ! -s "$SKIP_FILE" ] && SKIP_FILE="$DEVICE_STORAGE_ROM_MOUNT/MUOS/info/skip.ini"
 
 LIST_FILES() {
 	find "$1" -type f 2>/dev/null | awk -v ROOT="$1/" -v SKIP="$2" '
@@ -403,4 +404,4 @@ fi
 # descent into madness
 /opt/muos/script/system/replace.sh "$JSON_OUT" "$RESULTS_JSON"
 
-LOG_SUCCESS "$0" 0 "FIND" "$(printf "Search results written to '%s'" "$RESULTS_JSON")"
+LOG_SUCCESS "$0" 0 "FIND" "Search results written to '$RESULTS_JSON'"

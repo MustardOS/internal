@@ -19,7 +19,7 @@ AMP_START() {
 				i2cset -y "$AMP_BUS" "$AMP_ADDRESS" "$AMP_CONFIG" 0x01 && break
 
 			if [ "$ATTEMPT" -ge 10 ]; then
-				LOG_WARN "$0" 0 "PIPEWIRE" "$(printf "AW87391 amplifier %s did not respond" "$AMP_ADDRESS")"
+				LOG_WARN "$0" 0 "PIPEWIRE" "AW87391 amplifier $AMP_ADDRESS did not respond"
 				break
 			fi
 

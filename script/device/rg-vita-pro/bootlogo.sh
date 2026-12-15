@@ -7,7 +7,7 @@ LOGO_ROTATE=270
 LOGO_ENTRIES="logo.bmp logo_kernel.bmp"
 LOGO_TMP="/tmp/vita_bootlogo_$$.bmp"
 
-ROM_MOUNT=$(GET_VAR "device" "storage/rom/mount")
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
 BACKUP="$ROM_MOUNT/MUOS/backup/rg-vita-pro-resource.orig.img"
 
 RESOURCE_DEVICE() {
@@ -70,7 +70,7 @@ LIST_ENTRIES() {
 APPLY() {
 	SRC=$1
 	[ -f "$SRC" ] || {
-		LOG_ERROR "$0" 0 "BOOTLOGO" "$(printf "No such image: %s" "$SRC")"
+		LOG_ERROR "$0" 0 "BOOTLOGO" "No such image: $SRC"
 		return 1
 	}
 
@@ -85,8 +85,8 @@ APPLY() {
 	}
 
 	# The internal screen is reported landscape, the panel itself is portrait...
-	SCREEN_W=$(GET_VAR "device" "screen/internal/width")
-	SCREEN_H=$(GET_VAR "device" "screen/internal/height")
+	READ_VAR SCREEN_W "device" "screen/internal/width"
+	READ_VAR SCREEN_H "device" "screen/internal/height"
 	[ -n "$SCREEN_W" ] && [ -n "$SCREEN_H" ] || return 1
 
 	magick "${SRC}[0]" -resize "${SCREEN_W}x${SCREEN_H}!" -rotate "$LOGO_ROTATE" \
@@ -111,7 +111,7 @@ APPLY() {
 	for LOGO in $LOGO_ENTRIES; do
 		LINE=$(printf '%s\n' "$ENTRIES" | awk -v n="$LOGO" '$1 == n')
 		[ -n "$LINE" ] || {
-			LOG_ERROR "$0" 0 "BOOTLOGO" "$(printf "The resource partition has no %s" "$LOGO")"
+			LOG_ERROR "$0" 0 "BOOTLOGO" "The resource partition has no $LOGO"
 			rm -f "$LOGO_TMP"
 			return 1
 		}
@@ -128,13 +128,13 @@ APPLY() {
 		')
 
 		if [ "$HASH_SIZE" -ne 0 ]; then
-			LOG_ERROR "$0" 0 "BOOTLOGO" "$(printf "%s carries a hash, leaving it alone" "$LOGO")"
+			LOG_ERROR "$0" 0 "BOOTLOGO" "$LOGO carries a hash, leaving it alone"
 			rm -f "$LOGO_TMP"
 			return 1
 		fi
 
 		if [ "$LOGO_SIZE" -gt $(((NEXT - BLOCK) * 512)) ]; then
-			LOG_ERROR "$0" 0 "BOOTLOGO" "$(printf "The boot logo does not fit the %s slot" "$LOGO")"
+			LOG_ERROR "$0" 0 "BOOTLOGO" "The boot logo does not fit the $LOGO slot"
 			rm -f "$LOGO_TMP"
 			return 1
 		fi

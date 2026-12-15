@@ -1,7 +1,8 @@
 #!/bin/sh
 
 . /opt/muos/script/var/config.sh
-[ "$(GET_VAR "config" "boot/device_mode")" -eq 1 ] && exit 0
+READ_VAR CONFIG_BOOT_DEVICE_MODE "config" "boot/device_mode"
+[ "$CONFIG_BOOT_DEVICE_MODE" -eq 1 ] && exit 0
 
 LED_SYSFS="/sys/class/led_anim"
 SERIAL_DEVICE="/dev/ttyS5"
@@ -235,7 +236,8 @@ SYSFS_WRITE() {
 }
 
 LED_IS_GRB() {
-	[ "$(GET_VAR "device" "led/channel_order")" = grb ]
+	READ_VAR DEVICE_LED_CHANNEL_ORDER "device" "led/channel_order"
+	[ "$DEVICE_LED_CHANNEL_ORDER" = grb ]
 }
 
 SCALE_CHANNEL() {
@@ -273,7 +275,7 @@ WRITE_RAW_ZONE_FRAME() {
 	SHR1B=$9
 
 	FRAME=""
-	ZONE_FRAME=$(GET_VAR "device" "led/zone_frame")
+	READ_VAR ZONE_FRAME "device" "led/zone_frame"
 	set -- $ZONE_FRAME
 	ZONE_COUNT=${1:-0}
 	[ "$#" -gt 0 ] && shift
@@ -478,7 +480,8 @@ APPLY_SYSFS() {
 
 	SYSFS_WRITE "effect_enable" "1"
 
-	if [ -n "$(GET_VAR "device" "led/zone_frame")" ]; then
+	READ_VAR DEVICE_LED_ZONE_FRAME "device" "led/zone_frame"
+	if [ -n "$DEVICE_LED_ZONE_FRAME" ]; then
 		WRITE_RAW_ZONE_FRAME \
 			"$(SCALE_CHANNEL "$RS1R" "$BRI_RAW")" "$(SCALE_CHANNEL "$RS1G" "$BRI_RAW")" "$(SCALE_CHANNEL "$RS1B" "$BRI_RAW")" \
 			"$(SCALE_CHANNEL "$RS2R" "$BRI_RAW")" "$(SCALE_CHANNEL "$RS2G" "$BRI_RAW")" "$(SCALE_CHANNEL "$RS2B" "$BRI_RAW")" \

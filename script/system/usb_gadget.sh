@@ -16,7 +16,7 @@ GSTR="$GADGET/strings/0x409"
 
 FFS_ROOT="/dev/usb-ffs"
 LINK_FFS="$FFS_ROOT/mulink"
-UDC="$(GET_VAR "device" "board/udc")"
+READ_VAR UDC "device" "board/udc"
 
 PID_FILE="$MUOS_RUN_DIR/usb_gadget.pid"
 MUADB_BIN=${MUADB_BIN:-"/opt/muos/frontend/daemon/muadb"}
@@ -26,7 +26,8 @@ MUMTP_CONF_SOURCE=${MUMTP_CONF_SOURCE:-"$MUOS_SHARE_DIR/conf/mumtp.conf"}
 MUMTP_CONF_TARGET=${MUMTP_CONF_TARGET:-"$MUOS_RUN_DIR/mumtp.conf"}
 
 GET_USB_FUNCTION() {
-	case "$(GET_VAR "config" "settings/advanced/usb_function")" in
+	READ_VAR CONFIG_SETTINGS_ADVANCED_USB_FUNCTION "config" "settings/advanced/usb_function"
+	case "$CONFIG_SETTINGS_ADVANCED_USB_FUNCTION" in
 		2) echo mtp ;;
 		1) echo adb ;;
 		*) echo none ;;
@@ -107,7 +108,7 @@ UNBIND_UDC() {
 }
 
 LINK_REQUESTED() {
-	LINK_SETTING=$(GET_VAR "config" "settings/network/usb_cable")
+	READ_VAR LINK_SETTING "config" "settings/network/usb_cable"
 	[ "${LINK_SETTING:-0}" -eq 1 ]
 }
 
@@ -267,7 +268,7 @@ WAIT_FUNCTION_READY() {
 		FFS_WAIT=$((FFS_WAIT - 1))
 	done
 
-	LOG_ERROR "$0" 0 "USB" "$(printf "FunctionFS '%s' did not become ready" "$F")"
+	LOG_ERROR "$0" 0 "USB" "FunctionFS '$F' did not become ready"
 	return 1
 }
 
@@ -391,7 +392,7 @@ ENSURE_DESIRED_STATE() {
 			SET_OTG_USB_ROLE "$(GET_VAR "config" "settings/advanced/usb_function")" || return 1
 			USB_FUNCTION="$CUR_FUNC"
 			FUNCTION_AVAILABLE "$USB_FUNCTION" || {
-				LOG_ERROR "$0" 0 "USB" "$(printf "USB function '%s' is unavailable on this rootfs" "$USB_FUNCTION")"
+				LOG_ERROR "$0" 0 "USB" "USB function '$USB_FUNCTION' is unavailable on this rootfs"
 				return 2
 			}
 			if [ ! -d "$GADGET" ]; then

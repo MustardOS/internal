@@ -6,10 +6,12 @@ MUOS_STAGE_LOADED=1
 
 SETUP_STAGE_OVERLAY() {
 	# Disable any stage overlay system for Console Mode, sorry not sorry!
-	[ "$(GET_VAR "config" "boot/device_mode")" -eq 1 ] && return 0
+	READ_VAR CONFIG_BOOT_DEVICE_MODE "config" "boot/device_mode"
+	[ "$CONFIG_BOOT_DEVICE_MODE" -eq 1 ] && return 0
 
 	CAPABLE stage_overlay || return 0
-	[ "$(GET_VAR "config" "settings/advanced/stage_overlay")" -eq 0 ] && return 0
+	READ_VAR CONFIG_SETTINGS_ADVANCED_STAGE_OVERLAY "config" "settings/advanced/stage_overlay"
+	[ "$CONFIG_SETTINGS_ADVANCED_STAGE_OVERLAY" -eq 0 ] && return 0
 
 	[ -z "${MUX_LIB-}" ] && return 0
 	STAGE_LIB="$MUX_LIB/libmustage.so"

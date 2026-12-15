@@ -18,26 +18,26 @@ RECENT_WAKE_STALE="${RECENT_WAKE_STALE:-60}"
 MUXRETRO_SAVE_WAIT_STEPS="${MUXRETRO_SAVE_WAIT_STEPS:-100}"
 
 HAS_NETWORK=$(BOARD_HAS network && echo 1 || echo 0)
-NET_NAME=$(GET_VAR "device" "network/name")
-CPU_GOV_PATH="$(GET_VAR "device" "cpu/governor")"
-LED_NORMAL="$(GET_VAR "device" "led/normal")"
-RUMBLE_DEVICE="$(GET_VAR "device" "board/rumble")"
+READ_VAR NET_NAME "device" "network/name"
+READ_VAR CPU_GOV_PATH "device" "cpu/governor"
+READ_VAR LED_NORMAL "device" "led/normal"
+READ_VAR RUMBLE_DEVICE "device" "board/rumble"
 RTC_WAKE_PATH="$(RTC_WAKE)"
-MAX_BRIGHT=$(GET_VAR "device" "screen/bright")
-CHARGER_PATH="$(GET_VAR "device" "battery/charger")"
-BATTERY_CAPACITY_PATH="$(GET_VAR "device" "battery/capacity")"
-BATTERY_VOLTAGE_PATH="$(GET_VAR "device" "battery/voltage")"
+READ_VAR MAX_BRIGHT "device" "screen/bright"
+READ_VAR CHARGER_PATH "device" "battery/charger"
+READ_VAR BATTERY_CAPACITY_PATH "device" "battery/capacity"
+READ_VAR BATTERY_VOLTAGE_PATH "device" "battery/voltage"
 BATTERY_PATH="${BATTERY_CAPACITY_PATH%/*}"
 
-RUMBLE_SETTING="$(GET_VAR "config" "settings/advanced/rumble")"
-SUSPEND_STATE="$(GET_VAR "config" "danger/state")"
-DEFAULT_BRIGHTNESS="$(GET_VAR "config" "settings/general/brightness")"
-SHUTDOWN_TIME_SETTING="$(GET_VAR "config" "settings/power/shutdown")"
-CONNECT_ON_WAKE=$(GET_VAR "config" "settings/network/wake")
-USE_ACTIVITY="$(GET_VAR "config" "settings/advanced/activity")"
-USB_FUNCTION="$(GET_VAR "config" "settings/advanced/usb_function")"
+READ_VAR RUMBLE_SETTING "config" "settings/advanced/rumble"
+READ_VAR SUSPEND_STATE "config" "danger/state"
+READ_VAR DEFAULT_BRIGHTNESS "config" "settings/general/brightness"
+READ_VAR SHUTDOWN_TIME_SETTING "config" "settings/power/shutdown"
+READ_VAR CONNECT_ON_WAKE "config" "settings/network/wake"
+READ_VAR USE_ACTIVITY "config" "settings/advanced/activity"
+READ_VAR USB_FUNCTION "config" "settings/advanced/usb_function"
 
-SUSPEND_MEM_STATE=$(GET_VAR "device" "board/suspend_mem_state")
+READ_VAR SUSPEND_MEM_STATE "device" "board/suspend_mem_state"
 if [ -n "$SUSPEND_MEM_STATE" ] && [ "$SUSPEND_STATE" = mem ]; then
 	SUSPEND_STATE=$SUSPEND_MEM_STATE
 fi
@@ -86,9 +86,11 @@ QUIET_HALT_PREPARE() {
 
 # Kernel sleep never comes back on boards with board/kernel_sleep set to 0
 USERSPACE_SLEEP_ONLY() {
-	[ "$(GET_VAR "config" "settings/power/sleep_mode")" -eq 1 ] 2>/dev/null && return 0
+	READ_VAR CONFIG_SETTINGS_POWER_SLEEP_MODE "config" "settings/power/sleep_mode"
+	[ "$CONFIG_SETTINGS_POWER_SLEEP_MODE" -eq 1 ] 2>/dev/null && return 0
 
-	[ "$(GET_VAR "device" "board/kernel_sleep")" = 0 ]
+	READ_VAR DEVICE_BOARD_KERNEL_SLEEP "device" "board/kernel_sleep"
+	[ "$DEVICE_BOARD_KERNEL_SLEEP" = 0 ]
 }
 
 USERSPACE_SLEEP() {
@@ -122,10 +124,11 @@ RUN_SUSPEND_BACKEND() {
 		[ "$REMAINING" -lt 0 ] && REMAINING=0
 	fi
 
-	POWER_DEVICE=$(GET_VAR "device" "board/power_key")
+	READ_VAR POWER_DEVICE "device" "board/power_key"
 
 	LID_WAKE=0
-	if [ "$(GET_VAR "device" "board/lid")" -eq 1 ] 2>/dev/null && \
+	READ_VAR DEVICE_BOARD_LID "device" "board/lid"
+	if [ "$DEVICE_BOARD_LID" -eq 1 ] 2>/dev/null && \
 		[ "$(GET_VAR "config" "settings/advanced/lidswitch")" -eq 1 ] 2>/dev/null; then
 		LID_WAKE=1
 	fi
@@ -244,7 +247,8 @@ CHECK_RA_AND_SAVE() {
 	# This is the safest bet to get RetroArch to save state automatically
 	# if the user has configured their settings to do so...
 
-	[ "$(GET_VAR "system" "foreground_process")" = "retroarch" ] && /usr/bin/retroarch --command "$1"
+	READ_VAR SYSTEM_FOREGROUND_PROCESS "system" "foreground_process"
+	[ "$SYSTEM_FOREGROUND_PROCESS" = "retroarch" ] && /usr/bin/retroarch --command "$1"
 
 	# If you're reading this and thinking "WhAt AbOuT pOrTmAsTeR gAmEs?"
 	# My answer is, you find out how to restore save game content and let us know!
@@ -521,7 +525,8 @@ RESUME() {
 	fi
 
 	# Some stupid TrimUI GPU shenanigans
-	if [ "$(GET_VAR "device" "screen/set_alpha")" = "1" ]; then
+	READ_VAR DEVICE_SCREEN_SET_ALPHA "device" "screen/set_alpha"
+	if [ "$DEVICE_SCREEN_SET_ALPHA" = "1" ]; then
 		setalpha 0
 		(
 			ALPHA_TRY=0

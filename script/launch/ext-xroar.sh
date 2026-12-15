@@ -16,7 +16,7 @@ FILE=${3%/}
 XROAR_BIN="xroar"
 XROAR_DIR="$MUOS_SHARE_DIR/emulator/$XROAR_BIN"
 
-HOME="$(GET_VAR "device" "board/home")"
+READ_VAR HOME "device" "board/home"
 export HOME
 
 SETUP_SDL_ENVIRONMENT
@@ -34,7 +34,8 @@ GPTK_SP="${XR_GPTK}/${GAME_BN}.gptk"
 
 [ ! -f "$GPTK_SP" ] && GPTK_SP="${XR_GPTK}/$XROAR_BIN.gptk"
 
-PM_DIR="$(GET_VAR "device" "storage/rom/mount")/MUOS/PortMaster"
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
+PM_DIR="$ROM_MOUNT/MUOS/PortMaster"
 LIB_IPOSE="libinterpose.aarch64.so"
 ln -sf "$PM_DIR/$LIB_IPOSE" "/usr/lib/$LIB_IPOSE" >/dev/null 2>&1
 "$PM_DIR"/gptokeyb2 "$XROAR_BIN" -c "$GPTK_SP" &

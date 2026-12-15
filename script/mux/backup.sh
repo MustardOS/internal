@@ -21,20 +21,20 @@ ERROR_FLAG=0
 
 BACKUP_FOLDER="ARCHIVE"
 
-SD1="$(GET_VAR "device" "storage/rom/mount")"
-SD2="$(GET_VAR "device" "storage/sdcard/mount")"
-USB="$(GET_VAR "device" "storage/usb/mount")"
+READ_VAR SD1 "device" "storage/rom/mount"
+READ_VAR SD2 "device" "storage/sdcard/mount"
+READ_VAR USB "device" "storage/usb/mount"
 
 MERGE_ALL=$1
-LOG_INFO "$0" 0 "BACKUP" "$(printf "Merge mode: %s" "$MERGE_ALL")"
+LOG_INFO "$0" 0 "BACKUP" "Merge mode: $MERGE_ALL"
 
 # Check if manifest file exists
 if [ ! -f "$MANIFEST_FILE" ]; then
-	LOG_ERROR "$0" 0 "BACKUP" "$(printf "Manifest file not found: '%s'" "$MANIFEST_FILE")"
+	LOG_ERROR "$0" 0 "BACKUP" "Manifest file not found: '$MANIFEST_FILE'"
 	TASK_ERROR "manifest_missing" "$(printf "Manifest file not found: %s" "$MANIFEST_FILE")"
 	ERROR_FLAG=1
 elif ! read -r SRC_MODE DEST_MNT <"$MANIFEST_FILE"; then
-	LOG_ERROR "$0" 0 "BACKUP" "$(printf "Failed to read manifest header from: '%s'" "$MANIFEST_FILE")"
+	LOG_ERROR "$0" 0 "BACKUP" "Failed to read manifest header from: '$MANIFEST_FILE'"
 	TASK_ERROR "manifest_unreadable" "$(printf "Could not read the manifest header from %s" "$MANIFEST_FILE")"
 	ERROR_FLAG=1
 elif [ -z "$SRC_MODE" ] || [ -z "$DEST_MNT" ]; then
@@ -42,11 +42,11 @@ elif [ -z "$SRC_MODE" ] || [ -z "$DEST_MNT" ]; then
 	TASK_ERROR "manifest_invalid" "Invalid manifest header, expected SRC_MODE and DEST_MNT."
 	ERROR_FLAG=1
 elif [ "$SRC_MODE" != "INDIVIDUAL" ] && [ "$SRC_MODE" != "BATCH" ]; then
-	LOG_ERROR "$0" 0 "BACKUP" "$(printf "Invalid SRC_MODE in manifest: '%s'" "$SRC_MODE")"
+	LOG_ERROR "$0" 0 "BACKUP" "Invalid SRC_MODE in manifest: '$SRC_MODE'"
 	TASK_ERROR "manifest_invalid" "$(printf "Invalid SRC_MODE in the manifest: %s" "$SRC_MODE")"
 	ERROR_FLAG=1
 elif [ "$DEST_MNT" != "SD1" ] && [ "$DEST_MNT" != "SD2" ] && [ "$DEST_MNT" != "USB" ]; then
-	LOG_ERROR "$0" 0 "BACKUP" "$(printf "Invalid DEST_MNT in manifest: '%s'" "$DEST_MNT")"
+	LOG_ERROR "$0" 0 "BACKUP" "Invalid DEST_MNT in manifest: '$DEST_MNT'"
 	TASK_ERROR "manifest_invalid" "$(printf "Invalid DEST_MNT in the manifest: %s" "$DEST_MNT")"
 	ERROR_FLAG=1
 fi
@@ -57,7 +57,7 @@ if [ "$ERROR_FLAG" -ne 1 ]; then
 		SD2) DEST_PATH="$SD2/$BACKUP_FOLDER" ;;
 		USB) DEST_PATH="$USB/$BACKUP_FOLDER" ;;
 	esac
-	LOG_INFO "$0" 0 "BACKUP" "$(printf "Destination path: '%s' (mode: %s)" "$DEST_PATH" "$SRC_MODE")"
+	LOG_INFO "$0" 0 "BACKUP" "Destination path: '$DEST_PATH' (mode: $SRC_MODE)"
 	[ ! -d "$DEST_PATH" ] && mkdir -p "$DEST_PATH"
 fi
 
@@ -113,7 +113,7 @@ if [ "$ERROR_FLAG" -ne 1 ]; then
 
 		if command -v ARC_CREATE_PRE >/dev/null 2>&1; then
 			if ! ARC_CREATE_PRE; then
-				LOG_ERROR "$0" 0 "BACKUP" "$(printf "Pre-create hook failed for '%s'" "$SRC_SHORTNAME")"
+				LOG_ERROR "$0" 0 "BACKUP" "Pre-create hook failed for '$SRC_SHORTNAME'"
 				TASK_ERROR "archive_failed" "$(printf "Could not prepare %s for the backup" "$SRC_SHORTNAME")"
 				ERROR_FLAG=1
 				ARC_UNSET
@@ -162,7 +162,7 @@ if [ "$ERROR_FLAG" -ne 1 ]; then
 				rm -f "$DEST_FILE"
 			fi
 
-			LOG_INFO "$0" 0 "BACKUP" "$(printf "Archiving '%s' -> '%s'" "$SRC_SUFFIX" "$DEST_FINAL")"
+			LOG_INFO "$0" 0 "BACKUP" "Archiving '$SRC_SUFFIX' -> '$DEST_FINAL'"
 			if CREATE_ARCHIVE "$SRC_SHORTNAME" "$DEST_FILE" "$SRC_MNT" "$SRC_SHORTNAME" "$SRC_SUFFIX" "$COMP"; then
 				[ "$MERGE_ALL" -eq 1 ] && WHAT_DO="Added" || WHAT_DO="Created"
 				ARC_STATUS=0
@@ -170,7 +170,7 @@ if [ "$ERROR_FLAG" -ne 1 ]; then
 				if [ "$MERGE_ALL" -eq 1 ]; then
 					MERGED_SECTIONS="$MERGED_SECTIONS $SRC_SHORTNAME"
 				elif ! FINALISE_BACKUP "$DEST_FILE" "$DEST_FINAL" "$SRC_SHORTNAME"; then
-					LOG_ERROR "$0" 0 "BACKUP" "$(printf "Could not write the manifest for '%s'" "$SRC_SHORTNAME")"
+					LOG_ERROR "$0" 0 "BACKUP" "Could not write the manifest for '$SRC_SHORTNAME'"
 					TASK_ERROR "archive_failed" "$(printf "Could not finish the %s backup" "$SRC_SHORTNAME")"
 					rm -f "$DEST_FILE"
 					ERROR_FLAG=1
@@ -179,11 +179,11 @@ if [ "$ERROR_FLAG" -ne 1 ]; then
 
 				if [ "$ARC_STATUS" -eq 0 ]; then
 					BACKED_UP=$((BACKED_UP + 1))
-					LOG_SUCCESS "$0" 0 "BACKUP" "$(printf "%s '%s'" "$WHAT_DO" "$LABEL")"
+					LOG_SUCCESS "$0" 0 "BACKUP" "$WHAT_DO '$LABEL'"
 					TASK_DETAIL "$(printf "%s '%s' successfully" "$WHAT_DO" "$LABEL")"
 				fi
 			else
-				LOG_ERROR "$0" 0 "BACKUP" "$(printf "Failed to add '%s' for '%s'" "$SRC_SUFFIX" "$SRC_SHORTNAME")"
+				LOG_ERROR "$0" 0 "BACKUP" "Failed to add '$SRC_SUFFIX' for '$SRC_SHORTNAME'"
 				TASK_ERROR "archive_failed" "$(printf "Failed to archive %s" "$SRC_SHORTNAME")"
 				rm -f "$DEST_FILE"
 				ERROR_FLAG=1

@@ -53,7 +53,7 @@ while :; do
 	INDEX=$((INDEX + 1))
 done
 
-LOG_DEBUG "$0" 0 "SCREENSHOT" "$(printf "Output file: '%s'" "$SS_FILE")"
+LOG_DEBUG "$0" 0 "SCREENSHOT" "Output file: '$SS_FILE'"
 
 SS_CAPTURED=0
 SS_REQUEST="$MUOS_RUN_DIR/screenshot_request"
@@ -81,7 +81,7 @@ if [ -e "$MUOS_RUN_DIR/hdmi_mode" ]; then
 fi
 
 if [ "$SS_CAPTURED" -eq 0 ]; then
-	SS_ROTATE=$(GET_VAR "device" "screen/orientation")
+	READ_VAR SS_ROTATE "device" "screen/orientation"
 	/opt/muos/frontend/tool/mufbset -g "$SS_FILE" &&
 		{ [ "${SS_ROTATE:-0}" -eq 0 ] || convert "$SS_FILE" -rotate "$SS_ROTATE" "$SS_FILE"; }
 fi || {
@@ -89,4 +89,4 @@ fi || {
 	exit 1
 }
 
-LOG_SUCCESS "$0" 0 "SCREENSHOT" "$(printf "Screenshot saved: '%s'" "$SS_FILE")"
+LOG_SUCCESS "$0" 0 "SCREENSHOT" "Screenshot saved: '$SS_FILE'"

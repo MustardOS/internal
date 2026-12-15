@@ -7,20 +7,22 @@ MUOS_DISPLAY_LOADED=1
 [ -n "${MUOS_WPA_LOADED-}" ] || . "${MUOS_VAR_DIR:-/opt/muos/script/var}/wpa.sh"
 
 RGB_EXTERNAL() {
-	[ "$(GET_VAR "config" "settings/rgb/mode")" = 10 ]
+	READ_VAR CONFIG_SETTINGS_RGB_MODE "config" "settings/rgb/mode"
+	[ "$CONFIG_SETTINGS_RGB_MODE" = 10 ]
 }
 
 LED_CONTROL_CHANGE() {
 	RGB_EXTERNAL && return 0
-	[ "$(GET_VAR "device" "led/rgb")" -eq 1 ] && "$MUOS_RGB_BIN" "$1"
+	READ_VAR DEVICE_LED_RGB "device" "led/rgb"
+	[ "$DEVICE_LED_RGB" -eq 1 ] && "$MUOS_RGB_BIN" "$1"
 }
 
 APPLY_POWER_LED() {
-	POWER_LED_PATH=$(GET_VAR "device" "led/normal")
+	READ_VAR POWER_LED_PATH "device" "led/normal"
 	[ -w "$POWER_LED_PATH" ] && [ ! -e "$MUOS_RUN_DIR/quiet_halt" ] || return 0
 
 	# Legacy values 0 and 1 mean menus only and always on.
-	POWER_LED_MODE=$(GET_VAR "config" "settings/advanced/led")
+	READ_VAR POWER_LED_MODE "config" "settings/advanced/led"
 	case "$POWER_LED_MODE" in 0 | 1 | 2 | 3) ;; *) POWER_LED_MODE=0 ;; esac
 	case "$POWER_LED_MODE:$1" in
 		0:menu | 1:* | 2:game) POWER_LED_VALUE=1 ;;
@@ -48,7 +50,8 @@ FBCON_DISABLE() {
 }
 
 RUMBLE() {
-	if [ -n "$(GET_VAR "device" "board/rumble")" ]; then
+	READ_VAR DEVICE_BOARD_RUMBLE "device" "board/rumble"
+	if [ -n "$DEVICE_BOARD_RUMBLE" ]; then
 		read -r RUMBLE_ON RUMBLE_OFF <<EOF
 $(GET_VAR "device" "board/rumble_values")
 EOF
@@ -65,11 +68,12 @@ FB_SWITCH() {
 	FB_DEPTH="${3}"
 	FB_BUFFERS="${4:-2}"
 
-	HDMI_NODE="$(GET_VAR "device" "screen/hdmi")"
+	READ_VAR HDMI_NODE "device" "screen/hdmi"
 	FB_ACTUAL_WIDTH="${FB_WIDTH}"
 	FB_ACTUAL_HEIGHT="${FB_HEIGHT}"
 
-	if [ "$(GET_VAR "device" "screen/fb_swap")" = "1" ]; then
+	READ_VAR DEVICE_SCREEN_FB_SWAP "device" "screen/fb_swap"
+	if [ "$DEVICE_SCREEN_FB_SWAP" = "1" ]; then
 		HDMI_NODE_VAL=0
 		if [ -r "${HDMI_NODE}" ]; then
 			IFS= read -r HDMI_NODE_VAL <"${HDMI_NODE}"
@@ -98,7 +102,7 @@ FB_SWITCH() {
 }
 
 HDMI_SWITCH() {
-	HS_RES="$(GET_VAR "config" "settings/hdmi/resolution")"
+	READ_VAR HS_RES "config" "settings/hdmi/resolution"
 	HD_DEP=32
 
 	case "${HS_RES}" in
@@ -136,14 +140,16 @@ HDMI_SWITCH() {
 # and the device can act as it's supposed to, seems like some users
 # are "sleeping" their devices during the factory reset process.
 IS_NORMAL_MODE() {
-	[ "$(GET_VAR "config" "boot/factory_reset")" -eq 0 ]
+	READ_VAR CONFIG_BOOT_FACTORY_RESET "config" "boot/factory_reset"
+	[ "$CONFIG_BOOT_FACTORY_RESET" -eq 0 ]
 }
 
 # Handheld mode states stating whether or not the Console Mode (HDMI)
 # is preset and active.  We don't want specific hotkeys to run if we
 # are in currently in Console Mode.
 IS_HANDHELD_MODE() {
-	[ "$(GET_VAR "config" "boot/device_mode")" -eq 0 ]
+	READ_VAR CONFIG_BOOT_DEVICE_MODE "config" "boot/device_mode"
+	[ "$CONFIG_BOOT_DEVICE_MODE" -eq 0 ]
 }
 
 MIRROR_PID_FILE="$MUOS_RUN_DIR/mirror.pid"
@@ -175,15 +181,17 @@ MIRROR_DAEMON_STOP() {
 
 # Mirrors the HDMI output onto the device display when it is enabled and HDMI is active
 MIRROR_START() {
-	IS_ONE "$(GET_VAR "config" "settings/hdmi/mirror")" || return 0
-	IS_ONE "$(GET_VAR "config" "boot/device_mode")" || return 0
+	READ_VAR HDMI_MIRROR "config" "settings/hdmi/mirror"
+	IS_ONE "$HDMI_MIRROR" || return 0
+	READ_VAR HDMI_DEVICE_MODE "config" "boot/device_mode"
+	IS_ONE "$HDMI_DEVICE_MODE" || return 0
 
 	MIRROR_STOP
 
 	DISPLAY_WRITE disp1 switch "1 0"
 	sleep 0.5
 
-	MIRROR_BRIGHT=$(GET_VAR "config" "settings/general/brightness")
+	READ_VAR MIRROR_BRIGHT "config" "settings/general/brightness"
 	[ "${MIRROR_BRIGHT:-0}" -le 8 ] && MIRROR_BRIGHT=16
 	DISPLAY_WRITE disp1 setbl "$MIRROR_BRIGHT"
 
@@ -225,8 +233,10 @@ DISPLAY_SYSFS_BACKLIGHT() {
 # HDMI mode support for those who use it, unfortunately
 # Usage: DISPLAY_WRITE NAME COMMAND PARAM
 BRIGHT_PANEL() {
-	if [ "$1" = disp0 ] && [ "$(GET_VAR "device" "screen/bright_invert")" = 1 ]; then
-		printf "%s" $(($(GET_VAR "device" "screen/bright") - $2))
+	READ_VAR DEVICE_SCREEN_BRIGHT_INVERT "device" "screen/bright_invert"
+	if [ "$1" = disp0 ] && [ "$DEVICE_SCREEN_BRIGHT_INVERT" = 1 ]; then
+		READ_VAR DEVICE_SCREEN_BRIGHT "device" "screen/bright"
+		printf "%s" $((DEVICE_SCREEN_BRIGHT - $2))
 	else
 		printf "%s" "$2"
 	fi
@@ -246,7 +256,8 @@ DISPLAY_WRITE() {
 	fi
 
 	# Fallback to dispdbg parameters
-	if [ "$(GET_VAR "device" "screen/dispdbg")" = 1 ]; then
+	READ_VAR DEVICE_SCREEN_DISPDBG "device" "screen/dispdbg"
+	if [ "$DEVICE_SCREEN_DISPDBG" = 1 ]; then
 		printf "%s" "${DW_NAME}" >/sys/kernel/debug/dispdbg/name
 		printf "%s" "${DW_CMD}" >/sys/kernel/debug/dispdbg/command
 		printf "%s" "${DW_PARAM}" >/sys/kernel/debug/dispdbg/param
@@ -267,7 +278,8 @@ DISPLAY_READ() {
 		return
 	fi
 
-	if [ "$(GET_VAR "device" "screen/dispdbg")" = 1 ]; then
+	READ_VAR DEVICE_SCREEN_DISPDBG "device" "screen/dispdbg"
+	if [ "$DEVICE_SCREEN_DISPDBG" = 1 ]; then
 		printf "%s" "${DR_NAME}" >/sys/kernel/debug/dispdbg/name
 		printf "%s" "${DR_CMD}" >/sys/kernel/debug/dispdbg/command
 		printf "1\n" >/sys/kernel/debug/dispdbg/start
@@ -281,7 +293,8 @@ DISPLAY_READ() {
 }
 
 DISPLAY_IDLE() {
-	[ "$(GET_VAR "config" "settings/power/idle_mute")" -eq 1 ] && amixer set "Master" mute
+	READ_VAR CONFIG_SETTINGS_POWER_IDLE_MUTE "config" "settings/power/idle_mute"
+	[ "$CONFIG_SETTINGS_POWER_IDLE_MUTE" -eq 1 ] && amixer set "Master" mute
 
 	[ "$(DISPLAY_READ disp0 getbl)" -gt 10 ] && DISPLAY_WRITE disp0 setbl 10
 
@@ -306,9 +319,11 @@ DISPLAY_IDLE() {
 }
 
 DISPLAY_ACTIVE() {
-	[ "$(GET_VAR "config" "settings/power/idle_mute")" -eq 1 ] && amixer set "Master" unmute
+	READ_VAR CONFIG_SETTINGS_POWER_IDLE_MUTE "config" "settings/power/idle_mute"
+	[ "$CONFIG_SETTINGS_POWER_IDLE_MUTE" -eq 1 ] && amixer set "Master" unmute
 
-	DISPLAY_WRITE disp0 setbl "$(GET_VAR "config" "settings/general/brightness")"
+	READ_VAR RESTORE_BRIGHTNESS "config" "settings/general/brightness"
+	DISPLAY_WRITE disp0 setbl "$RESTORE_BRIGHTNESS"
 
 	LED_CONTROL_CHANGE restore
 
@@ -329,7 +344,8 @@ DISPLAY_ACTIVE() {
 }
 
 LCD_DISABLE() {
-	if [ "$(GET_VAR "config" "settings/advanced/disp_suspend")" -eq 1 ]; then
+	READ_VAR CONFIG_SETTINGS_ADVANCED_DISP_SUSPEND "config" "settings/advanced/disp_suspend"
+	if [ "$CONFIG_SETTINGS_ADVANCED_DISP_SUSPEND" -eq 1 ]; then
 		sleep 0.5
 		DISPLAY_WRITE lcd0 disable 0
 		sleep 0.5
@@ -337,7 +353,8 @@ LCD_DISABLE() {
 }
 
 LCD_ENABLE() {
-	if [ "$(GET_VAR "config" "settings/advanced/disp_suspend")" -eq 1 ]; then
+	READ_VAR CONFIG_SETTINGS_ADVANCED_DISP_SUSPEND "config" "settings/advanced/disp_suspend"
+	if [ "$CONFIG_SETTINGS_ADVANCED_DISP_SUSPEND" -eq 1 ]; then
 		sleep 0.5
 		DISPLAY_WRITE lcd0 enable 0
 		sleep 0.5
@@ -369,6 +386,8 @@ SETUP_SDL_ENVIRONMENT() {
 		esac
 	done
 
+	READ_VAR SDL_LAYOUT "config" "settings/remap/layout"
+
 	GCDB_DEFAULT="/usr/lib/gamecontrollerdb.txt"
 	GCDB_COMPAT="/usr/lib32/gamecontrollerdb.txt"
 	GCDB_STORE="$MUOS_SHARE_DIR/info/gamecontrollerdb"
@@ -383,7 +402,7 @@ SETUP_SDL_ENVIRONMENT() {
 				case "$SEL" in
 					# honour "system" - otherwise use whatever was selected from content...
 					system)
-						case "$(GET_VAR "config" "settings/remap/layout")" in
+						case "$SDL_LAYOUT" in
 							1) GCDB_FILE="$GCDB_STORE/modern.txt" ;;
 							*) GCDB_FILE="$GCDB_STORE/retro.txt" ;;
 						esac
@@ -391,7 +410,7 @@ SETUP_SDL_ENVIRONMENT() {
 					*) GCDB_FILE="$GCDB_STORE/$SEL.txt" ;;
 				esac
 			else
-				case "$(GET_VAR "config" "settings/remap/layout")" in
+				case "$SDL_LAYOUT" in
 					1) GCDB_FILE="$GCDB_STORE/modern.txt" ;;
 					*) GCDB_FILE="$GCDB_STORE/retro.txt" ;;
 				esac
@@ -400,17 +419,15 @@ SETUP_SDL_ENVIRONMENT() {
 	esac
 
 	if [ ! -f "$GCDB_FILE" ]; then
-		case "$(GET_VAR "config" "settings/remap/layout")" in
+		case "$SDL_LAYOUT" in
 			1) GCDB_FILE="$GCDB_STORE/modern.txt" ;;
 			*) GCDB_FILE="$GCDB_STORE/retro.txt" ;;
 		esac
 	fi
 
 	# Remove and relink controller DB
-	rm -f "$GCDB_DEFAULT"
-	ln -sf "$GCDB_FILE" "$GCDB_DEFAULT"
-	if [ -d "${GCDB_COMPAT%/*}" ]; then
-		rm -f "$GCDB_COMPAT"
+	[ "$GCDB_DEFAULT" -ef "$GCDB_FILE" ] || ln -sf "$GCDB_FILE" "$GCDB_DEFAULT"
+	if [ -d "${GCDB_COMPAT%/*}" ] && ! [ "$GCDB_COMPAT" -ef "$GCDB_FILE" ]; then
 		ln -sf "$GCDB_FILE" "$GCDB_COMPAT"
 	fi
 
@@ -420,21 +437,23 @@ SETUP_SDL_ENVIRONMENT() {
 	if [ -f "$SDL_CACHE" ]; then
 		SDL_GAMECONTROLLERCONFIG=$(cat "$SDL_CACHE")
 	else
-		SDL_GAMECONTROLLERCONFIG=$(grep "$(GET_VAR "device" "sdl/name")" "$GCDB_FILE")
+		READ_VAR SDL_NAME "device" "sdl/name"
+		SDL_GAMECONTROLLERCONFIG=$(grep "$SDL_NAME" "$GCDB_FILE")
 		printf '%s\n' "$SDL_GAMECONTROLLERCONFIG" >"$SDL_CACHE"
 	fi
-	[ -n "$SDL_GAMECONTROLLERCONFIG" ] || SDL_GAMECONTROLLERCONFIG=$(GET_VAR "device" "board/sdl_map")
+	[ -n "$SDL_GAMECONTROLLERCONFIG" ] || READ_VAR SDL_GAMECONTROLLERCONFIG "device" "board/sdl_map"
 
 	export SDL_GAMECONTROLLERCONFIG_FILE SDL_GAMECONTROLLERCONFIG
 
-	if [ "$(GET_VAR "config" "boot/device_mode")" -eq 1 ]; then
+	READ_VAR SDL_DEVICE_MODE "config" "boot/device_mode"
+	if [ "$SDL_DEVICE_MODE" -eq 1 ]; then
 		SDL_HQ_SCALER=2
 		SDL_ROTATION=0
 		[ "$SKIP_BLITTER" -eq 0 ] && SDL_BLITTER_DISABLED=1
 	else
-		SDL_HQ_SCALER="$(GET_VAR "device" "sdl/scaler")"
-		SDL_ROTATION="$(GET_VAR "device" "sdl/rotation")"
-		[ "$SKIP_BLITTER" -eq 0 ] && SDL_BLITTER_DISABLED="$(GET_VAR "device" "sdl/blitter_disabled")"
+		READ_VAR SDL_HQ_SCALER "device" "sdl/scaler"
+		READ_VAR SDL_ROTATION "device" "sdl/rotation"
+		[ "$SKIP_BLITTER" -eq 0 ] && READ_VAR SDL_BLITTER_DISABLED "device" "sdl/blitter_disabled"
 	fi
 
 	SDL_ASSERT=always_ignore

@@ -13,7 +13,8 @@ SET_VAR "system" "foreground_process" "retroarch"
 RA_ARGS=$(CONFIGURE_RETROARCH)
 IS_SWAP=$(DETECT_CONTROL_SWAP)
 
-LOGPATH="$(GET_VAR "device" "storage/rom/mount")/MUOS/log/ecwolf.log"
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
+LOGPATH="$ROM_MOUNT/MUOS/log/ecwolf.log"
 mkdir -p "$(dirname "$LOGPATH")"
 printf "Starting Wolfenstein 3D\n" >"$LOGPATH"
 

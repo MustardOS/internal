@@ -8,8 +8,8 @@ STANDARD_LOCS="colour info/catalogue info/name info/launch info/collection info/
 
 MOUNT_FAILURE="/tmp/muos/mount_failure"
 
-SDCARD_MOUNT="$(GET_VAR "device" "storage/sdcard/mount")"
-ROM_MOUNT="$(GET_VAR "device" "storage/rom/mount")"
+READ_VAR SDCARD_MOUNT "device" "storage/sdcard/mount"
+READ_VAR ROM_MOUNT "device" "storage/rom/mount"
 
 BINDMAP="$MUOS_STORE_DIR/bindmap"
 

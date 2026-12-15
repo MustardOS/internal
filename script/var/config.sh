@@ -81,33 +81,43 @@ GLYPH_FIRST_CONNECT() {
 	SET_VAR "config" "visual/${1}_first" 1
 }
 
-GET_VAR() {
-	BASE=
-	case "$1" in
-		GLOBAL | global | CONFIG | config) BASE=$MUOS_CONF_GLOBAL ;;
-		DEVICE | device) BASE=$MUOS_CONF_DEVICE ;;
-		KIOSK | kiosk) BASE=$MUOS_CONF_KIOSK ;;
-		SYSTEM | system) BASE=$MUOS_CONF_SYSTEM ;;
+READ_VAR() {
+	case "${1:-}" in
+		"" | [0-9]* | *[!A-Za-z0-9_]*) return 1 ;;
 	esac
 
-	[ -n "$BASE" ] || return 1
-	VALID_VAR_PATH "$2" || return 1
+	eval "$1="
 
-	FILE="$BASE/$2"
-	[ -r "$FILE" ] || return 0
+	READ_VAR_BASE=
+	case "$2" in
+		GLOBAL | global | CONFIG | config) READ_VAR_BASE=$MUOS_CONF_GLOBAL ;;
+		DEVICE | device) READ_VAR_BASE=$MUOS_CONF_DEVICE ;;
+		KIOSK | kiosk) READ_VAR_BASE=$MUOS_CONF_KIOSK ;;
+		SYSTEM | system) READ_VAR_BASE=$MUOS_CONF_SYSTEM ;;
+	esac
 
-	VAL=
-	IFS= read -r VAL <"$FILE"
+	[ -n "$READ_VAR_BASE" ] || return 1
+	VALID_VAR_PATH "$3" || return 1
 
-	VAL=${VAL%"$CR"}
+	[ -r "$READ_VAR_BASE/$3" ] || return 0
 
-	if [ "$BASE" = "$MUOS_CONF_DEVICE" ]; then
-		case "$2" in
-			board/network | board/bluetooth | board/hdmi | board/portmaster) CAPABLE "${2#board/}" || VAL=0 ;;
+	READ_VAR_VAL=
+	IFS= read -r READ_VAR_VAL <"$READ_VAR_BASE/$3"
+
+	READ_VAR_VAL=${READ_VAR_VAL%"$CR"}
+
+	if [ "$READ_VAR_BASE" = "$MUOS_CONF_DEVICE" ]; then
+		case "$3" in
+			board/network | board/bluetooth | board/hdmi | board/portmaster) CAPABLE "${3#board/}" || READ_VAR_VAL=0 ;;
 		esac
 	fi
 
-	printf "%s" "$VAL"
+	eval "$1=\$READ_VAR_VAL"
+}
+
+GET_VAR() {
+	READ_VAR GET_VAR_VAL "$1" "$2" || return 1
+	printf "%s" "$GET_VAR_VAL"
 }
 
 BOARD_HAS() {
@@ -212,7 +222,7 @@ BOARD_DEFAULT_KEYS="settings/power/sleep_mode"
 BOARD_DEFAULT() {
 	case "$1" in
 		settings/power/sleep_mode)
-			BD_SLEEP=$(GET_VAR "device" "board/sleep_mode_default")
+			READ_VAR BD_SLEEP "device" "board/sleep_mode_default"
 			printf '%s' "${BD_SLEEP:-0}"
 			;;
 	esac

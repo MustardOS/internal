@@ -296,7 +296,7 @@ RUN_LOG_FINISH() {
 
 		printf '\nFinished %s with exit code %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >>"$TASK_RUN_LOG"
 		if mkdir -p "$RL_DIR" && cp "$TASK_RUN_LOG" "$RL_FILE"; then
-			LOG_INFO "$0" 0 "LOG" "$(printf "Failure log written to '%s'" "$RL_FILE")"
+			LOG_INFO "$0" 0 "LOG" "Failure log written to '$RL_FILE'"
 		fi
 	fi
 

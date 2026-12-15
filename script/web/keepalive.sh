@@ -9,7 +9,7 @@ FAIL_LIMIT=3
 PID_FILE="$MUOS_RUN_DIR/keepalive.pid"
 NETWORK_SCRIPT=/opt/muos/script/init/async/S02network.sh
 
-IFCE=$(GET_VAR "device" "network/iface_active")
+READ_VAR IFCE "device" "network/iface_active"
 [ -n "$IFCE" ] || IFCE=$(GET_VAR "device" "network/iface")
 [ -n "$IFCE" ] || exit 0
 
@@ -24,7 +24,7 @@ LINK_UP() {
 	MY_PID=$$
 	printf '%s\n' "$MY_PID" >"$PID_FILE"
 
-	PROFILE=$(GET_VAR "config" "network/active")
+	READ_VAR PROFILE "config" "network/active"
 	FAILS=0
 
 	while :; do
@@ -33,7 +33,7 @@ LINK_UP() {
 
 		if LINK_UP; then
 			FAILS=0
-			ACTIVE=$(GET_VAR "config" "network/active")
+			READ_VAR ACTIVE "config" "network/active"
 			[ -n "$ACTIVE" ] && PROFILE=$ACTIVE
 			continue
 		fi
@@ -42,8 +42,9 @@ LINK_UP() {
 		[ "$FAILS" -lt "$FAIL_LIMIT" ] && continue
 		FAILS=0
 
-		if [ "$(GET_VAR "config" "settings/network/monitor")" -eq 1 ] && [ -n "$PROFILE" ]; then
-			LOG_WARN "$0" 0 "NETWORK" "$(printf "Network link lost, connecting to '%s' again" "$PROFILE")"
+		READ_VAR CONFIG_SETTINGS_NETWORK_MONITOR "config" "settings/network/monitor"
+		if [ "$CONFIG_SETTINGS_NETWORK_MONITOR" -eq 1 ] && [ -n "$PROFILE" ]; then
+			LOG_WARN "$0" 0 "NETWORK" "Network link lost, connecting to '$PROFILE' again"
 			# A successful connection starts a new keepalive, which takes over through the pid file
 			"$NETWORK_SCRIPT" connect "$PROFILE" && exit 0
 			LOG_WARN "$0" 0 "NETWORK" "Reconnecting failed, trying again later"

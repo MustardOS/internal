@@ -11,7 +11,7 @@ SETUP_APP() {
 	GOV_GO="$MUOS_RUN_DIR/governor"
 	[ -s "$GOV_GO" ] && APPLY_PERFORMANCE "$(cat "$GOV_GO")"
 
-	HOME="$(GET_VAR "device" "board/home")"
+	READ_VAR HOME "device" "board/home"
 	export HOME
 
 	XDG_CONFIG_HOME="$HOME/.config"
@@ -52,10 +52,14 @@ DETECT_CONTROL_SWAP() {
 		case "$CON_VAL" in
 			modern) DO_SWAP ;;
 			retro) ;;
-			*) [ "$(GET_VAR "config" "settings/remap/layout")" -eq 1 ] && DO_SWAP ;;
+			*)
+				READ_VAR REMAP_LAYOUT "config" "settings/remap/layout"
+				[ "$REMAP_LAYOUT" = 1 ] && DO_SWAP
+				;;
 		esac
 	else
-		[ "$(GET_VAR "config" "settings/remap/layout")" -eq 1 ] && DO_SWAP
+		READ_VAR CONFIG_SETTINGS_REMAP_LAYOUT "config" "settings/remap/layout"
+		[ "$CONFIG_SETTINGS_REMAP_LAYOUT" -eq 1 ] && DO_SWAP
 	fi
 
 	printf "%s\n" "$IS_SWAP"
@@ -125,8 +129,8 @@ CONFIGURE_RETROARCH() {
 	fi
 
 	# Modify the RetroArch settings for device resolution output
-	RA_WIDTH="$(GET_VAR "device" "screen/width")"
-	RA_HEIGHT="$(GET_VAR "device" "screen/height")"
+	READ_VAR RA_WIDTH "device" "screen/width"
+	READ_VAR RA_HEIGHT "device" "screen/height"
 
 	(
 		printf "video_fullscreen_x = \"%s\"\n" "$RA_WIDTH"
@@ -179,14 +183,16 @@ CONFIGURE_RETROARCH() {
 	}
 
 	# Set kiosk mode value based on current configuration.
-	case "$(GET_VAR "kiosk" "content/retroarch")" in
+	READ_VAR KIOSK_CONTENT_RETROARCH "kiosk" "content/retroarch"
+	case "$KIOSK_CONTENT_RETROARCH" in
 		1) KIOSK_MODE=true ;;
 		*) KIOSK_MODE=false ;;
 	esac
 	sed -i "s/^kiosk_mode_enable = \".*\"$/kiosk_mode_enable = \"$KIOSK_MODE\"/" "$RA_CONF"
 
 	# Re-define the symlink to current configuration.
-	HOME_CFG="$(GET_VAR "device" "board/home")/.config"
+	READ_VAR BOARD_HOME "device" "board/home"
+	HOME_CFG="$BOARD_HOME/.config"
 
 	# Purge it just in case it was created by something else!
 	rm -rf "$HOME_CFG/retroarch"
@@ -242,7 +248,8 @@ KERNEL_TUNING() {
 
 READ_AHEAD_TUNING() {
 	[ -b "/dev/$1" ] || return 0
-	blockdev --setra "$(GET_VAR "config" "danger/read_ahead")" "/dev/$1"
+	READ_VAR READ_AHEAD "config" "danger/read_ahead"
+	blockdev --setra "$READ_AHEAD" "/dev/$1"
 }
 
 APPLY_PENDING_READ_AHEAD() {

@@ -9,9 +9,9 @@ SYNC_GPU_FREQUENCY() {
 	GOV="$1"
 
 	# Zero or unset uses every frequency the GPU offers, otherwise it is the chosen ceiling
-	GPU_CAP="$(GET_VAR "config" "danger/gpu_max")"
+	READ_VAR GPU_CAP "config" "danger/gpu_max"
 	case "$GPU_CAP" in
-		'' | 0 | *[!0-9]*) GPU_CAP="$(GET_VAR "device" "gpu/max_freq_default")" ;;
+		'' | 0 | *[!0-9]*) READ_VAR GPU_CAP "device" "gpu/max_freq_default" ;;
 	esac
 	case "$GPU_CAP" in
 		'' | *[!0-9]*) GPU_CAP= ;;
@@ -46,7 +46,7 @@ SYNC_GPU_FREQUENCY() {
 			printf "%s" "$GPU_MAX" >"$GPU_DEV/max_freq"
 		fi
 
-		LOG_DEBUG "$0" 0 "FRONTEND" "$(printf "GPU floor set to %s, ceiling %s, for governor '%s'" "$GPU_TARGET" "$GPU_MAX" "$GOV")"
+		LOG_DEBUG "$0" 0 "FRONTEND" "GPU floor set to $GPU_TARGET, ceiling $GPU_MAX, for governor '$GOV'"
 		printf "%s" "$GPU_TARGET" >"$GPU_DEV/min_freq"
 	done
 }
@@ -79,7 +79,7 @@ SYNC_CPU_IDLE() {
 # Only boards that name their memory devfreq node in board/dmc are touched.
 SYNC_DMC_FREQUENCY() {
 	GOV="$1"
-	DMC_DEV="$(GET_VAR "device" "board/dmc")"
+	READ_VAR DMC_DEV "device" "board/dmc"
 	DMC_SAVED="$MUOS_RUN_DIR/dmc_governor"
 
 	[ -n "$DMC_DEV" ] && [ -w "$DMC_DEV/governor" ] || return 0
@@ -96,7 +96,7 @@ SYNC_DMC_FREQUENCY() {
 }
 
 SYNC_CPU_CORES() {
-	REQUESTED_CORES=$(GET_VAR "config" "danger/online_cores")
+	READ_VAR REQUESTED_CORES "config" "danger/online_cores"
 	case "$REQUESTED_CORES" in
 		'' | *[!0-9]*) REQUESTED_CORES=0 ;;
 	esac
@@ -161,7 +161,7 @@ APPLY_PERFORMANCE() {
 	[ -n "$PERF_GOV" ] || PERF_GOV=$("$MUCPU_BIN" apply default 2>/dev/null)
 
 	if [ -z "$PERF_GOV" ]; then
-		LOG_WARN "$0" 0 "FRONTEND" "$(printf "Unable to apply performance '%s'" "${1:-default}")"
+		LOG_WARN "$0" 0 "FRONTEND" "Unable to apply performance '${1:-default}'"
 		return 1
 	fi
 
@@ -169,7 +169,7 @@ APPLY_PERFORMANCE() {
 	SYNC_CPU_IDLE "$PERF_GOV"
 	SYNC_DMC_FREQUENCY "$PERF_GOV"
 
-	LOG_DEBUG "$0" 0 "FRONTEND" "$(printf "Performance '%s' applied with governor '%s'" "${1:-default}" "$PERF_GOV")"
+	LOG_DEBUG "$0" 0 "FRONTEND" "Performance '${1:-default}' applied with governor '$PERF_GOV'"
 }
 
 REAPPLY_PERFORMANCE() {

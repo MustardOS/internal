@@ -116,7 +116,10 @@ case "$1" in
 		ISOLATE_INPUT
 		;;
 	unload)
-		[ "$HAS_NETWORK" -eq 1 ] && modprobe -qr "$NET_NAME"
+		READ_VAR NET_KEEP_ON_SLEEP "device" "network/keep_on_sleep"
+		if [ "$HAS_NETWORK" -eq 1 ] && { [ "${2:-}" != sleep ] || [ "$NET_KEEP_ON_SLEEP" != 1 ]; }; then
+			modprobe -qr "$NET_NAME"
+		fi
 		[ -z "$GPU_MODULE" ] || modprobe -qr "$GPU_MODULE"
 
 		for UNLOAD_MODULE in $(GET_VAR "device" "board/modules_rmmod"); do
@@ -127,7 +130,7 @@ case "$1" in
 		done
 		;;
 	*)
-		printf "Usage: %s {load|unload}\n" "$0" >&2
+		printf "Usage: %s {load|unload [sleep]}\n" "$0" >&2
 		exit 1
 		;;
 esac

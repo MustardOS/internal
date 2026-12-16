@@ -468,7 +468,7 @@ SLEEP() {
 		/opt/muos/script/init/S75bluetooth.sh stop
 	fi
 
-	/opt/muos/script/device/module.sh unload
+	/opt/muos/script/device/module.sh unload sleep
 
 	if ! SUSPEND_HOOK_PREPARE_TEST; then
 		SUSPEND_HOOK_LOG pm-test-unavailable

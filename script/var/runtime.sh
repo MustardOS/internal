@@ -186,13 +186,7 @@ RUN_INIT_DEFERRED() {
 
 	[ -d "$INIT_DEFER_DIR" ] || return 0
 
-	INIT_DEFER_WAIT=0
-	while [ "$INIT_DEFER_WAIT" -lt 150 ]; do
-		pgrep -f "$FRONTEND_BIN" >/dev/null 2>&1 && break
-		pgrep -f "$LAUNCH_SCRIPT" >/dev/null 2>&1 && break
-		sleep 0.1
-		INIT_DEFER_WAIT=$((INIT_DEFER_WAIT + 1))
-	done
+	WAIT_FOR_PATH 15000 "$MUOS_RUN_DIR/first_paint" "$OVL_GO"
 
 	sleep "${MUOS_INIT_DEFER_SETTLE:-3}"
 
@@ -238,6 +232,7 @@ RUN_INIT_RECORDED() {
 	read -r INIT_FINISHED _ </proc/uptime || INIT_FINISHED=0
 	printf 'start=%s\nfinish=%s\nstatus=%s\n' "$INIT_STARTED" "$INIT_FINISHED" "$INIT_RESULT" >"$INIT_STATUS_TMP"
 	mv -f "$INIT_STATUS_TMP" "$INIT_STATUS_FILE"
+	[ "$INIT_MODE" = start ] && [ -n "${BOOT_INIT_TOTAL:-}" ] && BOOT_INIT_PROGRESS
 	return "$INIT_RESULT"
 }
 

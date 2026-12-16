@@ -101,7 +101,7 @@ RUN_CRITICAL_START() {
 	else
 		RUN_BOOT_SERVICE_AFTER_PAINT S75bluetooth.sh Bluetooth &
 	fi
-	RUN_BOOT_SERVICE S80pipewire.sh PipeWire &
+	RUN_BOOT_SERVICE S80audio.sh Audio &
 	RUN_BOOT_SERVICE S81mode.sh "Device mode"
 
 	RUN_INIT_RECORDED start "$INIT_DIR/S99muos.sh"
@@ -112,6 +112,7 @@ case "${1:-start}" in
 		LED_QUIET
 		RUN_DEVICE_SCRIPT led.sh boot &
 		BOOT_GUARD_ARM
+		BOOT_BAR_START "$INIT_DIR"
 		BLOCK_BOARD_MODULES
 
 		{

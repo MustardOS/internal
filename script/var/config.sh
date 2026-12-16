@@ -239,3 +239,8 @@ SEED_BOARD_DEFAULTS() {
 		[ -n "$(GET_VAR "config" "$BD_KEY")" ] || SET_VAR "config" "$BD_KEY" "$(BOARD_DEFAULT "$BD_KEY")"
 	done
 }
+
+if ! CAPABLE udev; then
+	SDL_JOYSTICK_DISABLE_UDEV=1
+	export SDL_JOYSTICK_DISABLE_UDEV
+fi

@@ -683,6 +683,14 @@ ALSA_WRITE_CONF() {
 		LOG_WARN "$0" 0 "AUDIO" "The kernel has no System V IPC, so one program plays at a time without dmix"
 	fi
 
+	READ_VAR ALSA_DMIX_PERIOD "device" "audio/dmix_period"
+	READ_VAR ALSA_DMIX_BUFFER "device" "audio/dmix_buffer"
+	ALSA_DMIX_SIZES=
+	[ -n "$ALSA_DMIX_PERIOD" ] && ALSA_DMIX_SIZES="$ALSA_DMIX_SIZES
+		period_size $ALSA_DMIX_PERIOD"
+	[ -n "$ALSA_DMIX_BUFFER" ] && ALSA_DMIX_SIZES="$ALSA_DMIX_SIZES
+		buffer_size $ALSA_DMIX_BUFFER"
+
 	cat >"$ALSA_CONF.tmp" <<ALSA_CONF_EOF || return 1
 pcm.!default {
 	type asym
@@ -713,9 +721,7 @@ pcm.mustardos_mix {
 	ipc_perm 0666
 	slave {
 		pcm "hw:$1,0"
-		rate $AUDIO_RATE
-		period_size 256
-		buffer_size 1024
+		rate $AUDIO_RATE$ALSA_DMIX_SIZES
 	}
 }
 

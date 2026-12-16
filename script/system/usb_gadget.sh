@@ -194,7 +194,9 @@ START_DAEMON_PROC() {
 	case "$1" in
 		adb)
 			[ -x "$MUADB_BIN" ] || return 1
-			IS_RUNNING muadb || ENV="$MUADB_ENV" "$MUADB_BIN" &
+			IS_RUNNING muadb && return 0
+			ENV="$MUADB_ENV" "$MUADB_BIN" &
+			renice 0 -p $! >/dev/null 2>&1
 			;;
 		mtp)
 			[ -x "$MUMTP_BIN" ] || return 1
@@ -202,7 +204,9 @@ START_DAEMON_PROC() {
 				LOG_ERROR "$0" 0 "USB" "Unable to prepare the MTP configuration"
 				return 1
 			}
-			IS_RUNNING mumtp || "$MUMTP_BIN" -conf "$MUMTP_CONF_TARGET" &
+			IS_RUNNING mumtp && return 0
+			"$MUMTP_BIN" -conf "$MUMTP_CONF_TARGET" &
+			renice 0 -p $! >/dev/null 2>&1
 			;;
 	esac
 }
@@ -252,11 +256,11 @@ FUNCTION_AVAILABLE() {
 
 FUNCTION_READY() {
 	F="$1"
-	DAEMON_UP "$F" || return 1
 	[ -e "$FFS_ROOT/$F/ep0" ] || return 1
 	[ -e "$FFS_ROOT/$F/ep1" ] || return 1
 	[ -e "$FFS_ROOT/$F/ep2" ] || return 1
-	[ "$F" != mtp ] || [ -e "$FFS_ROOT/$F/ep3" ]
+	[ "$F" != mtp ] || [ -e "$FFS_ROOT/$F/ep3" ] || return 1
+	DAEMON_UP "$F"
 }
 
 WAIT_FUNCTION_READY() {

@@ -71,7 +71,7 @@ BOOT_GOVERNOR_PID=$!
 READ_VAR DEVICE_AUDIO_PRIME_MODE "device" "audio/prime_mode"
 if [ -n "$DEVICE_AUDIO_PRIME_MODE" ]; then
 	IS_ONE "$AUDIO_READY" && WAIT_FOR_AUDIO_READY "$AUDIO_WAIT_MAX"
-	/opt/muos/script/init/S80pipewire.sh prime ||
+	/opt/muos/script/init/S80audio.sh prime ||
 		LOG_WARN "$0" 0 "FRONTEND" "Audio output priming did not complete"
 fi
 
@@ -139,7 +139,7 @@ while :; do
 	done
 
 	[ -s "$ACT_GO" ] || {
-		sleep 0.1
+		WAIT_FOR_PATH -s 1000 "$ACT_GO"
 		continue
 	}
 

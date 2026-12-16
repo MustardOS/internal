@@ -11,12 +11,12 @@ READ_VAR SPEAKER_SYNC_ON "device" "audio/speaker_sync"
 
 SPEAKER_OFF() {
 	[ "$SPEAKER_SYNC_ON" = 1 ] || return 0
-	/opt/muos/script/init/S80pipewire.sh speaker-off >/dev/null 2>&1 || :
+	/opt/muos/script/init/S80audio.sh speaker-off >/dev/null 2>&1 || :
 }
 
 SPEAKER_SYNC() {
 	[ "$SPEAKER_SYNC_ON" = 1 ] || return 0
-	/opt/muos/script/init/S80pipewire.sh prime >/dev/null 2>&1 || :
+	/opt/muos/script/init/S80audio.sh prime >/dev/null 2>&1 || :
 }
 
 PIPEWIRE_READY() {

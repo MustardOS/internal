@@ -1,19 +1,35 @@
 #!/bin/sh
 # shellcheck source=/dev/null
 
+. /opt/muos/script/var/config.sh
+
+COLDPLUG() {
+	for COLDPLUG_PASS in 1 2; do
+		cat /sys/bus/*/devices/*/modalias /sys/class/input/*/modalias 2>/dev/null | sort -u | xargs modprobe -qab 2>/dev/null
+	done
+}
+
+if ! CAPABLE udev; then
+	case "$1" in
+		start)
+			printf "Loading drivers without udev: "
+			COLDPLUG
+			echo "done"
+			;;
+	esac
+	exit 0
+fi
+
 UDEV_CONFIG="/etc/udev/udev.conf"
 test -r "$UDEV_CONFIG" || exit 6
 . "$UDEV_CONFIG"
 
 FIRST_PAINT_FLAG="/run/muos/first_paint"
 DEFERRED_SUBSYSTEMS="sdio net bluetooth ieee80211 rfkill scsi scsi_device scsi_disk scsi_host bsg media video4linux ppp"
+SKIPPED_SUBSYSTEMS="tty vc mem devlink"
 
 TRIGGER_DEFERRED() {
-	PAINT_WAIT=0
-	while [ ! -e "$FIRST_PAINT_FLAG" ] && [ "$PAINT_WAIT" -lt 300 ]; do
-		sleep 0.05
-		PAINT_WAIT=$((PAINT_WAIT + 1))
-	done
+	WAIT_FOR_PATH 15000 "$FIRST_PAINT_FLAG"
 
 	set --
 	for SUBSYSTEM in $DEFERRED_SUBSYSTEMS; do
@@ -34,11 +50,10 @@ case "$1" in
 		}
 
 		set --
-		for SUBSYSTEM in $DEFERRED_SUBSYSTEMS; do
+		for SUBSYSTEM in $DEFERRED_SUBSYSTEMS $SKIPPED_SUBSYSTEMS; do
 			set -- "$@" --subsystem-nomatch="$SUBSYSTEM"
 		done
 
-		udevadm trigger --type=subsystems --action=add
 		udevadm trigger --type=devices --action=add "$@"
 		udevadm settle --timeout=5 || echo "udevadm settle failed"
 

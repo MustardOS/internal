@@ -572,7 +572,7 @@ RESUME() {
 
 	# Settle the codec on silence before the amplifier comes back on, the same as the boot fella
 	if [ -n "$SPEAKER_AMP_STATE" ]; then
-		/opt/muos/script/init/S80pipewire.sh prime >/dev/null 2>&1 ||
+		/opt/muos/script/init/S80audio.sh prime >/dev/null 2>&1 ||
 			LOG_WARN "$0" 0 "SUSPEND" "Audio output priming did not complete"
 		amixer -q -c 0 cset name="$SPEAKER_AMP_SWITCH" "$SPEAKER_AMP_STATE" >/dev/null 2>&1
 	fi

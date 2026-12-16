@@ -97,16 +97,10 @@ RESET_APP_FLAGS() {
 
 WAIT_FOR_AUDIO_READY() {
 	AUDIO_WAIT_MAX=${1:-100}
-	AUDIO_WAIT=0
 
 	LOG_INFO "$0" 0 "BOOTING" "Waiting for PipeWire initialisation"
 
-	while [ "$AUDIO_WAIT" -lt "$AUDIO_WAIT_MAX" ]; do
-		READ_VAR DEVICE_AUDIO_READY "device" "audio/ready"
-		[ "$DEVICE_AUDIO_READY" = "1" ] && return 0
-		AUDIO_WAIT=$((AUDIO_WAIT + 1))
-		sleep 0.1
-	done
+	WAIT_FOR_PATH -e 1 $((AUDIO_WAIT_MAX * 100)) "$MUOS_CONF_DEVICE/audio/ready" && return 0
 
 	LOG_WARN "$0" 0 "BOOTING" "PipeWire initialisation wait timed out"
 	return 1

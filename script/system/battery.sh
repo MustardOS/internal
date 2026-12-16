@@ -250,15 +250,9 @@ DO_WATCH() {
 DO_INIT() {
 	LOG_INFO "$0" 0 "BATTERY_USAGE" "Initialising battery usage tracker"
 
-	WAIT_COUNT=0
-	until [ -f "$BATT_CAP" ] && [ -f "$BATT_CHG" ]; do
-		sleep 0.1
-		WAIT_COUNT=$((WAIT_COUNT + 1))
-		if [ "$WAIT_COUNT" -ge 300 ]; then
-			LOG_WARN "$0" 0 "BATTERY_USAGE" "Battery files not ready after 30s - continuing anyway"
-			break
-		fi
-	done
+	if ! WAIT_FOR_PATH 30000 "$BATT_CAP" || ! WAIT_FOR_PATH 30000 "$BATT_CHG"; then
+		LOG_WARN "$0" 0 "BATTERY_USAGE" "Battery files not ready after 30s - continuing anyway"
+	fi
 
 	NOW_TS=$(date +%s)
 	IS_UINT "$NOW_TS" || NOW_TS=0

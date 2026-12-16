@@ -73,24 +73,19 @@ RUN_FRONTEND_READY_MAINTENANCE() {
 	ROM_MOUNT=$1
 	FIRST_INIT=$2
 	RA_CACHE=$3
-	WAIT_COUNT=0
 
-	while [ ! -e "$MUOS_RUN_DIR/first_paint" ] && [ "$WAIT_COUNT" -lt 200 ]; do
-		sleep 0.1
-		WAIT_COUNT=$((WAIT_COUNT + 1))
-	done
+	WAIT_FOR_PATH 20000 "$MUOS_RUN_DIR/first_paint"
 
 	ionice -c 3 nice -n 10 "$INIT_SELF" maintenance "$ROM_MOUNT" "$FIRST_INIT" "$RA_CACHE" ||
 		LOG_WARN "$INIT_SELF" 0 "BOOTING" "Deferred background maintenance reported an error"
 }
 
 WAIT_FOR_PRIORITY_STORAGE() {
-	WAIT_COUNT=0
-	while [ ! -e "$MUOS_STORE_DIR/mount_ready" ] && [ "$WAIT_COUNT" -lt 600 ]; do
+	for WAIT_STAGE in 15000 45000; do
+		WAIT_FOR_PATH "$WAIT_STAGE" "$MUOS_STORE_DIR/mount_ready" /tmp/muos/mount_failure
+		[ -e "$MUOS_STORE_DIR/mount_ready" ] && break
 		[ -s /tmp/muos/mount_failure ] && return 1
-		[ "$WAIT_COUNT" -eq 150 ] && LOG_WARN "$0" 0 "BOOTING" "Priority storage is taking longer than usual, still waiting"
-		sleep 0.1
-		WAIT_COUNT=$((WAIT_COUNT + 1))
+		[ "$WAIT_STAGE" = 15000 ] && LOG_WARN "$0" 0 "BOOTING" "Priority storage is taking longer than usual, still waiting"
 	done
 
 	[ -e "$MUOS_STORE_DIR/mount_ready" ] && return 0
@@ -103,19 +98,11 @@ START_BATTERY_DAEMON() {
 	LOG_INFO "$0" 0 "BOOTING" "Starting Battery Watchdog"
 	BATTERY start || return 0
 
-	BATTERY_WAIT=0
-	while [ ! -s "$MUOS_RUN_DIR/battery/capacity" ] && [ "$BATTERY_WAIT" -lt 40 ]; do
-		sleep 0.05
-		BATTERY_WAIT=$((BATTERY_WAIT + 1))
-	done
+	WAIT_FOR_PATH -s 2000 "$MUOS_RUN_DIR/battery/capacity"
 }
 
 WAIT_FOR_MODULES() {
-	MODULE_WAIT=0
-	while [ ! -e "$MUOS_RUN_DIR/module_ready" ] && [ "$MODULE_WAIT" -lt 100 ]; do
-		sleep 0.1
-		MODULE_WAIT=$((MODULE_WAIT + 1))
-	done
+	WAIT_FOR_PATH 10000 "$MUOS_RUN_DIR/module_ready"
 	[ -e "$MUOS_RUN_DIR/module_ready" ] || LOG_WARN "$0" 0 "BOOTING" "Device modules are still loading, starting anyway"
 }
 
@@ -170,6 +157,7 @@ DO_START() {
 
 	LOG_INFO "$0" 0 "BOOTING" "Preparing catalogue directories"
 	{
+		WAIT_FOR_PATH 20000 "$MUOS_RUN_DIR/first_paint"
 		ionice -c 3 nice -n 10 /opt/muos/script/system/catalogue.sh ||
 			LOG_WARN "$0" 0 "BOOTING" "Catalogue directory preparation failed"
 	} &
@@ -192,8 +180,11 @@ DO_START() {
 	/opt/muos/script/var/process.sh start init-deferred "$INIT_SELF" deferred-init "/opt/muos/script/init/async"
 
 	if [ "$USB_FUNCTION" -ne 0 ]; then
-		LOG_INFO "$0" 0 "BOOTING" "Starting USB Function"
-		/opt/muos/script/system/usb_gadget.sh start &
+		LOG_INFO "$0" 0 "BOOTING" "Starting USB Function after first paint"
+		(
+			WAIT_FOR_PATH 20000 "$MUOS_RUN_DIR/first_paint"
+			/opt/muos/script/system/usb_gadget.sh start
+		) &
 	fi
 
 	if [ "$FIRST_INIT" -ne 0 ]; then

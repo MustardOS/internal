@@ -15,11 +15,7 @@ INIT_SELF="/opt/muos/script/init/async/S05device.sh"
 
 # Install a flat binary if its MD5 differs from the installed copy.
 RUN_DEFERRED_EMULATOR_MAINTENANCE() {
-	WAIT_COUNT=0
-	while [ ! -e "$MUOS_RUN_DIR/first_paint" ] && [ "$WAIT_COUNT" -lt 200 ]; do
-		sleep 0.1
-		WAIT_COUNT=$((WAIT_COUNT + 1))
-	done
+	WAIT_FOR_PATH 20000 "$MUOS_RUN_DIR/first_paint"
 	EMULATORS_CURRENT "$1" && return 0
 	ionice -c 3 nice -n 10 "$INIT_SELF" maintenance "$1" ||
 		LOG_WARN "$INIT_SELF" 0 "DEVICE" "Emulator maintenance reported an error"

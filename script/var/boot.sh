@@ -29,6 +29,8 @@ LOADING_RELEASED_FLAG="$MUOS_RUN_DIR/loading_released"
 FIRST_PAINT_FLAG="$MUOS_RUN_DIR/first_paint"
 
 BOOT_PROGRESS_FLOOR=5
+BOOT_PROGRESS_INIT_SHARE=60
+BOOT_PROGRESS_FRONTEND=75
 
 BOOT_PROGRESS_QUIP() {
 	[ -r "$BOOT_PROGRESS_QUIPS" ] || return 1
@@ -41,21 +43,67 @@ BOOT_PROGRESS_QUIP() {
 }
 
 BOOT_PROGRESS() {
-	mkdir -p "${BOOT_PROGRESS_TARGET%/*}" 2>/dev/null
+	[ -d "${BOOT_PROGRESS_TARGET%/*}" ] || mkdir -p "${BOOT_PROGRESS_TARGET%/*}" 2>/dev/null
 	printf '%s\n' "$1" >"$BOOT_PROGRESS_TARGET" 2>/dev/null
 }
 
-WAIT_FOR_FIRST_PAINT() {
-	PAINT_WAIT_MAX=${1:-200}
-	PAINT_WAIT=0
+BOOT_BAR_START() {
+	READ_VAR BOOT_BAR "device" "screen/boot_bar"
+	[ "$BOOT_BAR" = 1 ] || return 0
 
-	while [ "$PAINT_WAIT" -lt "$PAINT_WAIT_MAX" ]; do
-		[ -e "$FIRST_PAINT_FLAG" ] && return 0
-		PAINT_WAIT=$((PAINT_WAIT + 1))
-		sleep 0.05
+	BOOT_BAR_BIN="/opt/muos/frontend/tool/mubootbar"
+	[ -x "$BOOT_BAR_BIN" ] || return 0
+
+	BOOT_INIT_TOTAL=0
+	for BOOT_BAR_INIT in "$1"/S??* "$1"/async/S??*; do
+		[ -e "$BOOT_BAR_INIT" ] && BOOT_INIT_TOTAL=$((BOOT_INIT_TOTAL + 1))
+	done
+	for BOOT_BAR_INIT in $MUOS_INIT_DEFERRED; do
+		[ -e "$1/async/$BOOT_BAR_INIT" ] && BOOT_INIT_TOTAL=$((BOOT_INIT_TOTAL - 1))
 	done
 
-	return 1
+	READ_VAR BOOT_BAR_ROTATE "device" "screen/splash_rotate"
+	case "$BOOT_BAR_ROTATE" in
+		90 | 180 | 270) ;;
+		*) BOOT_BAR_ROTATE=0 ;;
+	esac
+
+	READ_VAR BOOT_BAR_FB "device" "screen/splash_fb"
+	case "$BOOT_BAR_FB" in
+		/dev/dri/*) return 0 ;;
+	esac
+
+	set -- -r "$BOOT_BAR_ROTATE"
+	[ -n "$BOOT_BAR_FB" ] && set -- "$@" -f "$BOOT_BAR_FB"
+
+	if CAPABLE theme; then
+		READ_VAR BOOT_BAR_VAL "device" "screen/boot_bar_line"
+		set -- "$@" -y top -w 100 -H "${BOOT_BAR_VAL:-8}" -c auto -t none
+	else
+		for BOOT_BAR_OPT in y:boot_bar_y w:boot_bar_width H:boot_bar_height c:boot_bar_colour t:boot_bar_track; do
+			READ_VAR BOOT_BAR_VAL "device" "screen/${BOOT_BAR_OPT#*:}"
+			[ -n "$BOOT_BAR_VAL" ] && set -- "$@" "-${BOOT_BAR_OPT%%:*}" "$BOOT_BAR_VAL"
+		done
+	fi
+
+	BOOT_PROGRESS "$BOOT_PROGRESS_FLOOR"
+	nice -n 10 "$BOOT_BAR_BIN" "$@" "$BOOT_PROGRESS_TARGET" "$FIRST_PAINT_FLAG" "$LOADING_PAINT_FLAG" </dev/null >/dev/null 2>&1 &
+}
+
+BOOT_INIT_PROGRESS() {
+	[ -n "${BOOT_INIT_TOTAL:-}" ] && [ "$BOOT_INIT_TOTAL" -gt 0 ] || return 0
+	[ -e "$FIRST_PAINT_FLAG" ] && return 0
+
+	set -- "$MUOS_RUN_DIR/boot"/start_*.status
+	[ -e "$1" ] || return 0
+
+	BOOT_INIT_DONE=$#
+	[ "$BOOT_INIT_DONE" -gt "$BOOT_INIT_TOTAL" ] && BOOT_INIT_DONE=$BOOT_INIT_TOTAL
+	BOOT_PROGRESS $((BOOT_PROGRESS_FLOOR + BOOT_INIT_DONE * BOOT_PROGRESS_INIT_SHARE / BOOT_INIT_TOTAL))
+}
+
+WAIT_FOR_FIRST_PAINT() {
+	WAIT_FOR_PATH $((${1:-200} * 50)) "$FIRST_PAINT_FLAG"
 }
 
 BOOT_PROGRESS_SMOOTH() {
@@ -256,6 +304,7 @@ EXEC_MUX() {
 	[ -n "$GOBACK" ] && echo "$GOBACK" >"$ACT_GO"
 
 	if [ "$MODULE" = "muxfrontend" ]; then
+		[ -e "$FIRST_PAINT_FLAG" ] || BOOT_PROGRESS "$BOOT_PROGRESS_FRONTEND"
 		RESTORE_AUDIO_VOLUME &
 	else
 		RESTORE_AUDIO_VOLUME

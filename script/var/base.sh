@@ -22,6 +22,7 @@ MUOS_LOG_BIN="/opt/muos/frontend/tool/mulog"
 MUOS_RGB_BIN="/opt/muos/frontend/tool/murgb"
 MUOS_TRACK_BIN="/opt/muos/frontend/tool/mutrack"
 MUOS_VAR_BIN="/opt/muos/frontend/tool/muvarctl"
+MUOS_WAIT_BIN="/opt/muos/frontend/tool/muwait"
 MUOS_RUN_DIR="/run/muos"
 MUOS_SHARE_DIR="/opt/muos/share"
 MUOS_STORE_DIR="$MUOS_RUN_DIR/storage"
@@ -139,4 +140,44 @@ RTC_WAKE() {
 	RTC_DIR=$(RTC_CLOCK)
 	RTC_DIR="/sys/class/rtc/${RTC_DIR##*/}"
 	[ -e "$RTC_DIR/wakealarm" ] && printf '%s' "$RTC_DIR"
+}
+
+WAIT_FOR_PATH() {
+	[ -x "$MUOS_WAIT_BIN" ] && {
+		"$MUOS_WAIT_BIN" "$@"
+		return
+	}
+
+	WAIT_PATH_CONTENT=0
+	WAIT_PATH_TEXT=
+	while :; do
+		case "$1" in
+			-s) WAIT_PATH_CONTENT=1 ;;
+			-e)
+				WAIT_PATH_TEXT=$2
+				shift
+				;;
+			*) break ;;
+		esac
+		shift
+	done
+
+	WAIT_PATH_LEFT=$1
+	shift
+	while :; do
+		for WAIT_PATH in "$@"; do
+			[ -e "$WAIT_PATH" ] || continue
+			[ "$WAIT_PATH_CONTENT" = 1 ] && [ ! -s "$WAIT_PATH" ] && continue
+			if [ -n "$WAIT_PATH_TEXT" ]; then
+				WAIT_PATH_LINE=
+				IFS= read -r WAIT_PATH_LINE <"$WAIT_PATH" 2>/dev/null
+				WAIT_PATH_LINE=${WAIT_PATH_LINE%"$(printf '\r')"}
+				[ "$WAIT_PATH_LINE" = "$WAIT_PATH_TEXT" ] || continue
+			fi
+			return 0
+		done
+		[ "$WAIT_PATH_LEFT" -gt 0 ] || return 1
+		sleep 0.1
+		WAIT_PATH_LEFT=$((WAIT_PATH_LEFT - 100))
+	done
 }

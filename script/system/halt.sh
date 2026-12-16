@@ -113,7 +113,7 @@ STOP_DIR() {
 	done
 }
 
-/opt/muos/script/init/S80pipewire.sh store
+/opt/muos/script/init/S80audio.sh store
 SET_SAVED_AUDIO_VOLUME "$(GET_BOOT_AUDIO_VOLUME)"
 VOLUME_RAMP down
 

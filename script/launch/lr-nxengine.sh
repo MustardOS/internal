@@ -30,6 +30,9 @@ if [ "$GREENLIGHT" -eq 1 ]; then
 	set -- -v -f
 	[ -n "$RA_ARGS" ] && set -- "$@" "$RA_ARGS"
 	retroarch "$@" -L "$MUOS_SHARE_DIR/core/nxengine_libretro.so" "$DOUK_BIOS"
+	RC=$?
 
 	[ "$IS_SWAP" -eq 1 ] && DETECT_CONTROL_SWAP
+
+	exit "$RC"
 fi

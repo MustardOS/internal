@@ -191,5 +191,8 @@ case "$CORE" in
 esac
 
 HOME="$EMUDIR" ./mupen64plus --corelib ./libmupen64plus.so.2.0.0 --configdir . "$@" "$FILE"
+RC=$?
 
 [ -n "$ZIP_TMPDIR" ] && rm -rf "$ZIP_TMPDIR"
+
+exit "$RC"

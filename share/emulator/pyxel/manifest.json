@@ -15,8 +15,7 @@
           "pyxel": {
             "name": "Pyxel",
             "core": "ext-pyxel",
-            "launcher": "pyxel.sh",
-            "stage_overlay": 1
+            "launcher": "pyxel.sh"
           }
         }
       }

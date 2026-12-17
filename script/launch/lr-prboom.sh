@@ -1,11 +1,9 @@
 #!/bin/sh
 
-. /opt/muos/script/var/stage.sh
 . /opt/muos/script/var/boot.sh
 . /opt/muos/script/var/retro.sh
 . /opt/muos/script/var/launch.sh
 
-SETUP_STAGE_OVERLAY
 SETUP_SDL_ENVIRONMENT
 
 SET_VAR "system" "foreground_process" "retroarch"

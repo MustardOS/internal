@@ -1,11 +1,9 @@
 #!/bin/sh
 
-. /opt/muos/script/var/stage.sh
 . /opt/muos/script/var/storage.sh
 . /opt/muos/script/var/launch.sh
 
-SETUP_STAGE_OVERLAY
-SETUP_SDL_ENVIRONMENT skip_blitter keep_cursor
+SETUP_SDL_ENVIRONMENT skip_blitter
 
 SET_VAR "system" "foreground_process" "scummvm"
 

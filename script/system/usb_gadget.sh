@@ -17,11 +17,12 @@ GSTR="$GADGET/strings/0x409"
 FFS_ROOT="/dev/usb-ffs"
 LINK_FFS="$FFS_ROOT/mulink"
 READ_VAR UDC "device" "board/udc"
+READ_VAR BOARD_NAME "device" "board/name"
 
 PID_FILE="$MUOS_RUN_DIR/usb_gadget.pid"
-MUADB_BIN=${MUADB_BIN:-"/opt/muos/frontend/daemon/muadb"}
+ADBD_BIN=${ADBD_BIN:-"/usr/bin/adbd"}
 MUMTP_BIN=${MUMTP_BIN:-"/opt/muos/frontend/daemon/mumtp"}
-MUADB_ENV=${MUADB_ENV:-"$MUOS_SHARE_DIR/conf/adb-env.sh"}
+ADBD_ENV=${ADBD_ENV:-"$MUOS_SHARE_DIR/conf/adb-env.sh"}
 MUMTP_CONF_SOURCE=${MUMTP_CONF_SOURCE:-"$MUOS_SHARE_DIR/conf/mumtp.conf"}
 MUMTP_CONF_TARGET=${MUMTP_CONF_TARGET:-"$MUOS_RUN_DIR/mumtp.conf"}
 
@@ -55,9 +56,12 @@ USB_MANUFACTURER() {
 	echo MustardOS
 }
 
+USB_MODEL() {
+	printf '%s\n' "$BOARD_NAME" | tr '[:lower:]_-' '[:upper:]  ' | awk '{$1=$1;print}'
+}
+
 USB_PRODUCT() {
-	MODEL=$(tr '[:lower:]_-' '[:upper:]  ' </opt/muos/device/config/board/name | awk '{$1=$1;print}')
-	printf 'MustardOS - %s\n' "$MODEL"
+	printf 'MustardOS - %s\n' "$(USB_MODEL)"
 }
 
 UPDATE_GADGET_IDENTITY() {
@@ -193,9 +197,10 @@ UMOUNT_FFS() {
 START_DAEMON_PROC() {
 	case "$1" in
 		adb)
-			[ -x "$MUADB_BIN" ] || return 1
-			IS_RUNNING muadb && return 0
-			ENV="$MUADB_ENV" "$MUADB_BIN" &
+			[ -x "$ADBD_BIN" ] || return 1
+			IS_RUNNING adbd && return 0
+			ENV="$ADBD_ENV" ADBD_PRODUCT_NAME="$(USB_MANUFACTURER)" ADBD_PRODUCT_MODEL="$(USB_MODEL)" \
+				ADBD_PRODUCT_DEVICE="$BOARD_NAME" "$ADBD_BIN" &
 			renice 0 -p $! >/dev/null 2>&1
 			;;
 		mtp)
@@ -212,14 +217,12 @@ START_DAEMON_PROC() {
 }
 
 STOP_DAEMONS() {
-	if IS_RUNNING muadb; then killall -q muadb; fi
 	if IS_RUNNING adbd; then killall -q adbd; fi
 	if IS_RUNNING mumtp; then killall -q mumtp; fi
 	if IS_RUNNING umtprd; then killall -q umtprd; fi
 
 	sleep 0.25
 
-	IS_RUNNING muadb && killall -q -KILL muadb
 	IS_RUNNING adbd && killall -q -KILL adbd
 	IS_RUNNING mumtp && killall -q -KILL mumtp
 	IS_RUNNING umtprd && killall -q -KILL umtprd
@@ -239,7 +242,7 @@ CURRENT_FUNCTION() {
 
 DAEMON_UP() {
 	case "$1" in
-		adb) pidof muadb >/dev/null 2>&1 ;;
+		adb) pidof adbd >/dev/null 2>&1 ;;
 		mtp) pidof mumtp >/dev/null 2>&1 ;;
 		*) return 1 ;;
 	esac
@@ -247,7 +250,7 @@ DAEMON_UP() {
 
 FUNCTION_AVAILABLE() {
 	case "$1" in
-		adb) [ -x "$MUADB_BIN" ] ;;
+		adb) [ -x "$ADBD_BIN" ] ;;
 		mtp) [ -x "$MUMTP_BIN" ] ;;
 		none) return 0 ;;
 		*) return 1 ;;
@@ -582,10 +585,10 @@ CMD_STATUS() {
 		fi
 	done
 
-	if IS_RUNNING muadb; then
-		printf "muadb: running\n"
+	if IS_RUNNING adbd; then
+		printf "adbd: running\n"
 	else
-		printf "muadb: stopped\n"
+		printf "adbd: stopped\n"
 	fi
 
 	if IS_RUNNING mumtp; then

@@ -7,8 +7,7 @@
             "name": "Drastic Legacy - Standalone",
             "core": "ext-drastic-legacy",
             "launcher": "drastic-legacy.sh",
-            "extra": 1,
-            "stage_overlay": 1
+            "extra": 1
           }
         }
       }

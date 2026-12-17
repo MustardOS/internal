@@ -1,10 +1,8 @@
 #!/bin/sh
 
-. /opt/muos/script/var/stage.sh
 . /opt/muos/script/var/retro.sh
 . /opt/muos/script/var/launch.sh
 
-SETUP_STAGE_OVERLAY
 # Keep the fbdev scanout blitter enabled for stable panel cadence.  RetroArch
 # and Pickles both perform their own rendering and do not require this bypass.
 SETUP_SDL_ENVIRONMENT skip_blitter

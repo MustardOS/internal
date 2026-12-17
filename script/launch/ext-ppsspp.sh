@@ -1,12 +1,10 @@
 #!/bin/sh
 
-. /opt/muos/script/var/stage.sh
 . /opt/muos/script/var/display.sh
 . /opt/muos/script/var/launch.sh
 
 PPSSPP_DIR="$MUOS_SHARE_DIR/emulator/ppsspp"
 
-SETUP_STAGE_OVERLAY
 SETUP_SDL_ENVIRONMENT
 
 RESET_GRAPHICS_BACKEND() {

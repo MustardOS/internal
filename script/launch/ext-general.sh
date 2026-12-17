@@ -1,17 +1,12 @@
 #!/bin/sh
 
-. /opt/muos/script/var/stage.sh
 . /opt/muos/script/var/display.sh
 . /opt/muos/script/var/launch.sh
-
-if [ "$CORE" != "external" ]; then
-	SETUP_STAGE_OVERLAY
-fi
 
 IS_32BIT=0
 grep -q '^[[:space:]]*[^#]*PORT_32BIT="Y"' "$FILE" && IS_32BIT=1
 
-SETUP_SDL_ENVIRONMENT keep_cursor
+SETUP_SDL_ENVIRONMENT
 
 SET_VAR "system" "foreground_process" "external"
 

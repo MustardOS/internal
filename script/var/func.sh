@@ -8,7 +8,6 @@ MUOS_VAR_ROOT=${MUOS_VAR_DIR:-/opt/muos/script/var}
 . "$MUOS_VAR_ROOT/base.sh"
 . "$MUOS_VAR_ROOT/config.sh"
 . "$MUOS_VAR_ROOT/input.sh"
-. "$MUOS_VAR_ROOT/stage.sh"
 . "$MUOS_VAR_ROOT/audio.sh"
 . "$MUOS_VAR_ROOT/governor.sh"
 . "$MUOS_VAR_ROOT/log.sh"

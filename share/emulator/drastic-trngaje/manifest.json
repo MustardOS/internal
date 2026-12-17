@@ -49,8 +49,7 @@
           "drastic - standalone": {
             "name": "Drastic - Standalone",
             "core": "ext-drastic",
-            "launcher": "drastic.sh",
-            "stage_overlay": 1
+            "launcher": "drastic.sh"
           }
         }
       }

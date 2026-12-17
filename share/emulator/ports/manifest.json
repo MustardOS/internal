@@ -27,14 +27,12 @@
           "frotz": {
             "name": "Frotz",
             "core": "ext-frotz",
-            "launcher": "frotz.sh",
-            "stage_overlay": 1
+            "launcher": "frotz.sh"
           },
           "portoverlay": {
             "name": "PortOverlay",
             "core": "ext-gen-overlay",
-            "launcher": "general.sh",
-            "stage_overlay": 1
+            "launcher": "general.sh"
           },
           "terminal": {
             "name": "Terminal",

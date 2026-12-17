@@ -158,15 +158,6 @@ ENSURE_REMOVED_SYNC "$SAA_GO"
 ENSURE_REMOVED_SYNC "$SAG_GO"
 ENSURE_REMOVED_SYNC "$SAR_GO"
 
-# Set the chosen colour filter of content to our stage overlay path.
-APPLY_OPTIONAL_FILE "$FLT_GO" "$MUOS_RUN_DIR/overlay.filter" "Overlay Filter"
-
-# Set the chosen shader of content.
-APPLY_OPTIONAL_FILE "$SHD_GO" "$MUOS_RUN_DIR/overlay.shader" "Overlay Shader"
-
-# Set the chosen overlay alpha/anchor/scale options of content.
-APPLY_OPTIONAL_FILE "$OVO_GO" "$MUOS_RUN_DIR/overlay.options" "Overlay Options"
-
 # Pickles and RetroArch run the same Libretro cores, so both read the libretro group in the system's
 # definition file and the tag on the stored assignment says which runtime drives the fella.
 CORE_JSON=$(CORE_MANIFEST_FILE "$ASSIGN") || CORE_JSON="$CORE_MANIFEST_DIR/$ASSIGN.json"

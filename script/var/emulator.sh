@@ -44,7 +44,7 @@ INSTALL_BIN() {
 	fi
 }
 
-# Install a binary packed inside a versioned tar.gz if its MD5 differs from the installed copy.
+# Install a binary packed inside a versioned tar if its MD5 differs from the installed copy.
 INSTALL_ARCHIVE() {
 	ARCHIVE="$1"
 	MD5_FILE="$2"
@@ -65,7 +65,7 @@ INSTALL_ARCHIVE() {
 	[ "$CURRENT_MD5" = "$EXPECTED_MD5" ] && return 0
 
 	_INST_TMP=$(mktemp -d "${INSTALL_DIR}/tmp.XXXXXX") || return 1
-	gzip -dc -- "$ARCHIVE" | tar -xf - -C "$_INST_TMP"
+	tar -xf "$ARCHIVE" -C "$_INST_TMP"
 
 	SRC_BIN=$(find "$_INST_TMP" -maxdepth 1 -type f -name "$GLOB" | head -n 1)
 
@@ -97,12 +97,12 @@ RUN_EMULATOR_MAINTENANCE() {
 	RA_PID=$!
 
 	PPSSPP_DIR="$MUOS_SHARE_DIR/emulator/ppsspp"
-	INSTALL_ARCHIVE "${PPSSPP_DIR}/PPSSPP-${EMU_VER}.tar.gz" "${PPSSPP_DIR}/PPSSPP-${EMU_VER}.md5" \
+	INSTALL_ARCHIVE "${PPSSPP_DIR}/PPSSPP-${EMU_VER}.tar" "${PPSSPP_DIR}/PPSSPP-${EMU_VER}.md5" \
 		"$PPSSPP_DIR" "PPSSPP-*" "${PPSSPP_DIR}/PPSSPP" &
 	PPSSPP_PID=$!
 
 	SCUMMVM_DIR="$MUOS_SHARE_DIR/emulator/scummvm"
-	INSTALL_ARCHIVE "${SCUMMVM_DIR}/scummvm-${EMU_VER}.tar.gz" "${SCUMMVM_DIR}/scummvm-${EMU_VER}.md5" \
+	INSTALL_ARCHIVE "${SCUMMVM_DIR}/scummvm-${EMU_VER}.tar" "${SCUMMVM_DIR}/scummvm-${EMU_VER}.md5" \
 		"$SCUMMVM_DIR" "scummvm-*" "${SCUMMVM_DIR}/scummvm" &
 	SCUMMVM_PID=$!
 

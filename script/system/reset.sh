@@ -84,6 +84,15 @@ if [ -d "$INIT_DIR" ]; then
 	rm -rf "$INIT_DIR"
 fi
 
+INIT_LIST="$MUOS_SHARE_DIR/archive/muos.init.list"
+if [ -f "$INIT_LIST" ]; then
+	while IFS="$(printf '\t')" read -r INIT_FROM INIT_TO; do
+		[ -n "$INIT_TO" ] || continue
+		mkdir -p "$ROM_MOUNT/${INIT_TO%/*}"
+		cp -f "$MUOS_SHARE_DIR/$INIT_FROM" "$ROM_MOUNT/$INIT_TO"
+	done <"$INIT_LIST"
+fi
+
 # Windows and macOS cannot read an ext filesystem, so the drive name and icons would never be shown
 case "$ROM_TYPE" in
 	ext2 | ext3 | ext4) rm -f "$ROM_MOUNT/autorun.inf" "$ROM_MOUNT/muoslogo.ico" "$ROM_MOUNT/.VolumeIcon.icns" ;;

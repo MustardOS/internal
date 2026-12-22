@@ -186,9 +186,15 @@ RESCAN_SDIO() {
 	RF_CTRL="/sys/devices/virtual/misc/sunxi-wlan/rf-ctrl"
 	SDIO_CARD="/sys/bus/mmc/devices/mmc2:0001"
 
-	READ_VAR DEVICE_NETWORK_SDIO_RESCAN "device" "network/sdio_rescan"
+	# Only the H700 boards with the RTL8821CS
+	READ_VAR BOARD_NAME "device" "board/name"
+	case "$BOARD_NAME" in
+		rg34xx-h | rg34xx-sp | rg35xx-h | rg35xx-plus | rg35xx-pro | rg35xx-sp | rg40xx-h | rg40xx-v | rgcubexx-h | rgsp) ;;
+		*) return 1 ;;
+	esac
+
 	READ_VAR DEVICE_NETWORK_KEEP_MODULE "device" "network/keep_module"
-	[ "$DEVICE_NETWORK_SDIO_RESCAN" = 1 ] && [ "$DEVICE_NETWORK_KEEP_MODULE" = 1 ] || return 1
+	[ "$DEVICE_NETWORK_KEEP_MODULE" = 1 ] || return 1
 	[ -w "$RF_CTRL/power_state" ] && [ -w "$RF_CTRL/scan_device" ] || return 1
 	MODULE_LOADED "$NET_NAME" && [ ! -d "$SDIO_CARD" ] || return 1
 

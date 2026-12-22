@@ -29,6 +29,7 @@ READ_VAR NET_NAME "device" "network/name"
 READ_VAR NET_COMPAT "config" "settings/network/compat"
 READ_VAR MAX_WAIT "config" "settings/network/wait_timer"
 READ_VAR RETRIES "config" "settings/network/con_retry"
+READ_VAR MOD_RETRY "config" "settings/network/mod_retry"
 RETRY_DELAY="${RETRY_DELAY:-2}"
 
 READ_VAR CONNECT_ON_BOOT "config" "settings/network/boot"
@@ -179,6 +180,41 @@ WAIT_FOR_SDIO() {
 	done
 
 	return 1
+}
+
+RESCAN_SDIO() {
+	RF_CTRL="/sys/devices/virtual/misc/sunxi-wlan/rf-ctrl"
+	SDIO_CARD="/sys/bus/mmc/devices/mmc2:0001"
+
+	READ_VAR DEVICE_NETWORK_SDIO_RESCAN "device" "network/sdio_rescan"
+	READ_VAR DEVICE_NETWORK_KEEP_MODULE "device" "network/keep_module"
+	[ "$DEVICE_NETWORK_SDIO_RESCAN" = 1 ] && [ "$DEVICE_NETWORK_KEEP_MODULE" = 1 ] || return 1
+	[ -w "$RF_CTRL/power_state" ] && [ -w "$RF_CTRL/scan_device" ] || return 1
+	MODULE_LOADED "$NET_NAME" && [ ! -d "$SDIO_CARD" ] || return 1
+
+	# The module is never removed on these boards, so a reload will not probe the chip
+	# again if it missed the first probe... power cycle it and ask for a rescan instead.
+	# Bluetooth and the network start can both land here, so only one does it at a time.
+	exec 8>"$MUOS_RUN_DIR/sdio_rescan.lock"
+	flock -x 8
+
+	RESCAN_TRY=0
+	while [ ! -d "$SDIO_CARD" ] && [ "$RESCAN_TRY" -lt "${MOD_RETRY:-1}" ]; do
+		RESCAN_TRY=$((RESCAN_TRY + 1))
+		LOG_WARN "$0" 0 "NETWORK" "SDIO card missing, power cycling the chip ($RESCAN_TRY/${MOD_RETRY:-1})"
+
+		echo 0 >"$RF_CTRL/power_state"
+		sleep 2
+		echo 1 >"$RF_CTRL/power_state"
+		sleep 1
+		echo 1 >"$RF_CTRL/scan_device"
+
+		WAIT_FOR_SDIO
+	done
+
+	exec 8>&-
+
+	[ -d "$SDIO_CARD" ]
 }
 
 NORMALISE_MODULE_NAME() {
@@ -360,10 +396,13 @@ LOAD_MODULE() {
 
 	READ_VAR DEVICE_NETWORK_SDIO_WAIT "device" "network/sdio_wait"
 	if [ "${NET_COMPAT:-0}" -eq 1 ] && [ "$DEVICE_NETWORK_SDIO_WAIT" = 1 ]; then
-		WAIT_FOR_SDIO || return 1
+		WAIT_FOR_SDIO || RESCAN_SDIO || return 1
 	fi
 
 	NET_IFACE_TMP=$(WAIT_FOR_IFACE_SCAN "$NET_IFACE")
+	if [ -z "$NET_IFACE_TMP" ] && RESCAN_SDIO; then
+		NET_IFACE_TMP=$(WAIT_FOR_IFACE_SCAN "$NET_IFACE")
+	fi
 	if [ -n "$NET_IFACE_TMP" ]; then
 		NET_IFACE="$NET_IFACE_TMP"
 		IFCE="$NET_IFACE_TMP"

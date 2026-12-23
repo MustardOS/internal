@@ -187,11 +187,7 @@ RESCAN_SDIO() {
 	SDIO_CARD="/sys/bus/mmc/devices/mmc2:0001"
 
 	# Only the H700 boards with the RTL8821CS
-	READ_VAR BOARD_NAME "device" "board/name"
-	case "$BOARD_NAME" in
-		rg34xx-h | rg34xx-sp | rg35xx-h | rg35xx-plus | rg35xx-pro | rg35xx-sp | rg40xx-h | rg40xx-v | rgcubexx-h | rgsp) ;;
-		*) return 1 ;;
-	esac
+	[ "$NET_NAME" = "8821cs" ] || return 1
 
 	READ_VAR DEVICE_NETWORK_KEEP_MODULE "device" "network/keep_module"
 	[ "$DEVICE_NETWORK_KEEP_MODULE" = 1 ] || return 1

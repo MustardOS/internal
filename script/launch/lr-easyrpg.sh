@@ -37,5 +37,8 @@ else
 fi
 
 nice --20 retroarch -v -f $RA_ARGS -L "$MUOS_SHARE_DIR/core/easyrpg_libretro.so" "$LAUNCH_PATH"
+RC=$?
 
 [ "$IS_SWAP" -eq 1 ] && DETECT_CONTROL_SWAP
+
+exit "$RC"

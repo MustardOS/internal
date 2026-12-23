@@ -479,6 +479,8 @@
             }
             if (!item.link && item.directory) {
                 toolSlots[1] = action("Download", () => downloadArchive([item], item.name));
+            } else if (!item.link && item.private) {
+                toolSlots[1] = action("Download", () => downloadPrivate(item, relative));
             } else if (!item.link) {
                 const text = t("Download");
                 const download = make("a", "link file-action");
@@ -614,6 +616,7 @@
 
     async function openText(item, relative, editable) {
         try {
+            if (item.private && !await MU.ensureUnlocked()) return;
             const response = await fetchAuthed(endpoint("download", relative), {cache: "no-store"});
             if (!response.ok) throw await responseError(response);
             const content = await response.text();
@@ -1037,6 +1040,27 @@
         return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
     }
 
+    async function downloadPrivate(item, relative) {
+        const {id} = current;
+        const source = endpoint("pass", relative);
+        try {
+            if (!await MU.ensureUnlocked()) return;
+            const {pass} = await api(source, {method: "POST"});
+            startDownload(endpointFor(id, "pass-download", pass), item.name);
+        } catch (error) {
+            showToast(error.message, "bad");
+        }
+    }
+
+    function startDownload(address, name) {
+        const link = document.createElement("a");
+        link.href = address;
+        link.download = name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+    }
+
     async function downloadSelectedItems() {
         const chosen = selectedItems();
         if (!current || chosen.length < 2 || chosen.some((item) => item.link)) return;
@@ -1082,12 +1106,7 @@
 
             fill.style.width = "100%";
             note.textContent = t("Archive ready. Download starting...");
-            const link = document.createElement("a");
-            link.href = jobEndpoint("archive-download", started.job);
-            link.download = downloadName;
-            document.body.append(link);
-            link.click();
-            link.remove();
+            startDownload(jobEndpoint("archive-download", started.job), downloadName);
             completeTransfer(row, "Download started");
             return true;
         } catch (error) {

@@ -34,6 +34,8 @@ ALL_DONE() {
 	exit "${1:-0}"
 }
 
+UPDATE_SPARE_BYTES=16777216
+
 REJECT_UNSAFE_ARCHIVE() {
 	"$MUOS_LOG_BIN" error "$0" 0 "EXTRACT" "$(printf "Rejected archive with unsafe paths: '%s'" "${1##*/}")"
 	TASK_ERROR "archive_unsafe" "$(printf "Archive blocked: '%s' contains unsafe file paths" "${1##*/}")"
@@ -139,6 +141,20 @@ STAGE_UPDATE_WITHOUT_MANIFEST() {
 	UPDATE_INSTALL_MODE=direct
 }
 
+UPDATE_FITS() {
+	CACHE_ARCHIVE_LIST "$ARCHIVE" || return 0
+	UPDATE_NEW="$(awk 'NR > 3 && NF > 3 && $1 ~ /^[0-9]+$/ && $4 !~ /^mnt\// { n += $1 } END { printf "%.0f", n }' "$ARCHIVE_LIST_CACHE_FILE")"
+	UPDATE_OLD="$(cd / && grep -v '^mnt/' "$UPDATE_STAGE/manifest-files" | tr '\n' '\0' | xargs -0 stat -c %s 2>/dev/null | awk '{ n += $1 } END { printf "%.0f", n }')"
+	[ "$(BYTES_FREE /)" -ge "$((${UPDATE_NEW:-0} - ${UPDATE_OLD:-0} + UPDATE_SPARE_BYTES))" ]
+}
+
+UPDATE_PLACE() {
+	case "$2" in
+		/mnt/*) /opt/muos/script/system/replace.sh "$1" "$2" ;;
+		*) mv -f "$1" "$2" ;;
+	esac
+}
+
 INSTALL_UPDATE() {
 	if [ "${UPDATE_INSTALL_MODE:-staged}" = "direct" ]; then
 		if grep -qx 'manifest\.sha256' "$UPDATE_STAGE/archive-entries"; then
@@ -160,8 +176,11 @@ INSTALL_UPDATE() {
 			UPDATE_DEST="/$UPDATE_FILE"
 			UPDATE_PARENT="${UPDATE_DEST%/*}"
 			[ -n "$UPDATE_PARENT" ] || UPDATE_PARENT=/
-			mkdir -p "$UPDATE_PARENT" || exit 1
-			cp -p "$UPDATE_SOURCE" "$UPDATE_DEST" || exit 1
+			[ -d "$UPDATE_PARENT" ] || mkdir -p "$UPDATE_PARENT" || exit 1
+			if ! cp -p "$UPDATE_SOURCE" "$UPDATE_DEST.update" || ! UPDATE_PLACE "$UPDATE_DEST.update" "$UPDATE_DEST"; then
+				rm -f "$UPDATE_DEST.update"
+				exit 1
+			fi
 		done <"$UPDATE_STAGE/manifest-files"
 	)
 }
@@ -437,6 +456,13 @@ case "$ARCHIVE_NAME" in
 				[ -n "${UPDATE_STAGE:-}" ] && rm -rf "$UPDATE_STAGE"
 				ALL_DONE 1
 			fi
+		fi
+
+		if ! UPDATE_FITS; then
+			LOG_ERROR "$0" 0 "EXTRACT" "Not enough free space on the system partition for the update"
+			TASK_ERROR "no_space" "There is not enough free space to install the update."
+			rm -rf "$UPDATE_STAGE"
+			ALL_DONE 1
 		fi
 
 		TASK_PROGRESS 0 0

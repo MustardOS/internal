@@ -292,7 +292,8 @@ SHOW_MESSAGE() {
 EXEC_MUX() {
 	READ_VAR CONFIG_BOOT_DEVICE_MODE "config" "boot/device_mode"
 	if [ "$CONFIG_BOOT_DEVICE_MODE" -eq 1 ]; then
-		while [ ! -f "$MUOS_RUN_DIR/hdmi_mode" ]; do sleep 0.05; done
+		WAIT_FOR_PATH 10000 "$MUOS_RUN_DIR/hdmi_mode" ||
+			LOG_WARN "$0" 0 "FRONTEND" "The HDMI switch did not finish, starting anyway"
 	fi
 
 	[ -f "$SAFE_QUIT" ] && rm -f "$SAFE_QUIT"
@@ -319,7 +320,8 @@ EXEC_MUX() {
 		return "$MODULE_RC"
 	fi
 
-	while [ ! -f "$SAFE_QUIT" ]; do sleep 0.05; done
+	WAIT_FOR_PATH 1000 "$SAFE_QUIT" ||
+		LOG_WARN "$0" 0 "FRONTEND" "$MODULE exited without a clean quit"
 }
 
 # Prints current system uptime in hundredths of a second. Unlike date or

@@ -4,7 +4,6 @@
 
 DETAIL_FILE="$LANDING_STATE/detail.json"
 DETAIL_USAGE_DIR="$MUOS_RUN_DIR/battery_usage"
-DETAIL_CATEGORIES="signature provenance scripts frontend device kernel modules dtb ramdisk bootloader boot_resources"
 
 DETAIL_SERIAL=
 DETAIL_STATIC=null

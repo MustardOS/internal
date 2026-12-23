@@ -1,7 +1,7 @@
 #!/bin/sh
 
 PS1='[\w]\$ '
-export LANG=UTF-8
+export LANG=C.UTF-8
 
 . /opt/muos/script/var/service.sh
 

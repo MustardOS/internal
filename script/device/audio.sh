@@ -20,6 +20,8 @@ READ_VAR OVD "config" "settings/advanced/overdrive"
 [ -n "$INC" ] || INC=1
 [ "$OVD" = "1" ] && MAX=200
 
+CUR=
+
 GET_STATE() {
 	AUDIO_VOLUME_STATE
 }
@@ -35,7 +37,11 @@ NORMALISE_VALUE() {
 SET_CURRENT() {
 	NORMALISE_VALUE "$1"
 
-	AUDIO_SET_VOLUME "$VALUE"
+	if [ "$VALUE" = "$CUR" ] || [ "${MUOS_VOLUME_RESTORE:-0}" = "1" ]; then
+		AUDIO_FORCE_VOLUME "$VALUE"
+	else
+		AUDIO_SET_VOLUME "$VALUE"
+	fi
 	[ "${2:-1}" = "0" ] || AUDIO_SET_MUTE 0
 
 	SET_SAVED_AUDIO_VOLUME "$VALUE"

@@ -376,6 +376,17 @@ START_PIPEWIRE() {
 	return 0
 }
 
+CONFIRM_VOLUME() {
+	sleep 2
+
+	STATE=$(AUDIO_VOLUME_STATE)
+	WANT=$(GET_SAVED_AUDIO_VOLUME)
+	[ -n "$STATE" ] && [ "${STATE% *}" != "$WANT" ] || return 0
+
+	LOG_WARN "$0" 0 "PIPEWIRE" "Volume moved to ${STATE% *}% after start, restoring $WANT%"
+	MUOS_VOLUME_RESTORE=1 /opt/muos/script/device/audio.sh "$WANT"
+}
+
 FINALISE_AUDIO() {
 	USE_SAVED=${1:-0}
 	TARGET_NAME=$(GET_TARGET_NODE)
@@ -441,14 +452,7 @@ FINALISE_AUDIO() {
 	esac
 
 	APPLY_VOL=${RUNTIME_PERCENT:-$SAVED_VOL}
-	if [ "${WP_MINOR:-0}" -ge 5 ]; then
-		# WirePlumber 5+
-		WPCTL_VOL=$(awk "BEGIN { printf \"%.2f\", ${APPLY_VOL}/100 }")
-		wpctl set-volume @DEFAULT_AUDIO_SINK@ "$WPCTL_VOL" >/dev/null 2>&1
-	else
-		# WirePlumber 4
-		wpctl set-volume @DEFAULT_AUDIO_SINK@ "${APPLY_VOL}%" >/dev/null 2>&1
-	fi
+	AUDIO_FORCE_VOLUME "$APPLY_VOL"
 
 	ENABLE_DEVICE_AMP
 	sleep 0.1
@@ -457,6 +461,7 @@ FINALISE_AUDIO() {
 	SET_VAR "device" "audio/ready" "1"
 
 	LOG_SUCCESS "$0" 0 "PIPEWIRE" "Audio finalised (node=$DEF_ID, volume=$APPLY_VOL%)"
+	[ "${BOOT_CONSOLE_MODE:-0}" -eq 1 ] || CONFIRM_VOLUME >/dev/null 2>&1 &
 	return 0
 }
 

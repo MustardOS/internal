@@ -79,6 +79,16 @@ AUDIO_SET_VOLUME() {
 	[ -e "$ALSA_MUTE_FILE" ] || ALSA_APPLY_VOLUME "$1"
 }
 
+AUDIO_FORCE_VOLUME() {
+	if [ "$1" -gt 0 ]; then
+		AUDIO_SET_VOLUME "$(($1 - 1))"
+	else
+		AUDIO_SET_VOLUME 1
+	fi
+
+	AUDIO_SET_VOLUME "$1"
+}
+
 AUDIO_VOLUME_STATE() {
 	if AUDIO_USES_PIPEWIRE; then
 		wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null |

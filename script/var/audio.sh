@@ -272,6 +272,8 @@ OUTPUT_VOLUME_NAME() {
 }
 
 STOP_STRAY_GPTOKEYB() {
+	pgrep '^gptokeyb2?$' >/dev/null 2>&1 || return 0
+
 	for GPTK_NAME in gptokeyb gptokeyb2; do
 		pgrep "^$GPTK_NAME\$" >/dev/null 2>&1 || continue
 

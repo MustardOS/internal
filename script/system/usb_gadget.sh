@@ -414,6 +414,40 @@ ENSURE_DESIRED_STATE() {
 	esac
 }
 
+NOTE_STEADY() {
+	STEADY_PID=
+	STEADY_SETTING=$CONFIG_SETTINGS_ADVANCED_USB_FUNCTION
+
+	case "$STEADY_SETTING" in
+		1) STEADY_FUNCTION=adb STEADY_OTHER=mtp STEADY_DAEMON=adbd ;;
+		2) STEADY_FUNCTION=mtp STEADY_OTHER=adb STEADY_DAEMON=mumtp ;;
+		*) return 0 ;;
+	esac
+
+	STEADY_PID=$(pidof "$STEADY_DAEMON" 2>/dev/null)
+	STEADY_PID=${STEADY_PID%% *}
+}
+
+STILL_STEADY() {
+	[ -n "$STEADY_PID" ] || return 1
+
+	READ_VAR CONFIG_SETTINGS_ADVANCED_USB_FUNCTION "config" "settings/advanced/usb_function"
+	[ "$CONFIG_SETTINGS_ADVANCED_USB_FUNCTION" = "$STEADY_SETTING" ] || return 1
+
+	[ -r "/proc/$STEADY_PID/comm" ] || return 1
+	IFS= read -r STEADY_NAME <"/proc/$STEADY_PID/comm" || return 1
+	[ "$STEADY_NAME" = "$STEADY_DAEMON" ] || return 1
+
+	[ -L "$GCFG/ffs.$STEADY_FUNCTION" ] && [ ! -L "$GCFG/ffs.$STEADY_OTHER" ] || return 1
+	[ -e "$FFS_ROOT/$STEADY_FUNCTION/ep1" ] || return 1
+
+	STEADY_BOUND=
+	IFS= read -r STEADY_BOUND <"$GADGET/UDC"
+	[ -n "$STEADY_BOUND" ] || return 1
+
+	SET_OTG_USB_ROLE "$STEADY_SETTING"
+}
+
 ACQUIRE_PIDFILE() {
 	mkdir -p "$(dirname "$PID_FILE")" 2>/dev/null
 
@@ -453,6 +487,7 @@ WATCHDOG_LOOP() {
 	STEADY_INTERVAL="5"
 	STALL_REBIND_SECS="10"
 	STALL_COUNT=0
+	STEADY_PID=
 
 	WAIT_FOR_LINK_RELEASE
 
@@ -472,10 +507,16 @@ WATCHDOG_LOOP() {
 			continue
 		}
 
-		ENSURE_DESIRED_STATE
-		ENSURE_RESULT=$?
-		[ "$ENSURE_RESULT" -ne 2 ] || exit 1
-		STATE="$(READ_UDC_STATE)"
+		STILL_STEADY || {
+			ENSURE_DESIRED_STATE
+			ENSURE_RESULT=$?
+			[ "$ENSURE_RESULT" -ne 2 ] || exit 1
+			READ_VAR CONFIG_SETTINGS_ADVANCED_USB_FUNCTION "config" "settings/advanced/usb_function"
+			NOTE_STEADY
+		}
+
+		STATE=unknown
+		[ ! -r "/sys/class/udc/$UDC/state" ] || IFS= read -r STATE <"/sys/class/udc/$UDC/state"
 		WAIT="$INTERVAL"
 
 		case "$STATE" in

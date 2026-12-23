@@ -21,6 +21,12 @@ WRITE_ATOMIC() {
 	FILE="$1"
 	VAL="$2"
 	TMP="${FILE}.tmp.$$"
+	OLD=
+
+	if [ -r "$FILE" ]; then
+		IFS= read -r OLD <"$FILE"
+		[ -n "$OLD" ] && [ "$OLD" = "$VAL" ] && return 0
+	fi
 
 	if ! { printf "%s" "$VAL" >"$TMP" && mv -f "$TMP" "$FILE"; }; then
 		rm -f "$TMP"
@@ -121,9 +127,8 @@ READ_CAPACITY() {
 }
 
 MARK_MEASUREMENT() {
-	WRITE_ATOMIC "$CONF_DIR/last_measurement_timestamp" "$1"
-	WRITE_ATOMIC "$CONF_DIR/last_measurement_uptime" "$2"
-	WRITE_ATOMIC "$CONF_DIR/last_measurement_boot" "$3"
+	WRITE_ATOMIC "$CONF_DIR/last_measurement_uptime" "$1"
+	WRITE_ATOMIC "$CONF_DIR/last_measurement_boot" "$2"
 }
 
 DO_UPDATE() {
@@ -139,7 +144,7 @@ DO_UPDATE() {
 	LAST_STATE=$(READ_FILE "$CONF_DIR/last_power_state" "")
 
 	if [ "$LAST_BOOT" != "$BOOT_NOW" ] || ! IS_UINT "$LAST_UP" || [ "$UP_NOW" -lt "$LAST_UP" ]; then
-		MARK_MEASUREMENT "$NOW_TS" "$UP_NOW" "$BOOT_NOW"
+		MARK_MEASUREMENT "$UP_NOW" "$BOOT_NOW"
 		return
 	fi
 
@@ -157,7 +162,7 @@ DO_UPDATE() {
 
 	REPAIR_LAST_CHARGED "$NOW_TS" "$TIME_ON_BATT"
 
-	MARK_MEASUREMENT "$NOW_TS" "$UP_NOW" "$BOOT_NOW"
+	MARK_MEASUREMENT "$UP_NOW" "$BOOT_NOW"
 }
 
 SYNC_RUNTIME() {
@@ -192,7 +197,7 @@ DO_EVENT() {
 
 			WRITE_ATOMIC "$CONF_DIR/was_charging" "1"
 			WRITE_ATOMIC "$CONF_DIR/last_power_state" "1"
-			MARK_MEASUREMENT "$NOW_TS" "$(GET_UPTIME)" "$(GET_BOOT_ID)"
+			MARK_MEASUREMENT "$(GET_UPTIME)" "$(GET_BOOT_ID)"
 		fi
 	else
 		WAS_CHARGING=$(READ_FILE "$CONF_DIR/was_charging" "0")
@@ -207,7 +212,7 @@ DO_EVENT() {
 			fi
 
 			WRITE_ATOMIC "$CONF_DIR/time_on_battery" "0"
-			MARK_MEASUREMENT "$NOW_TS" "$(GET_UPTIME)" "$(GET_BOOT_ID)"
+			MARK_MEASUREMENT "$(GET_UPTIME)" "$(GET_BOOT_ID)"
 			WRITE_ATOMIC "$CONF_DIR/was_charging" "0"
 			WRITE_ATOMIC "$CONF_DIR/last_power_state" "0"
 
@@ -290,7 +295,7 @@ DO_INIT() {
 		WRITE_ATOMIC "$CONF_DIR/last_power_state" "0"
 	fi
 
-	MARK_MEASUREMENT "$NOW_TS" "$(GET_UPTIME)" "$(GET_BOOT_ID)"
+	MARK_MEASUREMENT "$(GET_UPTIME)" "$(GET_BOOT_ID)"
 
 	LOG_SUCCESS "$0" 0 "BATTERY_USAGE" "Battery usage tracker initialised - starting watcher"
 

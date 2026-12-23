@@ -162,8 +162,11 @@ ENSURE_REMOVED_SYNC "$SAR_GO"
 # definition file and the tag on the stored assignment says which runtime drives the fella.
 CORE_JSON=$(CORE_MANIFEST_FILE "$ASSIGN") || CORE_JSON="$CORE_MANIFEST_DIR/$ASSIGN.json"
 
+CORE_FIELDS=
 CORE_HAS() {
-	jq -e --arg g "$CORE_GROUP" --arg c "$1" '.[$g][$c]' "$CORE_JSON" >/dev/null 2>&1
+	CORE_FIELDS=$(jq -er --arg g "$CORE_GROUP" --arg c "$1" \
+		'.[$g][$c] // empty | [(.launcher // ""), (.prep // ""), (.done // "")] | @tsv' \
+		"$CORE_JSON" 2>/dev/null)
 }
 
 SET_RUNTIME() {
@@ -193,6 +196,28 @@ LAUNCH_RUNTIME() {
 	esac
 }
 
+USE_DEFAULT_CORE() {
+	DEFAULT_FIELDS=$(jq -er '(if .runtime == "external" then "external" else "libretro" end) as $g
+		| .default as $d | .[$g][$d].core // empty | [$g, $d, .] | @tsv' "$CORE_JSON" 2>/dev/null) || return 1
+
+	IFS="$(printf '\t')" read -r DEFAULT_GROUP DEFAULT_ID DEFAULT_CORE <<-EOF
+		$DEFAULT_FIELDS
+	EOF
+	if [ "$DEFAULT_GROUP" = "external" ]; then
+		SET_RUNTIME "external" "ext-" "external"
+	elif [ ! -e "$MUOS_SHARE_DIR/core/$DEFAULT_CORE" ]; then
+		return 1
+	fi
+
+	CORE_HAS "$DEFAULT_ID" || return 1
+	LOG_WARN "$0" 0 "LAUNCH" "Core '$CORE' is no longer installed, using '$DEFAULT_CORE', the default for '$ASSIGN'"
+	CORE_ID=$DEFAULT_ID
+	CORE=$DEFAULT_CORE
+	LAUNCH=$CORE_ID
+	[ "$CORE_RUNTIME" = "retroarch" ] || LAUNCH="$CORE_PREFIX$CORE_ID"
+	printf "%s\n%s\n%s" "$NAME" "$ASSIGN" "$CORE" >"$OVL_GO"
+}
+
 LAUNCH_RUNTIME
 
 # Only swap runtimes when the manifest can be read, otherwise a missing system file would turn every
@@ -210,21 +235,22 @@ elif ! CORE_HAS "$CORE_ID"; then
 		*" - standalone")
 			CORE_ID=${CORE_ID% - standalone}
 			SET_RUNTIME "external" "ext-" "external"
+			CORE_HAS "$CORE_ID"
 			;;
 		*)
 			LAUNCH_RUNTIME
-			LOG_WARN "$0" 0 "LAUNCH" "Core '$CORE_ID' is missing from '$CORE_JSON', using the assigned core '$CORE'"
+			if [ "$CORE_GROUP" != "libretro" ] || [ -e "$MUOS_SHARE_DIR/core/$CORE" ] || ! USE_DEFAULT_CORE; then
+				LOG_WARN "$0" 0 "LAUNCH" "Core '$CORE_ID' is missing from '$CORE_JSON', using the assigned core '$CORE'"
+			fi
 			;;
 	esac
 fi
 
 LOG_DEBUG "$0" 0 "LAUNCH" "Resolved core '$CORE_ID' as $CORE_RUNTIME from '$CORE_JSON'"
 
-CORE_FIELDS=$(jq -r --arg g "$CORE_GROUP" --arg c "$CORE_ID" \
-	'.[$g][$c] // {} | [(.launcher // ""), (.prep // ""), (.done // "")] | @tsv' \
-	"$CORE_JSON" 2>/dev/null)
-
-CORE_LAUNCHER=$(printf '%s' "$CORE_FIELDS" | cut -f1)
+FIELD_TAB=$(printf '\t')
+CORE_LAUNCHER=${CORE_FIELDS%%"$FIELD_TAB"*}
+CORE_STEPS=${CORE_FIELDS#*"$FIELD_TAB"}
 [ -n "$CORE_LAUNCHER" ] || CORE_LAUNCHER="general.sh"
 CORE_LAUNCHER="${CORE_PREFIX}${CORE_LAUNCHER}"
 
@@ -235,7 +261,7 @@ RESOLVE_LAUNCHER() {
 	printf '%s' "$R_PATH"
 }
 
-LAUNCH_PREP=$(printf '%s' "$CORE_FIELDS" | cut -f2) # Optional preparation step before content run
+LAUNCH_PREP=${CORE_STEPS%%"$FIELD_TAB"*} # Optional preparation step before content run
 [ -n "$LAUNCH_PREP" ] && LOG_DEBUG "$0" 0 "LAUNCH" "Resolved launch prep: '$LAUNCH_PREP'"
 
 # Override launch script priority: ROM -> CORE -> DIR
@@ -257,7 +283,7 @@ fi
 
 ENSURE_REMOVED_SYNC "$ROM_GO"
 
-LAUNCH_DONE=$(printf '%s' "$CORE_FIELDS" | cut -f3) # Optional cleanup script after successful run
+LAUNCH_DONE=${CORE_STEPS#*"$FIELD_TAB"} # Optional cleanup script after successful run
 [ -n "$LAUNCH_DONE" ] && LOG_DEBUG "$0" 0 "LAUNCH" "Resolved launch done: '$LAUNCH_DONE'"
 
 # Ensure the main launcher was provided, could probably provide some visual feedback

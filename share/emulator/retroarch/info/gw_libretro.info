@@ -4,13 +4,14 @@ authors = "Andre Leiradella"
 supported_extensions = "mgw"
 corename = "GW"
 categories = "Emulator"
-license = "zlib"
+license = "Zlib"
 permissions = ""
 display_version = "Git"
 
 # Hardware Information
 manufacturer = "Various"
 systemname = "Handheld Electronic"
+systemid = "handheld_electronic"
 
 # Libretro Features
 supports_no_game = "false"

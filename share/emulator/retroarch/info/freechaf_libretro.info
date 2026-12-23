@@ -1,5 +1,5 @@
 # Software Information
-display_name = "Fairchild ChannelF (FreeChaF)"
+display_name = "Fairchild - ChannelF (FreeChaF)"
 authors = "David Richardson"
 supported_extensions = "bin|chf"
 corename = "FreeChaF"
@@ -10,7 +10,8 @@ categories = "Emulator"
 
 # Hardware Information
 manufacturer = "Fairchild"
-systemname = "FreeChaF"
+systemname = "Channel F"
+systemid = "channel_f"
 
 # Libretro Features
 database = "Fairchild - Channel F"

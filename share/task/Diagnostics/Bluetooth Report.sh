@@ -3,6 +3,7 @@
 # ICON: diagnostic
 # EXECUTION_MODE: progress
 # CAN_CANCEL: 0
+# TURBO: 0
 # PROTOCOL_VERSION: 1
 
 . /opt/muos/script/var/diag.sh

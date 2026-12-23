@@ -21,6 +21,7 @@ TRACK_DIR="$MUOS_STORE_DIR/info/track"
 FAST_SLEEP=5
 SLOW_EVERY=12
 IDLE_RESET=30
+IDLE_WAIT_MS=600000
 ACTIVITY_TOP=5
 
 READ_FILE() {
@@ -37,6 +38,11 @@ READ_UINT() {
 		'' | *[!0-9]*) return 0 ;;
 		*) printf '%s' "$RU_VALUE" ;;
 	esac
+}
+
+UPTIME_SECONDS() {
+	IFS=' ' read -r US_VALUE _ </proc/uptime
+	printf '%s' "${US_VALUE%%.*}"
 }
 
 IS_MOUNTED() {
@@ -393,17 +399,17 @@ case "${1:-watch}" in
 		;;
 	watch)
 		TICK=0
-		IDLE=0
 		while :; do
 			if [ ! -e "$DASHBOARD_ACTIVE" ]; then
-				IDLE=$((IDLE + 1))
-				sleep 1
-				continue
+				IDLE_FROM=$(UPTIME_SECONDS)
+				WAIT_FOR_PATH "$IDLE_WAIT_MS" "$DASHBOARD_ACTIVE" || {
+					TICK=0
+					continue
+				}
+				[ "$(($(UPTIME_SECONDS) - IDLE_FROM))" -lt "$IDLE_RESET" ] || TICK=0
 			fi
 
 			rm -f "$DASHBOARD_ACTIVE"
-			[ "$IDLE" -ge "$IDLE_RESET" ] && TICK=0
-			IDLE=0
 
 			[ "$((TICK % SLOW_EVERY))" -eq 0 ] && REFRESH_SLOW
 			REFRESH_FAST

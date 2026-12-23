@@ -110,6 +110,7 @@ WATCHDOG_START
 CRASH_LOOP_LIMIT=5
 CRASH_LOOP_FAST=10
 CRASH_LOOP_COUNT=0
+STRAY_CHECK=1
 
 while :; do
 	read -r LOOP_STARTED _ </proc/uptime || LOOP_STARTED=0
@@ -126,7 +127,10 @@ while :; do
 	if ! /opt/muos/script/var/process.sh stop-group gptokeyb >/dev/null 2>&1; then
 		LOG_WARN "$0" 0 "FRONTEND" "The owned gptokeyb process did not stop cleanly"
 	fi
-	STOP_STRAY_GPTOKEYB
+	if [ "$STRAY_CHECK" -eq 1 ]; then
+		STOP_STRAY_GPTOKEYB
+		STRAY_CHECK=0
+	fi
 
 	# Reset ANALOGUE<>DIGITAL switch for the DPAD
 	RESET_DPAD_MODE "$BOARD_STICK" "$BOARD_NAME" "$DPAD_SWAP"
@@ -184,6 +188,7 @@ while :; do
 					/opt/muos/frontend/tool/muidle game
 					"$RUN_APP"/mux_launch.sh "$RUN_APP"
 					APP_RC=$?
+					STRAY_CHECK=1
 					APPLY_POWER_LED menu
 					/opt/muos/frontend/tool/muidle menu
 					[ "$TRACK_APP" -eq 1 ] && TRACK_EXIT="$APP_RC" "$MUOS_TRACK_BIN" "$APP_NAME" "app" "application/$APP_NAME" stop

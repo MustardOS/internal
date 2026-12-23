@@ -3,6 +3,7 @@
 # ICON: network
 # EXECUTION_MODE: progress
 # CAN_CANCEL: 0
+# TURBO: 0
 # PROTOCOL_VERSION: 1
 
 umask 077

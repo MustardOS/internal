@@ -1,7 +1,7 @@
 # Software Information
 display_name = "Sega - Dreamcast/Naomi (Flycast)"
 authors = "flyinghead"
-supported_extensions = "chd|cdi|elf|bin|cue|gdi|lst|zip|dat|7z|m3u"
+supported_extensions = "chd|cdi|elf|bin|cue|gdi|lst|zip|rar|dat|7z|m3u"
 corename = "Flycast"
 license = "GPLv2"
 permissions = ""
@@ -17,7 +17,7 @@ systemid = "dreamcast"
 database = "Sega - Dreamcast|Sega - Naomi|Sega - Naomi 2|Atomiswave"
 supports_no_game = "false"
 savestate = "true"
-savestate_features = "basic"
+savestate_features = "serialized"
 
 # BIOS / Firmware
 firmware_count = 8

@@ -5,12 +5,13 @@ supported_extensions = "prc|pqa|img|pdb|zip"
 corename = "Mu"
 license = "CC BY-NC 3.0 US (Non-commercial)"
 permissions = ""
-display_version = "v1.3.2"
+display_version = "v1.3.3"
 categories = "Emulator"
 
 # Hardware Information
 manufacturer = "Palm"
 systemname = "Palm OS"
+systemid = "palm_os"
 
 # Libretro Features
 supports_no_game = "true"

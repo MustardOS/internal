@@ -178,11 +178,10 @@
         const list = el("device-switcher-list");
         list.replaceChildren();
 
-        const collator = new Intl.Collator(undefined, {numeric: true, sensitivity: "base"});
         [...((payload && payload.devices) || [])]
             .filter((device) => /^[a-z0-9-]+\.local$/i.test(device.host || "")
                 && Number(device.port) >= 1 && Number(device.port) <= 65535)
-            .sort((a, b) => collator.compare(a.name || a.host, b.name || b.host))
+            .sort((a, b) => MU.compareNames(a.name || a.host, b.name || b.host))
             .forEach((device) => {
                 const port = Number(device.port);
                 const target = device.address || device.host;

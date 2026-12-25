@@ -41,14 +41,23 @@
     }
 
     const menuButton = document.getElementById("menu-button");
-    const siteNav = document.getElementById("site-nav");
 
     function openMenu(open) {
-        siteNav.classList.toggle("nav-open", open);
+        document.documentElement.classList.toggle("menu-open", open);
         menuButton.setAttribute("aria-expanded", String(open));
     }
 
-    menuButton.addEventListener("click", () => openMenu(!siteNav.classList.contains("nav-open")));
+    menuButton.addEventListener("click", () => openMenu(menuButton.getAttribute("aria-expanded") !== "true"));
+
+    document.addEventListener("click", (event) => {
+        if (!event.target.closest("#site-nav, #menu-button")) openMenu(false);
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || menuButton.getAttribute("aria-expanded") !== "true") return;
+        openMenu(false);
+        menuButton.focus();
+    });
 
     function show(name, push = true) {
         current = name;
@@ -64,7 +73,7 @@
         tab.addEventListener("click", () => show(tab.dataset.view));
     });
 
-    document.querySelector(".site-title").addEventListener("click", (event) => {
+    document.querySelector(".top-logo").addEventListener("click", (event) => {
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         show("dash");

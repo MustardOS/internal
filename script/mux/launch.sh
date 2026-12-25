@@ -144,7 +144,6 @@ if [ -s "$SPL_GO" ]; then
 fi
 
 printf "%s\n%s\n%s" "$NAME" "$ASSIGN" "$CORE" >"$OVL_GO"
-[ -e "$OVERLAY_NOP" ] && rm -f "$OVERLAY_NOP"
 
 RUN_DISCORD_PRESENCE start
 

@@ -2,7 +2,8 @@
     "use strict";
 
     const MU = window.MU;
-    const {el, make, stamp, showToast, busy, crumbs, loading, problem, api, apiPath, ask, register, sortableHead, t} = MU;
+    const {action, api, apiPath, ask, browserTable, busy, crumbs, el, loading, make, nameButton, nameText, problem,
+           register, savedSort, selector, showToast, sorted, stamp, t, toolsCell} = MU;
 
     const LOCKED_HINT = "Unlock to manage with the Web Dashboard Code shown on the device.";
 
@@ -11,128 +12,49 @@
         return MU.canManageLists() ? "" : t(LOCKED_HINT);
     }
 
-    const GLYPHS = {Collection: "plus", Rename: "edit", "Update path": "path", "Add to collection": "folder-plus", Move: "move", Remove: "trash"};
+    const gone = (item) => item.exists === 0 || item.exists === false;
 
-    function action(label, handler, danger, iconOnly) {
-        const text = t(label);
-        const button = make("button", `link${danger ? " danger" : ""}${iconOnly ? " file-action" : ""}`,
-            iconOnly ? undefined : text);
-        button.type = "button";
-        if (GLYPHS[label]) button.dataset.glyph = GLYPHS[label];
-        if (iconOnly) {
-            button.dataset.tooltip = text;
-            button.title = text;
-            button.setAttribute("aria-label", text);
-        }
-        button.addEventListener("click", () => handler(button));
-        return button;
-    }
-
-    const collator = new Intl.Collator(undefined, {numeric: true, sensitivity: "base"});
-
-    function readSort(key, column, descending) {
-        try {
-            const state = JSON.parse(localStorage.getItem(key));
-            if (["name", "date"].includes(state.column)) {
-                return {key, column: state.column, descending: Boolean(state.descending)};
-            }
-        } catch (_) {
-        }
-        return {key, column, descending};
-    }
-
-    function writeSort(state, column, descending) {
-        state.column = column;
-        state.descending = descending;
-        try {
-            localStorage.setItem(state.key, JSON.stringify({column, descending}));
-        } catch (_) {
-        }
-    }
-
-    function sortedItems(items, state) {
-        return [...items].sort((left, right) => {
-            let result;
-            if (state.column === "date") result = (left.modified || 0) - (right.modified || 0);
-            else result = collator.compare(left.name || left.path, right.name || right.path);
-            if (!result) result = collator.compare(left.name || left.path, right.name || right.path);
-            return state.descending ? -result : result;
-        });
+    function listRow(select, nodes, date, actions, className) {
+        const row = make("tr", className);
+        const selectCell = make("td", "table-select");
+        if (select) selectCell.append(select);
+        const nameCell = make("td", "content-name-cell");
+        nameCell.append(...nodes);
+        row.append(selectCell, nameCell, make("td", "number table-date", date), toolsCell(actions));
+        return row;
     }
 
     function entryRow(item, actions, manage, selection) {
-        const row = make("tr");
-        const selectCell = make("td", "table-select");
-        if (manage && selection) {
-            const selector = make("input", "file-select");
-            selector.type = "checkbox";
-            selector.checked = selection.selected.has(item.id);
-            selector.setAttribute("aria-label", t("Select %s", item.name || item.path));
-            selector.addEventListener("change", () => selection.change(item, selector.checked));
-            selectCell.append(selector);
-        }
-        const name = make("span", "entry-name file-name", item.name || item.path);
-        if (item.exists === 0 || item.exists === false) name.classList.add("entry-missing");
-        name.title = item.name || item.path;
-        const nameCell = make("td", "content-name-cell");
-        nameCell.append(name);
-        const dateCell = make("td", "number table-date", stamp(item.modified));
-        const tools = make("div", "entry-actions");
-        if (manage) tools.append(...actions);
-        const toolsCell = make("td", "table-options");
-        toolsCell.append(tools);
-        row.append(selectCell, nameCell, dateCell, toolsCell);
-        return row;
+        const label = item.name || item.path;
+        const name = nameText(label, "entry-name file-name");
+        if (gone(item)) name.classList.add("entry-missing");
+        return listRow(manage && selection && selector(label, selection.selected.has(item.id),
+            (checked) => selection.change(item, checked)), [name], stamp(item.modified), manage ? actions : []);
     }
 
     function folderRow(folder, actions, manage, open, selection) {
-        const row = make("tr", "collection-folder-row");
-        const selectCell = make("td", "table-select");
-        if (manage && selection && selection.folderKey) {
-            row.classList.add("file-entry-selectable");
-            const selector = make("input", "file-select");
-            selector.type = "checkbox";
-            selector.checked = selection.selected.has(selection.folderKey(folder));
-            selector.setAttribute("aria-label", t("Select %s", folder.name));
-            selector.addEventListener("change", () => selection.changeFolder(folder, selector.checked));
-            selectCell.append(selector);
-        }
-        const name = make("button", "entry-name collection-folder-name", folder.name);
-        name.type = "button";
-        name.title = folder.name;
-        name.addEventListener("click", open);
-        const count = make("span", "collection-folder-count",
-            t(folder.items.length === 1 ? "%s item" : "%s items", folder.items.length));
-        const nameCell = make("td", "content-name-cell");
-        nameCell.append(name, count);
-        const dateCell = make("td", "number table-date");
-        const tools = make("div", "entry-actions");
-        if (manage) tools.append(...actions);
-        const toolsCell = make("td", "table-options");
-        toolsCell.append(tools);
-        row.append(selectCell, nameCell, dateCell, toolsCell);
-        return row;
+        const selectable = manage && selection && selection.folderKey;
+        return listRow(selectable && selector(folder.name, selection.selected.has(selection.folderKey(folder)),
+            (checked) => selection.changeFolder(folder, checked)), [
+            nameButton(folder.name, open, "entry-name collection-folder-name"),
+            make("span", "collection-folder-count",
+                t(folder.items.length === 1 ? "%s item" : "%s items", folder.items.length))
+        ], "", manage ? actions : [], `collection-folder-row${selectable ? " file-entry-selectable" : ""}`);
     }
 
-    function itemTable({items, folders, actionsFor, folderActions, manage, state, onSort, selection, openFolder,
+    function itemTable({items, folders, actionsFor, folderActions, manage, sort, selection, openFolder,
         nameLabel = "Content"}) {
-        const table = make("table", "data-table browser-table content-table");
-        const head = make("thead");
-        head.append(sortableHead([
+        return browserTable("content-table", [
             {label: "", className: "table-select"},
             {key: "name", label: nameLabel},
             {key: "date", label: "Date", descending: true, className: "table-date"},
             {label: "Options", className: "table-options"}
-        ], state.column, state.descending, onSort));
-        const tableBody = make("tbody");
-        (folders || []).forEach((folder) => tableBody.append(folderRow(folder,
-            folderActions ? folderActions(folder) : [], manage, () => openFolder(folder.name), selection)));
-        sortedItems(items, state).forEach((item) =>
-            tableBody.append(entryRow(item, actionsFor(item), manage, selection)));
-        table.append(head, tableBody);
-        const scroll = make("div", "table-scroll");
-        scroll.append(table);
-        return scroll;
+        ], [
+            ...(folders || []).map((folder) => folderRow(folder, folderActions ? folderActions(folder) : [], manage,
+                () => openFolder(folder.name), selection)),
+            ...sorted(items, sort, (item) => item.name || item.path, {date: (item) => item.modified || 0})
+                .map((item) => entryRow(item, actionsFor(item), manage, selection))
+        ], sort);
     }
 
     function contentPath(path) {
@@ -146,7 +68,7 @@
     }
 
     function emptyNote(text) {
-        return make("p", "note list-hint", t(text));
+        return make("p", "note", t(text));
     }
 
     async function run(button, label, task, done) {
@@ -229,12 +151,7 @@
         let loadingData = false;
         let reloadRequested = false;
         let working = false;
-        const sort = readSort("muos.history.sort", "date", true);
-
-        function setSort(column, descending) {
-            writeSort(sort, column, descending);
-            render();
-        }
+        const sort = savedSort("history", ["name", "date"], "date", true, render);
 
         function render() {
             const needle = search.value.trim().toLocaleLowerCase();
@@ -253,18 +170,17 @@
 
             body.replaceChildren(itemTable({
                 items: visible,
-                actionsFor: (item) => item.exists === 0 || item.exists === false ? [
-                    action("Update path", (button) => repoint(item, button), false, true),
-                    action("Remove", (button) => remove(item, button), true, true)
+                actionsFor: (item) => gone(item) ? [
+                    action("Update path", (button) => repoint(item, button)),
+                    action("Remove", (button) => remove(item, button), true)
                 ] : [
-                    action("Rename", (button) => renameItem(item, button), false, true),
-                    action("Update path", (button) => repoint(item, button), false, true),
-                    action("Add to collection", (button) => collect(item, button), false, true),
-                    action("Remove", (button) => remove(item, button), true, true)
+                    action("Rename", (button) => renameItem(item, button)),
+                    action("Update path", (button) => repoint(item, button)),
+                    action("Add to collection", (button) => collect(item, button)),
+                    action("Remove", (button) => remove(item, button), true)
                 ],
                 manage,
-                state: sort,
-                onSort: setSort,
+                sort,
                 nameLabel: "Name",
                 selection: {
                     selected,
@@ -276,7 +192,7 @@
                 }
             }));
 
-            if (chosenItems().some((item) => item.exists === 0 || item.exists === false)) {
+            if (chosenItems().some((item) => gone(item))) {
                 collectSelected.disabled = true;
                 collectSelected.title = t("Unavailable content cannot be added to a collection.");
             } else {
@@ -424,12 +340,7 @@
         let working = false;
         let loadingData = false;
         let reloadRequested = false;
-        const sort = readSort("muos.collections.sort", "name", false);
-
-        function setSort(column, descending) {
-            writeSort(sort, column, descending);
-            render();
-        }
+        const sort = savedSort("collections", ["name", "date"], "name", false, render);
 
         function folderItems(name) {
             const folder = data.collections.find((entry) => entry.name === name);
@@ -510,22 +421,21 @@
             body.replaceChildren(itemTable({
                 items: visible,
                 folders,
-                actionsFor: (item) => item.exists === 0 || item.exists === false ? [
-                    action("Update path", (button) => repoint(item, button), false, true),
-                    action("Remove", (button) => removeItem(item, button), true, true)
+                actionsFor: (item) => gone(item) ? [
+                    action("Update path", (button) => repoint(item, button)),
+                    action("Remove", (button) => removeItem(item, button), true)
                 ] : [
-                    action("Rename", (button) => renameItem(item, button), false, true),
-                    action("Update path", (button) => repoint(item, button), false, true),
-                    action("Move", (button) => move(item, button), false, true),
-                    action("Remove", (button) => removeItem(item, button), true, true)
+                    action("Rename", (button) => renameItem(item, button)),
+                    action("Update path", (button) => repoint(item, button)),
+                    action("Move", (button) => move(item, button)),
+                    action("Remove", (button) => removeItem(item, button), true)
                 ],
                 folderActions: (folder) => [
-                    action("Rename", (button) => rename(folder, button), false, true),
-                    action("Remove", (button) => removeFolder(folder, button), true, true)
+                    action("Rename", (button) => rename(folder, button)),
+                    action("Remove", (button) => removeFolder(folder, button), true)
                 ],
                 manage,
-                state: sort,
-                onSort: setSort,
+                sort,
                 selection: {
                     selected,
                     folderKey,

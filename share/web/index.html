@@ -1,178 +1,178 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-scheme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#1f1f1f">
-    <meta name="color-scheme" content="dark">
-    <style>html { background-color: #1f1f1f; color-scheme: dark; }</style>
+    <meta name="theme-color" content="#100808">
+    <meta name="color-scheme" content="dark light">
     <meta name="description" content="MustardOS device dashboard">
     <title>MustardOS</title>
-    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <link rel="icon" href="icon/icon-192.png" type="image/png">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon/apple-touch-icon.png">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="MustardOS">
+    <link rel="preload" href="fonts/noto-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="js/scheme.js"></script>
+    <link rel="stylesheet" href="css/look.css">
     <link rel="stylesheet" href="css/dashboard.css">
 </head>
 <body class="library-tools-hidden">
-<div class="side-bar">
-    <div class="site-header">
-        <a class="site-title" href="./" aria-label="MustardOS Dashboard">
-            <img class="site-logo" src="logo.svg" alt="" width="40" height="40">
-            <span>MustardOS</span>
-        </a>
-        <button class="site-button" type="button" id="menu-button" aria-label="Toggle menu" aria-controls="site-nav"
-                aria-expanded="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 6h18M3 12h18M3 18h18"/>
-            </svg>
+<header class="top-bar">
+    <button class="menu-button" type="button" id="menu-button" aria-label="Toggle menu" aria-controls="site-nav" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <a class="top-logo" href="./" aria-label="MustardOS Dashboard">
+        <img src="logo.webp" alt="" width="36" height="36">
+        <span>MustardOS</span>
+    </a>
+    <span class="device-address" id="dashboard-address">muos.local</span>
+    <nav class="top-links" aria-label="Website">
+        <a href="https://muos.dev/">Website</a>
+        <a href="https://muos.dev/devices">Download</a>
+        <a href="https://ko-fi.com/xonglebongle">Support</a>
+    </nav>
+    <button type="button" class="scheme-button icon-only">
+        <span class="to-light" title="Light mode">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>
+            <span>Light mode</span>
+        </span>
+        <span class="to-dark" title="Dark mode">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+            <span>Dark mode</span>
+        </span>
+    </button>
+    <button class="btn btn-primary lock" type="button" id="lock-toggle" aria-live="polite" hidden></button>
+</header>
+
+<div class="frame">
+    <nav class="menu" id="site-nav" aria-label="Main">
+        <h2>Device</h2>
+        <ul>
+            <li><button type="button" data-view="dash"><i data-glyph="dash"></i><span>Dashboard</span></button></li>
+            <li><button type="button" data-view="playing"><i data-glyph="playing"></i><span>Now Playing</span></button></li>
+            <li><button type="button" data-view="activity"><i data-glyph="activity"></i><span>Activity Tracker</span></button></li>
+            <li><button type="button" data-view="system"><i data-glyph="system"></i><span>System Information</span></button></li>
+            <li><button type="button" data-view="files"><i data-glyph="files"></i><span>File Management</span></button></li>
+            <li id="nav-remote" hidden><button type="button" data-view="remote"><i data-glyph="remote"></i><span>Remote View</span></button></li>
+            <li data-library-tools><button type="button" data-view="catalogue"><i data-glyph="catalogue"></i><span>Catalogue</span></button></li>
+            <li data-library-tools><button type="button" data-view="pickles"><i data-glyph="saves"></i><span>Save States</span></button></li>
+        </ul>
+
+        <h2>On the Website</h2>
+        <ul>
+            <li><a href="https://muos.dev/lab"><i data-glyph="lab"></i><span>Theme Lab</span></a></li>
+            <li><a href="https://muos.dev/tools"><i data-glyph="tools"></i><span>Editors and Tools</span></a></li>
+            <li><a href="https://muos.dev/web/dashboard/api"><i data-glyph="api"></i><span>Dashboard API</span></a></li>
+            <li><a href="https://muos.dev/tour"><i data-glyph="tour"></i><span>Grand Tour</span></a></li>
+            <li><a href="https://muos.dev/hotkeys"><i data-glyph="hotkeys"></i><span>Hotkeys</span></a></li>
+            <li><a href="https://muos.dev/systems"><i data-glyph="systems"></i><span>Systems</span></a></li>
+            <li><a href="https://muos.dev/themes"><i data-glyph="themes"></i><span>Themes</span></a></li>
+        </ul>
+
+        <h2>Community</h2>
+        <ul>
+            <li><a href="https://discord.gg/mustardos-1152022492001603615"><i data-glyph="external"></i><span>Discord</span></a></li>
+            <li><a href="https://community.muos.dev/"><i data-glyph="external"></i><span>Forum</span></a></li>
+            <li><a href="https://web.libera.chat/#MustardOS"><i data-glyph="external"></i><span>IRC</span></a></li>
+            <li><a href="https://shop.muos.dev/"><i data-glyph="external"></i><span>Merch</span></a></li>
+        </ul>
+        <button type="button" class="scheme-button in-menu">
+            <span class="to-light" title="Light mode">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>
+                <span>Light mode</span>
+            </span>
+            <span class="to-dark" title="Dark mode">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+                <span>Dark mode</span>
+            </span>
         </button>
-    </div>
-
-    <nav class="site-nav" id="site-nav" aria-label="Main">
-        <div class="nav-category">Device</div>
-        <ul class="nav-list">
-            <li class="nav-list-item">
-                <button class="nav-list-link" type="button" data-view="dash">Dashboard</button>
-            </li>
-            <li class="nav-list-item">
-                <button class="nav-list-link" type="button" data-view="playing">Now Playing</button>
-            </li>
-            <li class="nav-list-item">
-                <button class="nav-list-link" type="button" data-view="activity">Activity Tracker</button>
-            </li>
-            <li class="nav-list-item">
-                <button class="nav-list-link" type="button" data-view="system">System Information</button>
-            </li>
-            <li class="nav-list-item">
-                <button class="nav-list-link" type="button" data-view="files">File Management</button>
-            </li>
-            <li class="nav-list-item" id="nav-remote" hidden>
-                <button class="nav-list-link" type="button" data-view="remote">Remote View</button>
-            </li>
-            <li class="nav-list-item" data-library-tools>
-                <button class="nav-list-link" type="button" data-view="catalogue">Catalogue</button>
-            </li>
-            <li class="nav-list-item" data-library-tools>
-                <button class="nav-list-link" type="button" data-view="pickles">Save States</button>
-            </li>
-        </ul>
-
-        <div class="nav-category">On the Website</div>
-        <ul class="nav-list">
-            <li class="nav-list-item"><a class="nav-list-link external" href="https://muos.dev/lab">Theme Lab</a></li>
-            <li class="nav-list-item"><a class="nav-list-link external" href="https://muos.dev/tools">Editors and Tools</a></li>
-            <li class="nav-list-item"><a class="nav-list-link external" href="https://muos.dev/web/dashboard/api">Dashboard API</a></li>
-            <li class="nav-list-item"><a class="nav-list-link external" href="https://muos.dev/tour">Grand Tour</a></li>
-            <li class="nav-list-item"><a class="nav-list-link external" href="https://muos.dev/hotkeys">Hotkeys</a></li>
-            <li class="nav-list-item"><a class="nav-list-link external" href="https://muos.dev/systems">Systems</a></li>
-            <li class="nav-list-item"><a class="nav-list-link external" href="https://muos.dev/themes">Themes</a></li>
-        </ul>
-
-        <div class="nav-category">Community</div>
-        <ul class="nav-list">
-            <li class="nav-list-item">
-                <a class="nav-list-link external" href="https://discord.gg/mustardos-1152022492001603615">Discord</a>
-            </li>
-            <li class="nav-list-item"><a class="nav-list-link external" href="https://community.muos.dev/">Forum</a></li>
-            <li class="nav-list-item"><a class="nav-list-link external" href="https://web.libera.chat/#MustardOS">IRC</a></li>
-            <li class="nav-list-item"><a class="nav-list-link external" href="https://shop.muos.dev/">Merch</a></li>
-        </ul>
     </nav>
 
-    <footer class="site-footer">MustardOS Device Dashboard</footer>
-</div>
-
-<div class="main">
-    <div class="main-header">
-        <span class="main-address" id="dashboard-address">muos.local</span>
-        <nav class="aux-nav" aria-label="Website">
-            <button class="lock" type="button" id="lock-toggle" aria-live="polite" hidden></button>
-            <a href="https://muos.dev/">Website</a>
-            <a href="https://muos.dev/devices">Download</a>
-            <a href="https://ko-fi.com/xonglebongle">Support</a>
-        </nav>
-    </div>
-
-<main class="main-content-wrap">
+<main class="main">
     <div class="view" id="view-dash">
         <h1><strong>Dashboard</strong></h1>
 
         <p class="box offline" id="offline" hidden>No data from the device.</p>
 
-        <section class="grid grid-4" id="tiles" aria-label="Summary" hidden>
-            <div class="box stat">
-                <h2>Time</h2>
-                <p class="stat-value" id="clock-value">-</p>
-                <p class="stat-note" id="clock-note"></p>
-            </div>
-            <div class="box stat">
-                <h2>Battery</h2>
-                <p class="stat-value" id="battery-value">-</p>
-                <div class="bar"><span id="battery-bar"></span></div>
-                <p class="stat-note" id="battery-note"></p>
-            </div>
-            <div class="box stat">
-                <h2>Uptime</h2>
-                <p class="stat-value" id="uptime-value">-</p>
-                <p class="stat-note" id="uptime-note"></p>
-            </div>
-            <div class="box stat">
-                <h2>Playtime</h2>
-                <p class="stat-value" id="playtime-value">-</p>
-                <p class="stat-note" id="playtime-note"></p>
-            </div>
-        </section>
+        <div class="dash-columns">
+            <div class="stack">
+                <section class="grid grid-4" id="tiles" aria-label="Summary" hidden>
+                    <div class="box stat">
+                        <h2>Time</h2>
+                        <p class="stat-value" id="clock-value">-</p>
+                        <p class="stat-note" id="clock-note"></p>
+                    </div>
+                    <div class="box stat">
+                        <h2>Battery</h2>
+                        <p class="stat-value" id="battery-value">-</p>
+                        <div class="bar"><span id="battery-bar"></span></div>
+                        <p class="stat-note" id="battery-note"></p>
+                    </div>
+                    <div class="box stat">
+                        <h2>Uptime</h2>
+                        <p class="stat-value" id="uptime-value">-</p>
+                        <p class="stat-note" id="uptime-note"></p>
+                    </div>
+                    <div class="box stat">
+                        <h2>Playtime</h2>
+                        <p class="stat-value" id="playtime-value">-</p>
+                        <p class="stat-note" id="playtime-note"></p>
+                    </div>
+                </section>
 
-        <button class="box playing-link" type="button" id="playing-link" data-view="playing" hidden>
-            <span id="playing-link-text">Something is playing on the device.</span>
-            <span class="playing-link-go">Open Now Playing</span>
-        </button>
+                <button class="box playing-link" type="button" id="playing-link" data-view="playing" hidden>
+                    <span id="playing-link-text">Something is playing on the device.</span>
+                    <span class="playing-link-go">Open Now Playing</span>
+                </button>
 
-        <section class="box device-switcher" id="device-switcher" aria-label="Other MustardOS devices" hidden>
-            <h2>Other MustardOS devices</h2>
-            <div class="device-grid" id="device-switcher-list"></div>
-        </section>
+                <section class="grid grid-2" id="dash" hidden>
+                    <div class="box" id="now-box">
+                        <h2>Now running</h2>
+                        <dl class="kv" id="now-facts"></dl>
+                    </div>
+                    <div class="box" id="device-box">
+                        <h2>Device</h2>
+                        <dl class="kv" id="device-spec"></dl>
+                    </div>
+                    <div class="box">
+                        <h2>Storage</h2>
+                        <div class="meters" id="storage-list"></div>
+                        <p class="note" id="storage-empty" hidden>Nothing mounted.</p>
+                    </div>
+                    <div class="box">
+                        <h2>Most played</h2>
+                        <ol class="rank" id="activity-list"></ol>
+                        <p class="note" id="activity-empty" hidden>No activity recorded.</p>
+                    </div>
+                </section>
+            </div>
 
-        <section class="grid grid-2" id="dash" hidden>
-            <div class="box" id="now-box">
-                <h2>Now running</h2>
-                <dl class="kv" id="now-facts"></dl>
-            </div>
-            <div class="box" id="device-box">
-                <h2>Device</h2>
-                <dl class="kv" id="device-spec"></dl>
-            </div>
-            <div class="box">
-                <h2>Storage</h2>
-                <div class="meters" id="storage-list"></div>
-                <p class="note" id="storage-empty" hidden>Nothing mounted.</p>
-            </div>
-            <div class="box">
-                <h2>Most played</h2>
-                <ol class="rank" id="activity-list"></ol>
-                <p class="note" id="activity-empty" hidden>No activity recorded.</p>
-            </div>
-        </section>
+            <div class="stack">
+                <section class="box" aria-label="Services">
+                    <h2>Services</h2>
+                    <div class="rows rows-wide">
+                        <a class="row" data-service="ttyd" href="#"><span>Terminal</span><i></i></a>
+                        <button class="row" data-service="sshd" type="button"><span>Secure Shell</span><i></i></button>
+                        <button class="row" data-service="sftp" type="button"><span>Secure File Transfer</span><i></i></button>
+                    </div>
+                    <p class="note" id="no-services" hidden>None enabled.</p>
+                </section>
 
-        <section class="box" aria-label="Services">
-            <h2>Services</h2>
-            <div class="rows rows-wide">
-                <a class="row" data-service="ttyd" href="#"><span>Terminal</span><i></i></a>
-                <button class="row" data-service="sshd" type="button"><span>Secure Shell</span><i></i></button>
-                <button class="row" data-service="sftp" type="button"><span>Secure File Transfer</span><i></i></button>
+                <section class="box device-switcher" id="device-switcher" aria-label="Other MustardOS devices" hidden>
+                    <h2>Other MustardOS devices</h2>
+                    <div class="device-grid" id="device-switcher-list"></div>
+                </section>
             </div>
-            <p class="note" id="no-services" hidden>None enabled.</p>
-        </section>
+        </div>
     </div>
 
     <div class="view" id="view-activity" hidden>
         <div class="view-head">
             <h1><strong>Activity Tracker</strong></h1>
-            <button class="link file-head-action" type="button" id="tracker-save" data-glyph="download" hidden>Save as image</button>
+            <button class="btn" type="button" id="tracker-save" data-glyph="download" hidden>Save as image</button>
         </div>
 
         <p class="box offline" id="tracker-empty">No activity recorded.</p>
@@ -271,7 +271,12 @@
     <div class="view" id="view-system" hidden>
         <div class="view-head">
             <h1><strong>System Information</strong></h1>
-            <button class="link file-head-action" type="button" id="system-save" data-glyph="download" hidden>Save as image</button>
+            <div class="file-head-actions">
+                <button class="btn" type="button" id="system-save" data-glyph="download" hidden>Save as image</button>
+                <button class="btn" type="button" id="device-report" data-glyph="text">Problem Report</button>
+                <button class="btn" type="button" id="device-restart" data-glyph="refresh">Restart</button>
+                <button class="btn danger" type="button" id="device-shutdown" data-glyph="power">Shut Down</button>
+            </div>
         </div>
 
         <p class="box offline" id="system-offline" hidden>No data from the device.</p>
@@ -283,10 +288,10 @@
         <div class="view-head">
             <h1><strong>File Management</strong></h1>
             <div class="file-head-actions">
-                <button class="link file-head-action" type="button" id="files-log" data-view="file-log" data-glyph="text" hidden>File Log</button>
-                <button class="link file-head-action" type="button" id="files-new" data-glyph="folder-plus" hidden>New Folder</button>
-                <button class="link file-head-action file-head-action-primary" type="button" id="files-upload-files" data-glyph="upload" hidden>Upload Files</button>
-                <button class="link file-head-action" type="button" id="files-upload-folders" data-glyph="folder-upload" hidden>Upload Folders</button>
+                <button class="btn" type="button" id="files-log" data-view="file-log" data-glyph="text" hidden>File Log</button>
+                <button class="btn" type="button" id="files-new" data-glyph="folder-plus" hidden>New Folder</button>
+                <button class="btn btn-primary" type="button" id="files-upload-files" data-glyph="upload" hidden>Upload Files</button>
+                <button class="btn" type="button" id="files-upload-folders" data-glyph="folder-upload" hidden>Upload Folders</button>
                 <input id="files-file-picker" type="file" multiple hidden>
                 <input id="files-folder-picker" type="file" webkitdirectory directory multiple hidden>
             </div>
@@ -322,9 +327,9 @@
         <div class="view-head">
             <h1><strong>File Log</strong></h1>
             <div class="file-head-actions">
-                <button class="link file-head-action" type="button" data-view="files" data-glyph="path">File Management</button>
-                <button class="link file-head-action" type="button" id="file-log-refresh" data-glyph="refresh">Refresh</button>
-                <button class="link file-head-action danger" type="button" id="file-log-clear" data-glyph="trash">Clear</button>
+                <button class="btn" type="button" data-view="files" data-glyph="path">File Management</button>
+                <button class="btn" type="button" id="file-log-refresh" data-glyph="refresh">Refresh</button>
+                <button class="btn danger" type="button" id="file-log-clear" data-glyph="trash">Clear</button>
             </div>
         </div>
         <p class="note">The last 256 changes made to files from the dashboard, newest first.</p>
@@ -369,7 +374,7 @@
         <div class="view-head">
             <h1><strong>Collections</strong></h1>
             <div class="file-head-actions">
-                <button class="link file-head-action" type="button" id="collections-new" data-glyph="plus" hidden>New Collection</button>
+                <button class="btn" type="button" id="collections-new" data-glyph="plus" hidden>New Collection</button>
             </div>
         </div>
 
@@ -488,7 +493,7 @@
 
         <div class="box remote-box">
             <p class="note list-hint remote-status" id="remote-note"></p>
-            <button class="lock" type="button" id="remote-unlock" hidden>Unlock</button>
+            <button class="btn btn-primary lock" type="button" id="remote-unlock" hidden>Unlock</button>
             <div class="remote-display">
                 <canvas class="remote-screen" id="remote-screen" hidden></canvas>
                 <div class="remote-progress" id="remote-progress" hidden>
@@ -558,7 +563,7 @@
         <div class="view-head">
             <h1><strong>Catalogue</strong></h1>
             <div class="file-head-actions">
-                <button class="link file-head-action" type="button" id="catalogue-refresh" data-glyph="refresh">Refresh</button>
+                <button class="btn" type="button" id="catalogue-refresh" data-glyph="refresh">Refresh</button>
             </div>
         </div>
 
@@ -577,7 +582,7 @@
         <div class="view-head">
             <h1><strong>Pickles Saves</strong></h1>
             <div class="file-head-actions">
-                <button class="link file-head-action" type="button" id="pickles-import" data-glyph="upload" hidden>Import Save Game</button>
+                <button class="btn" type="button" id="pickles-import" data-glyph="upload" hidden>Import Save Game</button>
                 <input id="pickles-import-file" type="file" accept=".srm,.rtc,.sav,.mcd,.mcr,.mpk,.eep,.fla,.dsv,.brm,.bkr,.vmu,.vms,.gme,.pak,.sgm,.nv" hidden>
             </div>
         </div>
@@ -602,7 +607,7 @@
             <img id="file-image-preview-image" alt="">
         </div>
         <div class="code-actions editor-actions">
-            <button class="dialog-button dialog-button-primary" type="button" id="file-image-preview-close">Close</button>
+            <button class="btn btn-primary" type="button" id="file-image-preview-close">Close</button>
         </div>
     </div>
 </div>
@@ -635,16 +640,16 @@
             </select></label>
         </div>
         <div class="crop-tools" aria-label="Layer actions">
-            <button class="dialog-button" type="button" id="crop-layer-add">Add Layer</button>
-            <button class="dialog-button" type="button" id="crop-layer-raise">Raise</button>
-            <button class="dialog-button" type="button" id="crop-layer-lower">Lower</button>
-            <button class="dialog-button danger" type="button" id="crop-layer-remove">Remove Layer</button>
+            <button class="btn" type="button" id="crop-layer-add">Add Layer</button>
+            <button class="btn" type="button" id="crop-layer-raise">Raise</button>
+            <button class="btn" type="button" id="crop-layer-lower">Lower</button>
+            <button class="btn danger" type="button" id="crop-layer-remove">Remove Layer</button>
             <input id="crop-layer-file" type="file" accept="image/*" hidden>
         </div>
         <div class="code-actions editor-actions">
-            <button class="dialog-button" type="button" id="crop-reset">Reset</button>
-            <button class="dialog-button" type="button" id="crop-cancel">Cancel</button>
-            <button class="dialog-button dialog-button-primary" type="button" id="crop-save">Save</button>
+            <button class="btn" type="button" id="crop-reset">Reset</button>
+            <button class="btn" type="button" id="crop-cancel">Cancel</button>
+            <button class="btn btn-primary" type="button" id="crop-save">Save</button>
         </div>
     </div>
 </div>
@@ -660,14 +665,14 @@
             <label><span>Fade Out</span><input id="video-editor-fade-out" type="number" min="0" step="0.1"><i>seconds</i></label>
         </div>
         <div class="video-editor-actions">
-            <button class="dialog-button" type="button" id="video-editor-use-start">Set Start to Current Frame</button>
-            <button class="dialog-button" type="button" id="video-editor-use-end">Set End to Current Frame</button>
+            <button class="btn" type="button" id="video-editor-use-start">Set Start to Current Frame</button>
+            <button class="btn" type="button" id="video-editor-use-end">Set End to Current Frame</button>
             <label><input id="video-editor-mute" type="checkbox"> Mute audio</label>
         </div>
         <p class="note">Edits are non-destructive and are applied during playback.</p>
         <div class="code-actions editor-actions">
-            <button class="dialog-button" type="button" id="video-editor-cancel">Cancel</button>
-            <button class="dialog-button dialog-button-primary" type="button" id="video-editor-save">Save</button>
+            <button class="btn" type="button" id="video-editor-cancel">Cancel</button>
+            <button class="btn btn-primary" type="button" id="video-editor-save">Save</button>
         </div>
     </div>
 </div>
@@ -690,10 +695,10 @@
             </section>
         </div>
         <div class="rich-text-tools" id="text-editor-rich-tools" aria-label="Text formatting" hidden>
-            <button class="dialog-button" type="button" data-rich-code="l">Bold</button>
-            <button class="dialog-button" type="button" data-rich-code="o">Italic</button>
-            <button class="dialog-button" type="button" data-rich-code="n">Underline</button>
-            <button class="dialog-button" type="button" data-rich-code="m">Strike</button>
+            <button class="btn" type="button" data-rich-code="l">Bold</button>
+            <button class="btn" type="button" data-rich-code="o">Italic</button>
+            <button class="btn" type="button" data-rich-code="n">Underline</button>
+            <button class="btn" type="button" data-rich-code="m">Strike</button>
             <label><span>Colour</span><select id="text-editor-rich-colour">
                 <option value="">Choose...</option>
                 <option value="0">Black</option><option value="1">Dark Blue</option>
@@ -705,11 +710,11 @@
                 <option value="c">Red</option><option value="d">Light Purple</option>
                 <option value="e">Yellow</option><option value="f">White</option>
             </select></label>
-            <button class="dialog-button" type="button" data-rich-code="r">Clear Formatting</button>
+            <button class="btn" type="button" data-rich-code="r">Clear Formatting</button>
         </div>
         <div class="code-actions editor-actions">
-            <button class="dialog-button" type="button" id="text-editor-cancel">Cancel</button>
-            <button class="dialog-button dialog-button-primary" type="button" id="text-editor-save">Save</button>
+            <button class="btn" type="button" id="text-editor-cancel">Cancel</button>
+            <button class="btn btn-primary" type="button" id="text-editor-save">Save</button>
         </div>
     </div>
 </div>
@@ -736,8 +741,8 @@
         </div>
         <p class="file-mode-value">Mode <code id="file-mode-value">000</code></p>
         <div class="code-actions editor-actions">
-            <button class="dialog-button" type="button" id="file-mode-cancel">Cancel</button>
-            <button class="dialog-button dialog-button-primary" type="submit" id="file-mode-save">Save</button>
+            <button class="btn" type="button" id="file-mode-cancel">Cancel</button>
+            <button class="btn btn-primary" type="submit" id="file-mode-save">Save</button>
         </div>
     </form>
 </div>
@@ -749,9 +754,9 @@
         <input class="ask-field" id="ask-input" type="text" autocomplete="off" spellcheck="false" aria-labelledby="ask-title" hidden>
         <select class="ask-field" id="ask-select" aria-labelledby="ask-title" hidden></select>
         <div class="code-actions">
-            <button class="link ask-alternate" type="button" id="ask-alternate" hidden></button>
-            <button class="link" type="button" id="ask-cancel">Cancel</button>
-            <button class="link" type="button" id="ask-confirm"></button>
+            <button class="btn ask-alternate" type="button" id="ask-alternate" hidden></button>
+            <button class="btn" type="button" id="ask-cancel">Cancel</button>
+            <button class="btn btn-primary" type="button" id="ask-confirm"></button>
         </div>
     </div>
 </div>
@@ -766,36 +771,14 @@
         <p class="note" id="code-expiry"></p>
         <p class="note danger" id="code-note"></p>
         <div class="code-actions">
-            <button class="link" type="button" id="code-cancel">Cancel</button>
-            <button class="link" type="submit">Confirm</button>
+            <button class="btn" type="button" id="code-cancel">Cancel</button>
+            <button class="btn btn-primary" type="submit">Confirm</button>
         </div>
     </form>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
     <script src="js/runtime.js" defer></script>
-    <script src="js/core.js" defer></script>
-    <script src="js/theme.js" defer></script>
-    <script src="js/dialog.js" defer></script>
-    <script src="js/crop.js" defer></script>
-    <script src="js/video-editor.js" defer></script>
-    <script src="js/session.js" defer></script>
-    <script src="js/view.js" defer></script>
-    <script src="js/dashboard.js" defer></script>
-    <script src="js/activity.js" defer></script>
-    <script src="js/tracker.js" defer></script>
-    <script src="js/system.js" defer></script>
-    <script src="js/lists.js" defer></script>
-    <script src="js/files.js" defer></script>
-    <script src="js/filelog.js" defer></script>
-    <script src="js/catalogue.js" defer></script>
-    <script src="js/pickles.js" defer></script>
-    <script src="js/snapshot.js" defer></script>
-    <script src="js/remote.js" defer></script>
-    <script src="js/controls.js" defer></script>
-    <script src="js/sound.js" defer></script>
-    <script src="js/player.js" defer></script>
-    <script src="js/game.js" defer></script>
-    <script src="js/boot.js" defer></script>
+    <script src="js/app.js" defer></script>
 </body>
 </html>

@@ -143,42 +143,27 @@ WEB_SETTING() {
 	printf '%s\n' "$WEB_SETTING_VALUE"
 }
 
-# The dashboard should look like the device it is showing, so the active theme's palette
-# is read from the colours the frontend works out and handed to the page. Only the handful
-# of colours the page actually needs are taken; everything else it derives from them.
-THEME_PALETTE() {
-	TP_COLOURS="$MUOS_RUN_DIR/theme_colours"
-	[ -r "$TP_COLOURS" ] || return 1
-
-	awk -F'=' '
-		$2 ~ /^[0-9A-Fa-f]{6}$/ { colour[$1] = $2 }
-		END {
-			want["background"] = "background"
-			want["background_bottom"] = "shade"
-			want["text"] = "text"
-			want["highlight"] = "accent"
-			want["header_text"] = "heading"
-			want["battery_low"] = "warn"
-			want["battery_active"] = "good"
-
-			for (key in want)
-				if (key in colour) printf "        %s: \"#%s\",\n", want[key], colour[key]
-		}
-	' "$TP_COLOURS"
-}
-
 PREPARE_LANDING_ROOT() {
 	LANDING_ROOT="$MUOS_RUN_DIR/landing"
 	LANDING_SOURCE=/opt/muos/share/web
 	[ -d "$LANDING_SOURCE" ] || return 1
-	mkdir -p "$LANDING_ROOT/js" "$LANDING_ROOT/css" "$LANDING_ROOT/icon" || return 1
+	mkdir -p "$LANDING_ROOT/js" "$LANDING_ROOT/css" "$LANDING_ROOT/icon" "$LANDING_ROOT/fonts" || return 1
 
-	cp -f "$LANDING_SOURCE"/index.html "$LANDING_SOURCE"/bridge.html "$LANDING_SOURCE"/logo.svg "$LANDING_SOURCE"/manifest.json "$LANDING_ROOT"/ || return 1
+	cp -f "$LANDING_SOURCE"/index.html "$LANDING_SOURCE"/bridge.html "$LANDING_SOURCE"/logo.webp "$LANDING_SOURCE"/manifest.json "$LANDING_ROOT"/ || return 1
 	cp -f "$LANDING_SOURCE"/icon/*.png "$LANDING_SOURCE"/icon/*.svg "$LANDING_ROOT/icon"/ || return 1
-	cp -f "$LANDING_SOURCE"/css/dashboard.css "$LANDING_ROOT/css"/ || return 1
+	cp -f "$LANDING_SOURCE"/css/look.css "$LANDING_SOURCE"/css/dashboard.css "$LANDING_ROOT/css"/ || return 1
+	cp -f "$LANDING_SOURCE"/fonts/*.woff2 "$LANDING_ROOT/fonts"/ || return 1
 
-	for LANDING_PART in core theme dialog session view dashboard activity tracker system lists files filelog snapshot remote controls sound player game crop video-editor catalogue pickles bridge boot; do
+	for LANDING_PART in scheme core bridge; do
 		cp -f "$LANDING_SOURCE/js/$LANDING_PART.js" "$LANDING_ROOT/js"/ || return 1
+	done
+
+	for LANDING_PART in core table dialog crop video-editor session view dashboard activity tracker system device lists files filelog catalogue pickles snapshot remote controls sound player game boot; do
+		cat "$LANDING_SOURCE/js/$LANDING_PART.js" || return 1
+	done >"$LANDING_ROOT/js/app.js"
+
+	for LANDING_PART in index.html css/look.css css/dashboard.css js/app.js; do
+		gzip -c "$LANDING_ROOT/$LANDING_PART" >"$LANDING_ROOT/$LANDING_PART.gz" || rm -f "$LANDING_ROOT/$LANDING_PART.gz"
 	done
 
 	mkdir -p "$LANDING_ROOT/state" || return 1
@@ -221,9 +206,6 @@ PREPARE_LANDING_ROOT() {
 		elif REMOTE_CONTROL_SET && ! REMOTE_CONTROL_ON; then
 			printf '    remoteControlNeedsAuth: true,\n'
 		fi
-		printf '    theme: {\n'
-		THEME_PALETTE
-		printf '    },\n'
 		printf '    services: {\n'
 		printf '        ttyd: {enabled: %s, port: %s},\n' \
 			"$(BOOL_WEB_SETTING ttyd)" "$(GET_WEB_PORT "ttyd_port" 8080)"
@@ -321,7 +303,8 @@ MANAGE_WEBSERV() {
 					# core assignments under storage, and read the bundled core assignments from share.
 					set -- "$@" --storage "$MUOS_STORE_DIR" --share "$MUOS_SHARE_DIR"
 					set -- "$@" --file-root boot=/mnt/boot --file-root mmc=/mnt/mmc \
-						--file-root sdcard=/mnt/sdcard --file-root usb=/mnt/usb --file-root system=/opt/muos
+						--file-root sdcard=/mnt/sdcard --file-root usb=/mnt/usb --file-root system=/opt/muos \
+						--device-script /opt/muos/script/web/device.sh
 
 					# Only the ROMS directory of each storage root: the rest of a card holds
 					# BIOS files, ports, muOS itself and whatever else has been copied on, and

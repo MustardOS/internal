@@ -2,9 +2,9 @@
     "use strict";
 
     const MU = window.MU;
-    const {el, make, bytes, duration, stamp, showToast, api, register, fillKv, mediaUrl, apiPath, canManage,
-           onAuthChange, navigate, crumbs, ask, busy, problem, loading, sortableHead, attachMediaPreview,
-           hideMediaPreview, t} = MU;
+    const {action, api, apiPath, ask, attachMediaPreview, browserTable, busy, bytes, canManage, crumbs, downloadLink,
+           duration, el, fillKv, hideMediaPreview, loading, make, mediaUrl, moreButton, nameButton, nameText, navigate,
+           onAuthChange, problem, register, savedSort, showToast, sorted, stamp, t, toolsCell} = MU;
 
     const PAGE = 80;
     const trail = el("pickles-crumbs");
@@ -12,7 +12,6 @@
     const search = el("pickles-search");
     const importButton = el("pickles-import");
     const importFile = el("pickles-import-file");
-    const collator = new Intl.Collator(undefined, {numeric: true, sensitivity: "base"});
     const SECTIONS = {
         state: {name: "Save States", singular: "game", plural: "games"},
         sram: {name: "Save Games", singular: "save", plural: "saves"},
@@ -30,18 +29,13 @@
     let section = null;
     let opened = null;
     let shown = PAGE;
-    let sortColumn = "name";
-    let sortDescending = false;
 
-    try {
-        const saved = JSON.parse(localStorage.getItem("muos.pickles.sort"));
-        if (["name", "count"].includes(saved.column)) sortColumn = saved.column;
-        sortDescending = Boolean(saved.descending);
-    } catch (_) {
-    }
+    const sort = savedSort("pickles", ["name", "count"], "name", false, () => {
+        if (section && !opened) renderSection();
+        else if (!section) showSections();
+    });
 
     const mediaPath = (path) => mediaUrl("pickles", path);
-    const extension = (name) => ((name || "").split(".").pop() || "").toLowerCase();
     const label = (item) => (item.name || "").replace(/\.[^.]+$/, "");
     const title = (item) => {
         const own = label(item);
@@ -129,7 +123,7 @@
         const needle = search.value.trim().toLocaleLowerCase();
         const matches = overrides.filter((item) => !needle
             || `${overrideName(item)} ${item.kind}`.toLocaleLowerCase().includes(needle));
-        const page = sorted(matches.map((item) => ({...item, name: overrideName(item)})), (item) => item.name)
+        const page = sorted(matches.map((item) => ({...item, name: overrideName(item)})), sort, (item) => item.name)
             .slice(0, shown);
 
         body.replaceChildren();
@@ -158,42 +152,20 @@
             return row;
         });
 
-        body.append(table([
+        body.append(browserTable("save-table", [
             {key: "name", label: "Name"},
             {label: "Type", className: "table-core"},
             {label: "Date", className: "table-date"},
             {label: "Options", className: "table-options"}
-        ], rows));
+        ], rows, sort));
 
-        if (matches.length > page.length) {
-            const more = make("button", "link more", t("Show more (%s left)", matches.length - page.length));
-            more.type = "button";
-            more.addEventListener("click", () => {
-                shown += PAGE;
-                renderOverrides();
-            });
-            body.append(more);
-        }
+        if (matches.length > page.length) body.append(showMore(matches.length - page.length));
     }
 
-    function setSort(column, descending) {
-        sortColumn = column;
-        sortDescending = descending;
-        try {
-            localStorage.setItem("muos.pickles.sort", JSON.stringify({column, descending}));
-        } catch (_) {
-        }
-        if (section && !opened) renderSection();
-        else if (!section) showSections();
-    }
-
-    function sorted(items, naming) {
-        return [...items].sort((left, right) => {
-            let result;
-            if (sortColumn === "count") result = (left.count || 0) - (right.count || 0);
-            else result = collator.compare(naming(left), naming(right));
-            if (!result) result = collator.compare(naming(left), naming(right));
-            return sortDescending ? -result : result;
+    function showMore(left) {
+        return moreButton(left, () => {
+            shown += PAGE;
+            renderSection();
         });
     }
 
@@ -225,53 +197,6 @@
         return render(at.section || null, at.opened || null);
     }
 
-    const GLYPHS = {Open: "external", Download: "download", Remove: "trash", Replace: "upload", Restore: "restore"};
-
-    function action(name, handler, danger) {
-        const text = t(name);
-        const button = make("button", `link file-action${danger ? " danger" : ""}`);
-        button.type = "button";
-        button.dataset.glyph = GLYPHS[name];
-        button.dataset.tooltip = text;
-        button.title = text;
-        button.setAttribute("aria-label", text);
-        button.addEventListener("click", () => handler(button));
-        return button;
-    }
-
-    function download(path, name) {
-        const text = t("Download");
-        const link = make("a", "link file-action");
-        link.dataset.glyph = "download";
-        link.dataset.tooltip = text;
-        link.title = text;
-        link.setAttribute("aria-label", text);
-        link.href = mediaPath(path);
-        link.download = name;
-        return link;
-    }
-
-    function toolsCell(actions) {
-        const tools = make("div", "entry-actions");
-        actions.filter(Boolean).forEach((item) => tools.append(item));
-        const cell = make("td", "table-options");
-        cell.append(tools);
-        return cell;
-    }
-
-    function table(columns, rows, sortable = true) {
-        const node = make("table", "data-table browser-table save-table");
-        const head = make("thead");
-        if (sortable) head.append(sortableHead(columns, sortColumn, sortDescending, setSort));
-        else head.append(sortableHead(columns, "", false, () => {}));
-        const tableBody = make("tbody");
-        rows.forEach((row) => tableBody.append(row));
-        node.append(head, tableBody);
-        const scroll = make("div", "table-scroll");
-        scroll.append(node);
-        return scroll;
-    }
-
     function previewImage(source) {
         if (!source) {
             const placeholder = make("span", "table-preview table-preview-placeholder", "?");
@@ -295,11 +220,7 @@
     function openName(text, onOpen, preview, reservePreview = false) {
         const holder = make("div", preview || reservePreview ? "table-name-with-preview" : null);
         if (preview || reservePreview) holder.append(previewImage(preview));
-        const button = make("button", "entry-name", text);
-        button.type = "button";
-        button.title = text;
-        button.addEventListener("click", onOpen);
-        holder.append(button);
+        holder.append(nameButton(text, onOpen));
         return holder;
     }
 
@@ -336,7 +257,7 @@
         const needle = search.value.trim().toLocaleLowerCase();
         const matches = source.filter((group) => !needle
             || `${group.name} ${group.search}`.toLocaleLowerCase().includes(needle));
-        const page = sorted(matches, (group) => group.name).slice(0, shown);
+        const page = sorted(matches, sort, (group) => group.name, {count: (group) => group.count || 0}).slice(0, shown);
 
         body.replaceChildren();
         const bar = make("div", "filters");
@@ -360,21 +281,13 @@
             return row;
         });
 
-        body.append(table([
+        body.append(browserTable("save-table", [
             {key: "name", label: "Name"},
             {key: "count", label: section === "state" ? "States" : "Saves", descending: true, className: "table-count"},
             {label: "Options", className: "table-options"}
-        ], rows));
+        ], rows, sort));
 
-        if (matches.length > page.length) {
-            const more = make("button", "link more", t("Show more (%s left)", matches.length - page.length));
-            more.type = "button";
-            more.addEventListener("click", () => {
-                shown += PAGE;
-                renderSection();
-            });
-            body.append(more);
-        }
+        if (matches.length > page.length) body.append(showMore(matches.length - page.length));
     }
 
     function showSection(key) {
@@ -445,9 +358,7 @@
                 holder.append(previewImage(preview));
                 const ownName = slot.name || slot.id;
                 const shownName = multiple ? `${ownName} — ${parentName(game)}` : ownName;
-                const name = make("span", "entry-name", shownName);
-                name.title = shownName;
-                holder.append(name);
+                holder.append(nameText(shownName));
                 nameCell.append(holder);
                 const core = slot.core && slot.core_version ? `${slot.core} ${slot.core_version}` : slot.core || "";
                 row.append(nameCell,
@@ -455,18 +366,18 @@
                     make("td", "number table-size", bytes(slot.bytes)),
                     make("td", "number table-date", stamp(slot.created || slot.modified)),
                     toolsCell([
-                        download(`state/${game.path}/${slot.state}`, `${slot.id}.state`),
+                        downloadLink(mediaPath(`state/${game.path}/${slot.state}`), `${slot.id}.state`),
                         canManage() && action("Remove", (button) => discardSlot(game, slot, button), true)
                     ]));
                 return row;
             });
-            body.append(table([
+            body.append(browserTable("save-table", [
                 {label: "Name"},
                 {label: "Core", className: "table-core"},
                 {label: "Size", className: "table-size"},
                 {label: "Date", className: "table-date"},
                 {label: "Options", className: "table-options"}
-            ], rows, false));
+            ], rows));
         } catch (error) {
             body.replaceChildren(problem(error.message, () => showGame(key)));
         }
@@ -509,19 +420,14 @@
             copies.forEach((copy) => {
                 const row = make("tr");
                 const nameCell = make("td", "content-name-cell");
-                const ownName = copy.name;
-                const name = make("span", "entry-name", ownName);
-                name.title = ownName;
-                nameCell.append(name);
+                nameCell.append(nameText(copy.name));
                 const fileCell = make("td", "content-name-cell");
-                const fileName = make("span", "entry-name", copy.file);
-                fileName.title = copy.file;
-                fileCell.append(fileName);
+                fileCell.append(nameText(copy.file));
                 const actions = copy.current ? [
-                    download(`sram/${item.path}`, item.name),
+                    downloadLink(mediaPath(`sram/${item.path}`), item.name),
                     choose && (replaceButton = action("Replace", () => choose.click()))
                 ] : [
-                    download(`sram/${item.path}.bk${copy.index}`, copy.file),
+                    downloadLink(mediaPath(`sram/${item.path}.bk${copy.index}`), copy.file),
                     canManage() && action("Restore", (button) => restoreBackup(item, copy, button))
                 ];
                 row.append(nameCell, make("td", "table-core", coreName(item)), fileCell,
@@ -532,14 +438,14 @@
             });
         });
 
-        body.append(table([
+        body.append(browserTable("save-table", [
             {label: "Name"},
             {label: "Core", className: "table-core"},
             {label: "File"},
             {label: "Size", className: "table-size"},
             {label: "Date", className: "table-date"},
             {label: "Options", className: "table-options"}
-        ], rows, false));
+        ], rows));
         choices.forEach((choice) => body.append(choice));
     }
 

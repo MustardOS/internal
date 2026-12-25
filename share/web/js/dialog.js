@@ -38,7 +38,7 @@
             actionButtons = actions.map((action) => {
                 const button = document.createElement("button");
                 button.type = "button";
-                button.className = action.danger ? "link danger" : "link";
+                button.className = action.danger ? "btn danger" : "btn";
                 button.textContent = action.label;
                 button.addEventListener("click", () => closeAsk(action.value));
                 askConfirm.before(button);

@@ -10,7 +10,6 @@
         ],
         "bios": [],
         "runtime": "external",
-        "extra": 1,
         "external": {
           "pyxel": {
             "name": "Pyxel",

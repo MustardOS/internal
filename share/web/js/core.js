@@ -105,7 +105,12 @@
         });
     }
 
-    const collator = new Intl.Collator(undefined, {numeric: true, sensitivity: "base"});
+    const compareNames = new Intl.Collator(undefined, {numeric: true, sensitivity: "base"}).compare;
+
+    function extension(name) {
+        const dot = String(name || "").lastIndexOf(".");
+        return dot < 0 ? "" : name.slice(dot + 1).toLocaleLowerCase();
+    }
 
     const SORTS = [
         ["name", "Name"],
@@ -114,7 +119,7 @@
     ];
 
     function sortItems(list, mode, label) {
-        const byName = (a, b) => collator.compare(label(a), label(b));
+        const byName = (a, b) => compareNames(label(a), label(b));
         return [...list].sort((a, b) => {
             if (mode === "recent") return (b.modified || 0) - (a.modified || 0) || byName(a, b);
             if (mode === "size") return (b.bytes || 0) - (a.bytes || 0) || byName(a, b);
@@ -420,7 +425,9 @@
         bytes,
         duration,
         clock,
+        compareNames,
         count,
+        extension,
         stamp,
         showToast,
         sortItems,

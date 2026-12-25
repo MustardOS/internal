@@ -2,7 +2,9 @@
     "use strict";
 
     const MU = window.MU;
-    const {api, apiPath, ask, bytes, crumbs, el, fetchAuthed, holdFocus, loading, make, problem, register, setBar, showToast, sortableHead, stamp, t, uploadAuthed} = MU;
+    const {action, actionGlyphs, api, apiPath, ask, browserTable, bytes, crumbs, downloadLink, el, extension, fetchAuthed,
+           holdFocus, loading, make, nameButton, nameText, problem, register, savedSort, selector, setBar, showToast,
+           sorted, stamp, t, toolsCell, uploadAuthed} = MU;
     const browser = el("files-browser");
     const body = el("files-body");
     const rootsBox = el("files-roots");
@@ -51,7 +53,6 @@
     actionMenu.hidden = true;
     actionMenu.setAttribute("role", "menu");
     document.body.append(actionMenu);
-    const sortStorageKey = "muos.files.sort";
     const systemWarningKey = "muos.files.system-warning";
     const textExtensions = new Set([
         "txt", "text", "md", "markdown", "rst", "adoc", "nfo", "info", "log", "out",
@@ -78,8 +79,6 @@
     let current = null;
     let path = "";
     let items = [];
-    let sortColumn = "name";
-    let sortDescending = false;
     let crumbsFor = null;
     let textTarget = null;
     let imagePreviewUrl = "";
@@ -88,33 +87,7 @@
     let uploadQueue = Promise.resolve();
     const selected = new Set();
     const uploadRelativePaths = new WeakMap();
-    const collator = new Intl.Collator(undefined, {numeric: true, sensitivity: "base"});
-
-    try {
-        const saved = localStorage.getItem(sortStorageKey);
-        if (saved && saved[0] === "{") {
-            const state = JSON.parse(saved);
-            if (["name", "size", "date"].includes(state.column)) sortColumn = state.column;
-            sortDescending = Boolean(state.descending);
-        } else if (saved === "recent") {
-            sortColumn = "date";
-            sortDescending = true;
-        } else if (saved === "size") {
-            sortColumn = "size";
-            sortDescending = true;
-        }
-    } catch (_) {
-    }
-
-    function setSort(column, descending) {
-        sortColumn = column;
-        sortDescending = descending;
-        try {
-            localStorage.setItem(sortStorageKey, JSON.stringify({column, descending}));
-        } catch (_) {
-        }
-        render();
-    }
+    const sort = savedSort("files", ["name", "size", "date"], "name", false, render);
 
     function encoded(value) {
         return String(value || "").split("/").filter(Boolean).map(encodeURIComponent).join("/");
@@ -262,24 +235,6 @@
         setBar(el("files-space-fill"), percent, percent >= 90);
     }
 
-    const actionGlyphs = {
-        "Edit Text": "text", "Edit Image": "sliders", "Preview Text": "text", "Preview Image": "text",
-        "More Options": "more", Permissions: "lock", Rename: "edit", Move: "move", Copy: "copy", Remove: "trash",
-        Download: "download"
-    };
-
-    function action(label, handler, danger) {
-        const text = t(label);
-        const button = make("button", `link file-action${danger ? " danger" : ""}`);
-        button.type = "button";
-        button.dataset.glyph = actionGlyphs[label];
-        button.dataset.tooltip = text;
-        button.title = text;
-        button.setAttribute("aria-label", text);
-        button.addEventListener("click", () => handler(button));
-        return button;
-    }
-
     function closeActionMenu(restoreFocus = false) {
         if (!actionMenuOwner) return;
         const owner = actionMenuOwner;
@@ -347,11 +302,6 @@
         };
     }
 
-    function extension(name) {
-        const dot = String(name || "").lastIndexOf(".");
-        return dot < 0 ? "" : name.slice(dot + 1).toLocaleLowerCase();
-    }
-
     function editableType(item) {
         if (item.directory || item.link) return null;
         const kind = extension(item.name);
@@ -365,16 +315,9 @@
     function shownItems() {
         const needle = search.value.trim().toLocaleLowerCase();
         const matches = items.filter((item) => item.name.toLocaleLowerCase().includes(needle));
-        const compare = (left, right) => {
-            let result;
-            if (sortColumn === "size") result = (left.bytes || 0) - (right.bytes || 0);
-            else if (sortColumn === "date") result = (left.modified || 0) - (right.modified || 0);
-            else result = collator.compare(left.name, right.name);
-            if (!result) result = collator.compare(left.name, right.name);
-            return sortDescending ? -result : result;
-        };
-        return [...matches.filter((item) => item.directory).sort(compare),
-            ...matches.filter((item) => !item.directory).sort(compare)];
+        const ordered = sorted(matches, sort, (item) => item.name,
+            {size: (item) => item.bytes || 0, date: (item) => item.modified || 0});
+        return [...ordered.filter((item) => item.directory), ...ordered.filter((item) => !item.directory)];
     }
 
     function selectedItems() {
@@ -433,40 +376,22 @@
             return;
         }
 
-        const table = make("table", "data-table browser-table file-table");
-        const head = make("thead");
-        head.append(sortableHead([
-            {label: "", className: "table-select"},
-            {key: "name", label: "Name"},
-            {key: "size", label: "Size", descending: true, className: "table-size"},
-            {key: "date", label: "Date", descending: true, className: "table-date"},
-            {label: "Options", className: "table-options"}
-        ], sortColumn, sortDescending, setSort));
-        const tableBody = make("tbody");
-        shown.forEach((item) => {
+        const rows = shown.map((item) => {
             const relative = join(path, item.name);
             const row = make("tr", "file-entry");
-            let selector = null;
+            const selectCell = make("td", "table-select");
             if (manageable) {
                 row.classList.add("file-entry-selectable");
-                selector = make("input", "file-select");
-                selector.type = "checkbox";
-                selector.checked = selected.has(item.name);
-                selector.setAttribute("aria-label", t("Select %s", item.name));
-                selector.addEventListener("change", () => {
-                    if (selector.checked) selected.add(item.name);
+                selectCell.append(selector(item.name, selected.has(item.name), (checked) => {
+                    if (checked) selected.add(item.name);
                     else selected.delete(item.name);
                     paintSelection(shown, true);
-                });
+                }));
             }
-            const name = item.directory ? make("button", "entry-name file-name", item.name) : make("span", "entry-name file-name", item.name);
-            name.title = item.name;
-            if (item.directory) {
-                name.type = "button";
-                name.addEventListener("click", () => openFolder(relative));
-            }
+            const nameCell = make("td", "file-name-cell");
+            nameCell.append(item.directory ? nameButton(item.name, () => openFolder(relative), "entry-name file-name")
+                : nameText(item.name, "entry-name file-name"));
 
-            const tools = make("div", "entry-actions file-entry-actions");
             const toolSlots = new Array(3).fill(null);
             const editable = editableType(item);
             if (editable === "text") {
@@ -482,15 +407,7 @@
             } else if (!item.link && item.private) {
                 toolSlots[1] = action("Download", () => downloadPrivate(item, relative));
             } else if (!item.link) {
-                const text = t("Download");
-                const download = make("a", "link file-action");
-                download.dataset.glyph = "download";
-                download.dataset.tooltip = text;
-                download.title = text;
-                download.setAttribute("aria-label", text);
-                download.href = endpoint("download", relative);
-                download.download = item.name;
-                toolSlots[1] = download;
+                toolSlots[1] = downloadLink(endpoint("download", relative), item.name);
             }
             if (manageable) {
                 const menuEntries = [];
@@ -504,23 +421,20 @@
                 menuEntries.push({label: "Remove", handler: () => removeItem(item, relative), danger: true});
                 toolSlots[2] = action("More Options", (button) => openActionMenu(button, menuEntries));
             }
-            toolSlots.forEach((tool) => tools.append(tool || make("span", "file-action-placeholder")));
-            const selectCell = make("td", "table-select");
-            if (selector) selectCell.append(selector);
-            const nameCell = make("td", "file-name-cell");
-            nameCell.append(name);
             const size = item.directory ? t("Folder") : item.link ? t("Link") : bytes(item.bytes);
-            const sizeCell = make("td", "number table-size", size);
-            const dateCell = make("td", "number table-date", stamp(item.modified));
-            const toolsCell = make("td", "table-options");
-            toolsCell.append(tools);
-            row.append(selectCell, nameCell, sizeCell, dateCell, toolsCell);
-            tableBody.append(row);
+            row.append(selectCell, nameCell, make("td", "number table-size", size),
+                make("td", "number table-date", stamp(item.modified)),
+                toolsCell(toolSlots.map((tool) => tool || make("span", "file-action-placeholder")),
+                    "entry-actions file-entry-actions"));
+            return row;
         });
-        table.append(head, tableBody);
-        const scroll = make("div", "table-scroll");
-        scroll.append(table);
-        body.replaceChildren(scroll);
+        body.replaceChildren(browserTable("file-table", [
+            {label: "", className: "table-select"},
+            {key: "name", label: "Name"},
+            {key: "size", label: "Size", descending: true, className: "table-size"},
+            {key: "date", label: "Date", descending: true, className: "table-date"},
+            {label: "Options", className: "table-options"}
+        ], rows, sort));
     }
 
     function updateTextSize() {
@@ -1480,6 +1394,8 @@
         if (!MU.canManage()) selected.clear();
         render();
     });
+
+    Object.assign(MU, {startDownload});
 
     register("files", {
         load: loadRoots,

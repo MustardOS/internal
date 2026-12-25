@@ -9,7 +9,7 @@ LOCK_RUN storage-write "$@" || {
 }
 
 BASE_PATH="$MUOS_STORE_DIR/info/catalogue"
-TARGET_DIRS="box grid preview splash text manual overlay/base overlay/battery overlay/bright overlay/volume"
+TARGET_DIRS="box grid preview splash text manual overlay/base"
 EXTRA_DIRS="Application Archive Collection Folder Root Task Theme"
 
 MANIFEST_DATA=$(CORE_MANIFEST_MERGED) || {

@@ -107,6 +107,14 @@ DIAG_ATTRS() {
 	done
 }
 
+DIAG_PRIVATE() {
+	case "$1" in
+		*hotkey/* | *key_repeat* | *keyboard*) return 1 ;;
+		*pass* | *ssid* | *secret* | *token* | *key* | *psk* | *uuid* | *_user | *proxy_server* | *profile_name* | *network/active) return 0 ;;
+	esac
+	return 1
+}
+
 # Lists a configuration group, leaving out anything that could be a secret
 DIAG_CONFIG() {
 	DIAG_OUT "-- $1"
@@ -116,10 +124,11 @@ DIAG_CONFIG() {
 	}
 	find "$1" -type f 2>/dev/null | LC_ALL=C sort | while IFS= read -r DIAG_CFG; do
 		DIAG_KEY=${DIAG_CFG#"$1"/}
-		case "$DIAG_KEY" in
-			*pass* | *ssid* | *secret* | *token* | *key* | *psk* | *uuid*) DIAG_VALUE="(hidden)" ;;
-			*) DIAG_VALUE=$(DIAG_READ "$DIAG_CFG" | head -n 1 | cut -c1-120) ;;
-		esac
+		if DIAG_PRIVATE "$DIAG_KEY"; then
+			DIAG_VALUE="(hidden)"
+		else
+			DIAG_VALUE=$(DIAG_READ "$DIAG_CFG" | head -n 1 | cut -c1-120)
+		fi
 		printf '   %-34s %s\n' "$DIAG_KEY" "$DIAG_VALUE"
 	done | DIAG_TEE
 }

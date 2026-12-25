@@ -254,6 +254,7 @@
     window.addEventListener("pageshow", ready);
 
     MU.canManage = () => !auth.readonly && Boolean(auth.unlocked);
+    MU.readOnly = () => Boolean(auth.readonly);
     MU.ensureUnlocked = async () => !auth.required || Boolean(auth.unlocked) || unlock();
     MU.canManageLists = () => Boolean(auth.lists_open) || MU.canManage();
     MU.canControlPlayer = () => Boolean(auth.player_open) || MU.canManage();

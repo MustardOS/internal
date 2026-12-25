@@ -14,18 +14,8 @@
 
     function palette() {
         const style = getComputedStyle(document.documentElement);
-        const read = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
-        return {
-            bg: read("--bg", "#1f1f1f"),
-            box: read("--box", "#27262b"),
-            line: read("--line", "#44434d"),
-            text: read("--text", "#b8b8b8"),
-            head: read("--head", "#ffffff"),
-            muted: read("--muted", "#989699"),
-            accent: read("--accent", "#c7af26"),
-            sans: read("--sans", "system-ui, sans-serif"),
-            mono: read("--mono", "monospace")
-        };
+        const read = (name) => style.getPropertyValue(name).trim();
+        return {bg: read("--bg"), box: read("--box"), head: read("--head"), muted: read("--muted"), sans: read("--sans")};
     }
 
     function loadLogo() {
@@ -33,7 +23,7 @@
             const image = new Image();
             image.onload = () => resolve(image);
             image.onerror = () => resolve(null);
-            image.src = "logo.svg";
+            image.src = "logo.webp";
         });
     }
 
@@ -62,21 +52,11 @@
         return `${value.slice(0, low)}…`;
     }
 
-    function roundBox(context, x, y, width, height, colours, accentTop) {
+    function roundBox(context, x, y, width, height, colours) {
         context.beginPath();
-        context.roundRect(x, y, width, height, 10);
+        context.roundRect(x, y, width, height, 16);
         context.fillStyle = colours.box;
         context.fill();
-        context.lineWidth = 1;
-        context.strokeStyle = colours.line;
-        context.stroke();
-
-        if (!accentTop) return;
-        context.save();
-        context.clip();
-        context.fillStyle = colours.accent;
-        context.fillRect(x, y, width, 2);
-        context.restore();
     }
 
     function sectionHeight(section) {
@@ -142,7 +122,7 @@
 
         context.font = `700 34px ${colours.sans}`;
         write(fit(context, spec.title, inner - 68), titleX, PAD + 20, `700 34px ${colours.sans}`, colours.head);
-        write(spec.subtitle, titleX, PAD + 54, `14px ${colours.mono}`, colours.muted);
+        write(spec.subtitle, titleX, PAD + 54, `14px ${colours.sans}`, colours.muted);
 
         let y = PAD + headerHeight;
 
@@ -150,13 +130,13 @@
             const tileWidth = (inner - GAP * (tiles.length - 1)) / tiles.length;
             tiles.forEach(([label, value, note, text], index) => {
                 const x = PAD + index * (tileWidth + GAP);
-                roundBox(context, at(x, tileWidth), y, tileWidth, 118, colours, true);
-                const centre = x + tileWidth / 2;
-                write(label.toLocaleUpperCase(), centre, y + 30, `600 12px ${colours.sans}`, colours.head, "center");
-                const valueFont = text ? `20px ${colours.sans}` : `28px ${colours.mono}`;
+                roundBox(context, at(x, tileWidth), y, tileWidth, 118, colours);
+                const left = x + BOX_PAD;
+                write(label, left, y + 28, `600 14px ${colours.sans}`, colours.muted);
+                const valueFont = `600 ${text ? 20 : 28}px ${colours.sans}`;
                 context.font = valueFont;
-                write(fit(context, value, tileWidth - 24), centre, y + 64, valueFont, colours.head, "center");
-                if (note) write(note, centre, y + 94, `12px ${colours.mono}`, colours.muted, "center");
+                write(fit(context, value, tileWidth - BOX_PAD * 2), left, y + 60, valueFont, colours.head);
+                if (note) write(note, left, y + 92, `13px ${colours.sans}`, colours.muted);
             });
             y += 118 + GAP;
         }
@@ -164,9 +144,9 @@
         layout.placed.forEach(({section, column, top, height: boxHeight}) => {
             const x = PAD + column * (columnWidth + GAP);
             const boxTop = y + top;
-            roundBox(context, at(x, columnWidth), boxTop, columnWidth, boxHeight, colours, false);
+            roundBox(context, at(x, columnWidth), boxTop, columnWidth, boxHeight, colours);
 
-            write(section.title.toLocaleUpperCase(), x + BOX_PAD, boxTop + BOX_PAD + 8, `600 12px ${colours.sans}`,
+            write(section.title, x + BOX_PAD, boxTop + BOX_PAD + 8, `600 17px ${colours.sans}`,
                 colours.head);
 
             const labelWidth = Math.min((columnWidth - BOX_PAD * 2) * LABEL_SHARE, 240);
@@ -175,15 +155,15 @@
                 const rowY = boxTop + BOX_PAD + 26 + index * ROW + ROW / 2;
                 context.font = `14px ${colours.sans}`;
                 write(fit(context, label, labelWidth), x + BOX_PAD, rowY, `14px ${colours.sans}`, colours.muted);
-                context.font = `14px ${colours.mono}`;
-                write(fit(context, value, valueWidth), x + BOX_PAD + labelWidth + 12, rowY, `14px ${colours.mono}`,
+                context.font = `14px ${colours.sans}`;
+                write(fit(context, value, valueWidth), x + BOX_PAD + labelWidth + 12, rowY, `14px ${colours.sans}`,
                     colours.head);
             });
         });
 
         write(t("Made with the MustardOS Web Dashboard"), PAD, height - PAD - 10, `12px ${colours.sans}`,
             colours.muted);
-        write(new Date().toLocaleString(), WIDTH - PAD, height - PAD - 10, `12px ${colours.mono}`, colours.muted,
+        write(new Date().toLocaleString(), WIDTH - PAD, height - PAD - 10, `12px ${colours.sans}`, colours.muted,
             "end");
 
         return canvas;

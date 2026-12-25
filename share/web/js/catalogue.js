@@ -2,9 +2,9 @@
     "use strict";
 
     const MU = window.MU;
-    const {el, make, bytes, showToast, api, register, mediaUrl, apiPath, canManage, onAuthChange,
-           navigate, crumbs, ask, busy, problem, loading, sortableHead, attachMediaPreview,
-           hideMediaPreview, t} = MU;
+    const {action, api, apiPath, ask, attachMediaPreview, browserTable, busy, bytes, canManage, crumbs, downloadLink, el,
+           extension, hideMediaPreview, loading, make, mediaUrl, moreButton, nameButton, nameText, navigate,
+           onAuthChange, problem, register, savedSort, showToast, sorted, t, toolsCell} = MU;
 
     const TYPES = [
         {key: "box", name: "Box Art", short: "Box"},
@@ -26,7 +26,6 @@
     };
     const UPLOAD_LIMIT = 32 * 1024 * 1024;
     const PAGE = 100;
-    const collator = new Intl.Collator(undefined, {numeric: true, sensitivity: "base"});
     const trail = el("catalogue-crumbs");
     const body = el("catalogue-body");
     const search = el("catalogue-search");
@@ -38,18 +37,13 @@
     let entries = [];
     let shown = PAGE;
     let bareOnly = false;
-    let sortColumn = "name";
-    let sortDescending = false;
 
-    try {
-        const saved = JSON.parse(localStorage.getItem("muos.catalogue.sort"));
-        if (["name", "count", "missing"].includes(saved.column)) sortColumn = saved.column;
-        sortDescending = Boolean(saved.descending);
-    } catch (_) {
-    }
+    const sort = savedSort("catalogue", ["name", "count", "missing"], "name", false, () => {
+        if (folder) renderContents();
+        else showFolders();
+    });
 
     const label = (entry) => (entry.friendly ? `${entry.friendly} (${entry.stem || entry.name})` : entry.stem || entry.name);
-    const extension = (name) => ((name || "").split(".").pop() || "").toLowerCase();
     const placeable = (entry) => Boolean(entry.catalogue);
     const pathUrl = (path) => apiPath(...path.split("/"));
     const held = (entry) => TYPES.filter((kind) => entry.files && (entry.files[kind.key] || inheritedGlobalFile(entry, kind))).length;
@@ -62,38 +56,6 @@
         ["splash", "overlay/base"].forEach((key) => {
             if (folder.defaults[key]) self.files[key] = folder.defaults[key];
             else delete self.files[key];
-        });
-    }
-
-    function setSort(column, descending) {
-        sortColumn = column;
-        sortDescending = descending;
-        try {
-            localStorage.setItem("muos.catalogue.sort", JSON.stringify({column, descending}));
-        } catch (_) {
-        }
-        if (folder) renderContents();
-        else showFolders();
-    }
-
-    function sorted(items, naming) {
-        return [...items].sort((left, right) => {
-            let result;
-            if (sortColumn === "count") {
-                const leftCount = Object.prototype.hasOwnProperty.call(left, "count") ? left.count : held(left);
-                const rightCount = Object.prototype.hasOwnProperty.call(right, "count") ? right.count : held(right);
-                result = leftCount - rightCount;
-            }
-            else if (sortColumn === "missing") {
-                const leftMissing = Object.prototype.hasOwnProperty.call(left, "missing")
-                    ? left.missing : TYPES.length - held(left);
-                const rightMissing = Object.prototype.hasOwnProperty.call(right, "missing")
-                    ? right.missing : TYPES.length - held(right);
-                result = leftMissing - rightMissing;
-            }
-            else result = collator.compare(naming(left), naming(right));
-            if (!result) result = collator.compare(naming(left), naming(right));
-            return sortDescending ? -result : result;
         });
     }
 
@@ -137,66 +99,13 @@
         return render(at.folder || null, at.opened || null);
     }
 
-    const GLYPHS = {Add: "upload", Replace: "upload", Override: "upload", Edit: "edit", Adjust: "sliders", Remove: "trash"};
-
-    function action(name, handler, danger) {
-        const text = t(name);
-        const button = make("button", `link file-action${danger ? " danger" : ""}`);
-        button.type = "button";
-        button.dataset.glyph = GLYPHS[name];
-        button.dataset.tooltip = text;
-        button.title = text;
-        button.setAttribute("aria-label", text);
-        button.addEventListener("click", () => handler(button));
-        return button;
-    }
-
-    function download(url, name) {
-        const text = t("Download");
-        const link = make("a", "link file-action");
-        link.dataset.glyph = "download";
-        link.dataset.tooltip = text;
-        link.title = text;
-        link.setAttribute("aria-label", text);
-        link.href = url;
-        link.download = name;
-        return link;
-    }
-
-    function toolsCell(actions) {
-        const tools = make("div", "entry-actions");
-        actions.filter(Boolean).forEach((item) => tools.append(item));
-        const cell = make("td", "table-options");
-        cell.append(tools);
-        return cell;
-    }
-
-    function table(columns, rows, sortable = true) {
-        const node = make("table", "data-table browser-table catalogue-table");
-        const head = make("thead");
-        head.append(sortableHead(columns, sortable ? sortColumn : "", sortable ? sortDescending : false,
-            sortable ? setSort : () => {}));
-        const tableBody = make("tbody");
-        rows.forEach((row) => tableBody.append(row));
-        node.append(head, tableBody);
-        const scroll = make("div", "table-scroll");
-        scroll.append(node);
-        return scroll;
-    }
-
     function notice(title, message) {
         const node = make("aside", "catalogue-notice");
         node.append(make("strong", null, t(title)), make("p", null, message));
         return node;
     }
 
-    function openName(text, onOpen, folderName) {
-        const button = make("button", `entry-name ${folderName ? "collection-folder-name" : ""}`, text);
-        button.type = "button";
-        button.title = text;
-        button.addEventListener("click", onOpen);
-        return button;
-    }
+    const folderButton = (text, onOpen) => nameButton(text, onOpen, "entry-name collection-folder-name");
 
     async function showFolders() {
         folder = null;
@@ -207,10 +116,11 @@
             const data = await api("api/content");
             const folders = sorted((data.folders || []).map((entry) => ({
                 ...entry,
-                count: entry.content,
                 missing: Number(entry.missing) || 0
-            })),
-                (entry) => entry.friendly || entry.name);
+            })), sort, (entry) => entry.friendly || entry.name, {
+                count: (entry) => entry.content,
+                missing: (entry) => entry.missing
+            });
             if (!folders.length) {
                 body.replaceChildren(make("p", "note", t("No content on the card.")));
                 return;
@@ -220,17 +130,17 @@
                 const row = make("tr");
                 const nameCell = make("td", "content-name-cell");
                 const name = entry.friendly ? `${entry.friendly} (${entry.name})` : entry.name;
-                nameCell.append(openName(name, () => go(entry.name, null), true));
+                nameCell.append(folderButton(name, () => go(entry.name, null)));
                 row.append(nameCell,
                     make("td", "number table-count", entry.content.toLocaleString()),
                     make("td", "number table-missing", entry.missing.toLocaleString()));
                 return row;
             });
-            body.replaceChildren(table([
+            body.replaceChildren(browserTable("catalogue-table", [
                 {key: "name", label: "Name"},
                 {key: "count", label: "Content", descending: true, className: "table-count"},
                 {key: "missing", label: "Missing", descending: true, className: "table-missing"}
-            ], rows));
+            ], rows, sort));
         } catch (error) {
             body.replaceChildren(problem(error.message, showFolders));
         }
@@ -271,9 +181,10 @@
         const needle = search.value.trim().toLocaleLowerCase();
         let found = entries.filter((entry) => !needle || `${entry.stem} ${entry.friendly || ""}`.toLocaleLowerCase().includes(needle));
         if (bareOnly) found = found.filter((entry) => !held(entry));
-        const here = sorted(found.filter((entry) => entry.self), label);
-        const directories = sorted(found.filter((entry) => !entry.self && entry.path), label);
-        const content = sorted(found.filter((entry) => !entry.self && !entry.path), label);
+        found = sorted(found, sort, label, {count: held, missing: (entry) => TYPES.length - held(entry)});
+        const here = found.filter((entry) => entry.self);
+        const directories = found.filter((entry) => !entry.self && entry.path);
+        const content = found.filter((entry) => !entry.self && !entry.path);
         const page = [...here, ...directories, ...content.slice(0, shown)];
 
         body.replaceChildren();
@@ -299,7 +210,7 @@
             const nameCell = make("td", "content-name-cell");
             let name = entry.self ? t("This Folder") : label(entry);
             if (entry.orphan) name = `${name} (${t("not on the card")})`;
-            nameCell.append(openName(name, open, Boolean(entry.path || entry.self)));
+            nameCell.append(entry.path || entry.self ? folderButton(name, open) : nameButton(name, open));
             const missing = TYPES.length - held(entry);
             row.append(nameCell,
                 make("td", "number table-missing", missing.toLocaleString()));
@@ -310,19 +221,16 @@
             body.append(make("p", "note", t(bareOnly ? "Everything here has artwork." : "Nothing matches that.")));
             return;
         }
-        body.append(table([
+        body.append(browserTable("catalogue-table", [
             {key: "name", label: "Name"},
             {key: "missing", label: "Missing", descending: true, className: "table-missing"}
-        ], rows));
+        ], rows, sort));
 
         if (content.length > shown) {
-            const more = make("button", "link more", t("Show more (%s left)", content.length - shown));
-            more.type = "button";
-            more.addEventListener("click", () => {
+            body.append(moreButton(content.length - shown, () => {
                 shown += PAGE;
                 renderContents();
-            });
-            body.append(more);
+            }));
         }
     }
 
@@ -344,10 +252,10 @@
                 t("%s is not assigned to a system, so artwork for %s cannot be stored.", folder.name, label(entry))));
         }
         else if (entry.orphan) body.append(make("p", "note danger", t("Nothing on the card is named %s, so none of this is drawn.", entry.stem)));
-        body.append(table([
+        body.append(browserTable("catalogue-table", [
             {label: "Name"}, {label: "File"}, {label: "Status", className: "table-artwork"},
             {label: "Options", className: "table-options"}
-        ], TYPES.map((kind) => typeRow(entry, kind, kind.name)), false));
+        ], TYPES.map((kind) => typeRow(entry, kind, kind.name))));
     }
 
     function previewName(entry, kind, file) {
@@ -383,9 +291,7 @@
             });
             holder.append(image);
         }
-        const name = make("span", "entry-name", file);
-        name.title = file;
-        holder.append(name);
+        holder.append(nameText(file));
         return holder;
     }
 
@@ -412,7 +318,7 @@
             uploadButton = action(file ? "Replace" : globalFile ? "Override" : "Add", () => picker.click());
         }
         const actions = [
-            shownFile && download(mediaUrl("catalogue", artPath(entry, kind, shownFile)), shownFile.split("/").pop()),
+            shownFile && downloadLink(mediaUrl("catalogue", artPath(entry, kind, shownFile)), shownFile.split("/").pop()),
             editable && (kind.key === "text" || kind.key === "manual")
                 && action("Edit", () => editTextArtwork(entry, kind, file)),
             uploadButton,

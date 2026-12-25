@@ -164,18 +164,27 @@ USB_CARD_PRESENT() {
 }
 
 GET_SINK_ROW() {
-	MATCH_NAME=$(AUDIO_NODE_NAME "$1")
 	WANT_USB=$2
-	MATCH_CARD=
-	case "$MATCH_NAME" in
-		alsa_output.*.*)
-			MATCH_REST=${MATCH_NAME#alsa_output.}
-			MATCH_CARD=alsa_output.${MATCH_REST%%.*}
-			;;
-	esac
 
 	pw-dump 2>/dev/null |
-		jq -r --arg name "$MATCH_NAME" --arg card "$MATCH_CARD" --arg usb "$WANT_USB" '
+		jq -r --arg want "$1" --arg usb "$WANT_USB" '
+			(map(select(.type == "PipeWire:Interface:Device")) |
+				map({key: (.id | tostring), value: .info.props}) | from_entries) as $devices |
+			(first(
+				.[] |
+				select(.type == "PipeWire:Interface:Node") |
+				(.info.props["node.name"] // "") as $name |
+				($devices[(.info.props["device.id"] // -1) | tostring] // {}) as $device |
+				(($device["device.name"] // "") | ltrimstr("alsa_card.")) as $card |
+				($device["device.sysfs.path"] // "") as $sysfs |
+				($name | capture("^(?<kind>alsa_(output|input))\\.") // {kind: ""}).kind as $kind |
+				(if $kind != "" and $card != "" and $sysfs != "" and ($name | startswith($kind + "." + $card + "."))
+					then $kind + "." + (("/sys" + $sysfs) | gsub("[^A-Za-z0-9-]"; "_")) + ($name | ltrimstr($kind + "." + $card))
+					else "" end) as $legacy |
+				select($want != "" and ($name == $want or $legacy == $want)) |
+				$name
+			) // $want) as $name |
+			(($name | capture("^(?<card>alsa_output\\.[^.]*)\\.") // {card: ""}).card) as $card |
 			[
 				.[] |
 				select(.type == "PipeWire:Interface:Node") |
@@ -200,8 +209,13 @@ GET_SINK_ROW() {
 					end
 				)
 			) // empty |
-			[.id, .label] | join("\t")
+			[.id, (if .name == $name then "1" else "0" end), .label] | join("\t")
 		' 2>/dev/null
+}
+
+SAVE_SINK_NODE() {
+	/opt/muos/script/mux/audio_sink.sh save-node "$1" ||
+		LOG_WARN "$0" 0 "PIPEWIRE" "Unable to save the selected default audio node"
 }
 
 WAIT_FOR_SINK() {
@@ -215,7 +229,8 @@ WAIT_FOR_SINK() {
 
 		if [ -n "$SINK_ROW" ]; then
 			DEF_ID=$(printf "%s" "$SINK_ROW" | cut -f1)
-			DEF_LABEL=$(printf "%s" "$SINK_ROW" | cut -f2-)
+			DEF_EXACT=$(printf "%s" "$SINK_ROW" | cut -f2)
+			DEF_LABEL=$(printf "%s" "$SINK_ROW" | cut -f3-)
 			return 0
 		fi
 
@@ -412,7 +427,10 @@ FINALISE_AUDIO() {
 			LOG_WARN "$0" 0 "PIPEWIRE" "USB audio card present but no sink appeared, using the configured output"
 	fi
 
-	[ -n "$DEF_ID" ] || WAIT_FOR_SINK "$TARGET_NAME" 0 "$NODE_TIMEOUT"
+	if [ -z "$DEF_ID" ] && WAIT_FOR_SINK "$TARGET_NAME" 0 "$NODE_TIMEOUT" &&
+		[ "$DEF_EXACT" = 1 ] && [ "${BOOT_CONSOLE_MODE:-0}" -ne 1 ]; then
+		printf "%s\n" "$DEF_LABEL" >"$AUDIO_BUILTIN_FILE"
+	fi
 
 	if [ -z "$DEF_ID" ] && WAIT_FOR_SINK "" any 1; then
 		LOG_WARN "$0" 0 "PIPEWIRE" "Target node '$TARGET_NAME' did not appear, using built-in output '$DEF_LABEL'"
@@ -434,10 +452,10 @@ FINALISE_AUDIO() {
 		return 1
 	fi
 
+	SINK_CHOSEN=0
 	if wpctl set-default "$DEF_ID" >/dev/null 2>&1; then
-		if ! /opt/muos/script/mux/audio_sink.sh save-node "$DEF_ID"; then
-			LOG_WARN "$0" 0 "PIPEWIRE" "Unable to save the selected default audio node"
-		fi
+		SINK_CHOSEN=1
+		[ "$USE_SAVED" -eq 0 ] || SAVE_SINK_NODE "$DEF_ID"
 	else
 		LOG_WARN "$0" 0 "PIPEWIRE" "Unable to set default node '$DEF_ID'"
 	fi
@@ -459,6 +477,10 @@ FINALISE_AUDIO() {
 	wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 >/dev/null 2>&1
 
 	SET_VAR "device" "audio/ready" "1"
+
+	if [ "$USE_SAVED" -eq 0 ] && [ "$SINK_CHOSEN" -eq 1 ]; then
+		SAVE_SINK_NODE "$DEF_ID" </dev/null >/dev/null 2>&1 &
+	fi
 
 	LOG_SUCCESS "$0" 0 "PIPEWIRE" "Audio finalised (node=$DEF_ID, volume=$APPLY_VOL%)"
 	[ "${BOOT_CONSOLE_MODE:-0}" -eq 1 ] || CONFIRM_VOLUME >/dev/null 2>&1 &

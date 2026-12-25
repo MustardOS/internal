@@ -6,8 +6,7 @@
 # TURBO: 0
 # PROTOCOL_VERSION: 1
 
-. /opt/muos/script/var/config.sh
-. /opt/muos/script/var/ui.sh
+. /opt/muos/script/var/diag.sh
 
 TASK_BEGIN "system_diagnostics" "System Diagnostics"
 
@@ -59,7 +58,7 @@ COLLECT_FILESYSTEM() {
 	lsblk -a >"$OUTPUT_DIR/filesystem/lsblk.log" 2>/dev/null
 	blkid >"$OUTPUT_DIR/filesystem/blkid.log" 2>/dev/null
 	fdisk -l >"$OUTPUT_DIR/filesystem/fdisk.log" 2>/dev/null
-	cp /tmp/msd_check/* >"$OUTPUT_DIR/filesystem/msd/" 2>/dev/null
+	cp /tmp/msd_check/* "$OUTPUT_DIR/filesystem/msd/" 2>/dev/null
 }
 
 COLLECT_BATTERY() {
@@ -94,43 +93,38 @@ COLLECT_LOGS() {
 	[ -f "$INT_DIR/ldconfig.log" ] && cp "$INT_DIR/ldconfig.log" "$OUTPUT_DIR/int/"
 }
 
+COLLECT_GROUP() {
+	find "$1" -type f | while read -r FILE; do
+		RELPATH="${FILE#"$1"/}"
+		if DIAG_PRIVATE "$RELPATH"; then
+			printf '%s: (hidden)\n' "$RELPATH"
+		else
+			printf '%s: %s\n' "$RELPATH" "$(cat "$FILE" 2>/dev/null)"
+		fi
+	done >"$OUTPUT_DIR/$2.log"
+}
+
 COLLECT_VARS() {
 	TASK_STATUS "Collecting Config Variables"
-	find /opt/muos/config -type f | while read -r FILE; do
-		RELPATH="${FILE#/opt/muos/config/}"
-		echo "$RELPATH" | grep -qE 'network/pass|network/ssid' && continue
-		{
-			printf '%s: ' "$RELPATH"
-			cat "$FILE" 2>/dev/null
-			echo
-		} >>"$OUTPUT_DIR/config.log"
-	done
+	COLLECT_GROUP /opt/muos/config config
 
 	TASK_STATUS "Collecting Device Variables"
-	find /opt/muos/device/config -type f | while read -r FILE; do
-		RELPATH="${FILE#/opt/muos/device/config/}"
-		{
-			printf '%s: ' "$RELPATH"
-			cat "$FILE" 2>/dev/null
-			echo
-		} >>"$OUTPUT_DIR/device.log"
-	done
+	COLLECT_GROUP /opt/muos/device/config device
 
 	TASK_STATUS "Collecting Kiosk Variables"
-	find /opt/muos/kiosk -type f | while read -r FILE; do
-		RELPATH="${FILE#/opt/muos/kiosk/}"
-		{
-			printf '%s: ' "$RELPATH"
-			cat "$FILE" 2>/dev/null
-			echo
-		} >>"$OUTPUT_DIR/kiosk.log"
-	done
+	COLLECT_GROUP /opt/muos/kiosk kiosk
+}
+
+HIDE_PRIVATE() {
+	TASK_STATUS "Hiding Private Details"
+	find "$OUTPUT_DIR" -type f -exec sed -i \
+		-e 's/\(serial[a-z]*=\)[^ ]*/\1(hidden)/g' \
+		-e 's/\(\([0-9A-Fa-f]\{2\}:\)\{3\}\)\([0-9A-Fa-f]\{2\}:\)\{2\}[0-9A-Fa-f]\{2\}/\1xx:xx:xx/g' {} +
 }
 
 COLLECT_BASIC &
 COLLECT_CPUMEM &
 COLLECT_FILESYSTEM &
-COLLECT_STORAGE_HEALTH &
 COLLECT_BATTERY &
 COLLECT_KERNEL &
 COLLECT_VARS &
@@ -140,9 +134,11 @@ COLLECT_NETWORK &
 
 wait
 
+HIDE_PRIVATE
+
 TASK_STATUS "Creating Diagnostic Archive"
 cd "$OUTPUT_DIR" || exit 1
-zip -r "$ARCHIVE_FILE" ./* >/dev/null 2>&1
+zip -r "$ARCHIVE_FILE" ./* >/dev/null 2>&1 && printf '%s\n' "$ARCHIVE_FILE" >"$MUOS_RUN_DIR/diagnostics_file"
 
 rm -rf "$OUTPUT_DIR"
 

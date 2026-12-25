@@ -295,6 +295,23 @@ RUN_WITH_TIMEOUT 8 2 sync || LOG_WARN "$0" 0 "HALT" "Disk sync did not complete"
 	"$ACTION" -f
 ) &
 
+RELEASE_MOUNT() {
+	[ "$1" != / ] || return 1
+
+	for HOLD_SIGNAL in TERM KILL KILL; do
+		HOLDERS=
+		for HOLDER in $(fuser -m "$1" 2>/dev/null); do
+			case "$HOLDER" in "" | 0 | 1 | "$$" | "$PPID" | "${SPLASH_PID:-}" | *[!0-9]*) continue ;; esac
+			HOLDERS="$HOLDERS $HOLDER"
+			LOG_WARN "$0" 0 "HALT" "Stopping '$(cat "/proc/$HOLDER/comm" 2>/dev/null)' ($HOLDER), it still uses $1"
+		done
+		[ -n "$HOLDERS" ] || return 0
+
+		kill -"$HOLD_SIGNAL" $HOLDERS 2>/dev/null
+		sleep 0.2
+	done
+}
+
 # NOTE: We deliberately do NOT call `umount -ar` here!
 #
 # Calling umount -ar from this script can hang in D-state (uninterruptible sleep) if
@@ -325,7 +342,8 @@ REMOUNT_READ_ONLY() {
 	[ -n "$MOUNT_LIST" ] || return 0
 
 	for MOUNT_POINT in $MOUNT_LIST; do
-		if RUN_WITH_TIMEOUT 3 1 mount -o remount,ro "$MOUNT_POINT"; then
+		if RUN_WITH_TIMEOUT 3 1 mount -o remount,ro "$MOUNT_POINT" ||
+			{ RELEASE_MOUNT "$MOUNT_POINT" && RUN_WITH_TIMEOUT 3 1 mount -o remount,ro "$MOUNT_POINT"; }; then
 			LOG_INFO "$0" 0 "HALT" "Remounted $MOUNT_POINT read only"
 		else
 			LOG_WARN "$0" 0 "HALT" "Could not remount $MOUNT_POINT read only, still in use"

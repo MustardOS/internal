@@ -6,8 +6,7 @@
           "drastic legacy - standalone": {
             "name": "Drastic Legacy - Standalone",
             "core": "ext-drastic-legacy",
-            "launcher": "drastic-legacy.sh",
-            "extra": 1
+            "launcher": "drastic-legacy.sh"
           }
         }
       }

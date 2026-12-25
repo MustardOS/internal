@@ -27,14 +27,12 @@
           "ffplay": {
             "name": "FFPlay",
             "core": "ext-ffplay",
-            "launcher": "ffplay.sh",
-            "extra": 1
+            "launcher": "ffplay.sh"
           },
           "mpv": {
             "name": "MPV",
             "core": "ext-mpv-general",
-            "launcher": "mpv.sh",
-            "extra": 1
+            "launcher": "mpv.sh"
           }
         }
       }

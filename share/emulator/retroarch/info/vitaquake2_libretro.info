@@ -18,4 +18,4 @@ database = "Quake II"
 supports_no_game = "false"
 savestate = "false"
 
-description = "A port of the VitaQuake 2 source port of iD's Quake 2 engine to libretro. There is a separate core for each of the Quake 2 mission packs, 'Rogue', 'Zaero' and 'Xatrix'. This core is for the main game. This core loads games in the *.pak format."
+description = "A port of the VitaQuake 2 source port of iD's Quake 2 engine to libretro. This core plays the main game, the 'Rogue', 'Zaero' and 'Xatrix' mission packs and Capture the Flag, and picks between them by the folder the *.pak file is in."

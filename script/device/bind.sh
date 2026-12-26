@@ -156,6 +156,7 @@ UNMOUNT_BINDINGS() {
 
 case "${1:-mount}" in
 	down)
+		/opt/muos/script/var/process.sh stop-group support >/dev/null 2>&1
 		UNMOUNT_BINDINGS
 		exit $?
 		;;

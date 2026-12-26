@@ -63,7 +63,7 @@ CLEANUP_AFTER_LAUNCH() {
 	SET_DEFAULT_GOVERNOR
 
 	LOG_DEBUG "$0" 0 "LAUNCH" "Stopping the owned gptokeyb process"
-	if ! /opt/muos/script/var/process.sh stop-group gptokeyb >/dev/null 2>&1; then
+	if ! /opt/muos/script/var/process.sh stop-group gptokeyb 4 >/dev/null 2>&1; then
 		LOG_WARN "$0" 0 "LAUNCH" "The owned gptokeyb process did not stop cleanly"
 	fi
 	STOP_STRAY_GPTOKEYB
@@ -196,16 +196,20 @@ LAUNCH_RUNTIME() {
 }
 
 USE_DEFAULT_CORE() {
-	DEFAULT_FIELDS=$(jq -er '(if .runtime == "external" then "external" else "libretro" end) as $g
-		| .default as $d | .[$g][$d].core // empty | [$g, $d, .] | @tsv' "$CORE_JSON" 2>/dev/null) || return 1
+	DEFAULT_FIELDS=$(jq -er '(.runtime // "libretro") as $r | (if $r == "external" then $r else "libretro" end) as $g
+		| .default as $d | .[$g][$d].core // empty | [$r, $g, $d, .] | @tsv' "$CORE_JSON" 2>/dev/null) || return 1
 
-	IFS="$(printf '\t')" read -r DEFAULT_GROUP DEFAULT_ID DEFAULT_CORE <<-EOF
+	IFS="$(printf '\t')" read -r DEFAULT_RUNTIME DEFAULT_GROUP DEFAULT_ID DEFAULT_CORE <<-EOF
 		$DEFAULT_FIELDS
 	EOF
 	if [ "$DEFAULT_GROUP" = "external" ]; then
 		SET_RUNTIME "external" "ext-" "external"
 	elif [ ! -e "$MUOS_SHARE_DIR/core/$DEFAULT_CORE" ]; then
 		return 1
+	elif [ "$CORE_RUNTIME" = "external" ]; then
+		LAUNCH=$DEFAULT_ID
+		[ "$DEFAULT_RUNTIME" = "pickles" ] && LAUNCH="mu-$DEFAULT_ID"
+		LAUNCH_RUNTIME
 	fi
 
 	CORE_HAS "$DEFAULT_ID" || return 1
@@ -238,7 +242,7 @@ elif ! CORE_HAS "$CORE_ID"; then
 			;;
 		*)
 			LAUNCH_RUNTIME
-			if [ "$CORE_GROUP" != "libretro" ] || [ -e "$MUOS_SHARE_DIR/core/$CORE" ] || ! USE_DEFAULT_CORE; then
+			if { [ "$CORE_GROUP" = "libretro" ] && [ -e "$MUOS_SHARE_DIR/core/$CORE" ]; } || ! USE_DEFAULT_CORE; then
 				LOG_WARN "$0" 0 "LAUNCH" "Core '$CORE_ID' is missing from '$CORE_JSON', using the assigned core '$CORE'"
 			fi
 			;;

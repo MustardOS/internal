@@ -154,7 +154,7 @@
         if (capturedAt) parts.push(t("Captured at %s.", new Date(capturedAt).toLocaleTimeString()));
         if (status.state === "hidden") parts.push(t("A private screen is open on the device, so it was not captured."));
         if (status.state === "failed") parts.push(t("The last capture failed."));
-        if (!status.captured) parts.push(t("Waiting for the first capture…"));
+        if (!status.captured) parts.push(t("Waiting for the first capture..."));
         return parts.join(" ");
     }
 
@@ -173,7 +173,7 @@
         const left = remaining();
         setBar(bar, Math.max(0, Math.min(100, ((span - left) / span) * 100)), false);
         next.textContent = left > 0 && !requestedAt
-            ? t("Next refresh in about %s", every(Math.ceil(left / 1000))) : t("Refreshing…");
+            ? t("Next refresh in about %s", every(Math.ceil(left / 1000))) : t("Refreshing...");
         progress.hidden = false;
     }
 
@@ -218,7 +218,7 @@
         if (live) return;
         const controller = new AbortController();
         live = controller;
-        note.textContent = t("Connecting to the live screen…");
+        note.textContent = t("Connecting to the live screen...");
 
         let latest = null;
         let drawing = false;

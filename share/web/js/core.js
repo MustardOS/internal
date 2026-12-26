@@ -349,7 +349,7 @@
         const bar = make("div", "loading-bar");
         bar.append(make("span"));
 
-        box.append(make("p", "loading-note", t(message || "Reading the card…")), bar);
+        box.append(make("p", "loading-note", t(message || "Reading the card...")), bar);
         return box;
     }
 

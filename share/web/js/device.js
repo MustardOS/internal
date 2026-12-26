@@ -57,14 +57,14 @@
     });
     report.addEventListener("click", makeReport);
     el("device-restart").addEventListener("click", () => power("restart", {
-        title: t("Restart the device?"),
+        title: t("Reboot the device?"),
         message: t("Anything running is closed first. This page picks up again once the device is back."),
-        confirm: t("Restart")
-    }, t("Restarting")));
+        confirm: t("Reboot")
+    }, t("Rebooting...")));
     el("device-shutdown").addEventListener("click", () => power("shutdown", {
         title: t("Shut down the device?"),
         message: t("Anything running is closed first. Use the power button on the device to turn it back on."),
         confirm: t("Shut Down"),
         danger: true
-    }, t("Shutting down")));
+    }, t("Shutting down...")));
 }());

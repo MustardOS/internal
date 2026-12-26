@@ -124,7 +124,7 @@ while :; do
 	READ_VAR DEVICE_AUDIO_READY "device" "audio/ready"
 	[ "$DEVICE_AUDIO_READY" = 1 ] && RESET_MIXER
 
-	if ! /opt/muos/script/var/process.sh stop-group gptokeyb >/dev/null 2>&1; then
+	if ! /opt/muos/script/var/process.sh stop-group gptokeyb 4 >/dev/null 2>&1; then
 		LOG_WARN "$0" 0 "FRONTEND" "The owned gptokeyb process did not stop cleanly"
 	fi
 	if [ "$STRAY_CHECK" -eq 1 ]; then

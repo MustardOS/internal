@@ -54,7 +54,6 @@ export HOME
 XDG_CONFIG_HOME="$HOME/.config"
 export XDG_CONFIG_HOME
 
-rm -rf "$PPSSPP_DIR/.config/ppsspp/PSP/SYSTEM/CACHE/"*
 cd "$PPSSPP_DIR" || exit
 
 SET_VAR "system" "foreground_process" "PPSSPP"

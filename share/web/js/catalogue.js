@@ -509,7 +509,7 @@
     async function discard(entry, kind, file, button) {
         const sure = await ask({
             title: t("Remove artwork"),
-            message: t("The %s for %s will be deleted.", kind.name.toLowerCase(), entry.stem),
+            message: t("The %s for %s will be removed.", kind.name.toLowerCase(), entry.stem),
             confirm: t("Remove"), danger: true
         });
         if (!sure) return;

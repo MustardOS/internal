@@ -289,7 +289,7 @@
         if (item.directory) {
             return {
                 path: inside ? `directory/${inside}/directory.ini` : "directory/directory.ini",
-                title: t("Directory Override: %s", inside || item.name)
+                title: t("Folder override: %s", inside || item.name)
             };
         }
 
@@ -298,7 +298,7 @@
         const stem = item.name.includes(".") ? item.name.replace(/\.[^.]*$/, "") : item.name;
         return {
             path: folder ? `content/${folder}/${stem}.ini` : `content/${stem}.ini`,
-            title: t("Content Override: %s", item.name)
+            title: t("Content override: %s", item.name)
         };
     }
 
@@ -937,7 +937,7 @@
         const choices = archiveFormats.map((format) => ({value: format.value, label: t(format.label)}));
         choices.sort((left, right) => (right.value === last) - (left.value === last));
         const format = await ask({
-            title: t("Download Archive"),
+            title: t("Download archive"),
             message: t("Choose an archive format"),
             confirm: t("Download"),
             choices

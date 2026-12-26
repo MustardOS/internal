@@ -115,31 +115,32 @@ PROCESS_START() {
 PROCESS_STOP() {
 	PSTOP_NAME="$1"
 	PSTOP_GROUP="${2:-0}"
+	PSTOP_LIMIT="${3:-100}"
 	PROCESS_READ "$PSTOP_NAME" || return 0
 	PSTOP_PID="$PR_PID"
 	if [ "$PSTOP_GROUP" -eq 1 ]; then
-		if ! kill -TERM -- "-$PSTOP_PID" 2>/dev/null; then :; fi
+		if ! kill -TERM "-$PSTOP_PID" 2>/dev/null; then :; fi
 		PSTOP_WAIT=0
-		while kill -0 -- "-$PSTOP_PID" 2>/dev/null && [ "$PSTOP_WAIT" -lt 100 ]; do
+		while kill -0 "-$PSTOP_PID" 2>/dev/null && [ "$PSTOP_WAIT" -lt "$PSTOP_LIMIT" ]; do
 			sleep 0.05
 			PSTOP_WAIT=$((PSTOP_WAIT + 1))
 		done
-		if kill -0 -- "-$PSTOP_PID" 2>/dev/null; then
-			if ! kill -KILL -- "-$PSTOP_PID" 2>/dev/null; then :; fi
+		if kill -0 "-$PSTOP_PID" 2>/dev/null; then
+			if ! kill -KILL "-$PSTOP_PID" 2>/dev/null; then :; fi
 			PSTOP_WAIT=0
-			while kill -0 -- "-$PSTOP_PID" 2>/dev/null && [ "$PSTOP_WAIT" -lt 20 ]; do
+			while kill -0 "-$PSTOP_PID" 2>/dev/null && [ "$PSTOP_WAIT" -lt 20 ]; do
 				sleep 0.05
 				PSTOP_WAIT=$((PSTOP_WAIT + 1))
 			done
 		fi
 		PROCESS_REMOVE "$PSTOP_NAME" "$PSTOP_PID"
-		! kill -0 -- "-$PSTOP_PID" 2>/dev/null
+		! kill -0 "-$PSTOP_PID" 2>/dev/null
 		return
 	else
 		if ! kill -TERM "$PSTOP_PID" 2>/dev/null; then :; fi
 	fi
 	PSTOP_WAIT=0
-	while [ "$PSTOP_WAIT" -lt 100 ]; do
+	while [ "$PSTOP_WAIT" -lt "$PSTOP_LIMIT" ]; do
 		PROCESS_READ "$PSTOP_NAME" || return 0
 		sleep 0.05
 		PSTOP_WAIT=$((PSTOP_WAIT + 1))
@@ -179,7 +180,7 @@ case "$COMMAND" in
 		PROCESS_STOP "${2:-}"
 		;;
 	stop-group)
-		PROCESS_STOP "${2:-}" 1
+		PROCESS_STOP "${2:-}" 1 "${3:-}"
 		;;
 	status)
 		PROCESS_READ "${2:-}"

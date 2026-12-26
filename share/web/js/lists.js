@@ -87,7 +87,7 @@
             title: t("Update path"),
             message: t("Where %s lives now. The file must already exist on the device.", item.name || t("this content")),
             confirm: t("Save"),
-            input: {value: item.path, placeholder: "/mnt/sdcard/ROMS/…"}
+            input: {value: item.path, placeholder: "/mnt/sdcard/ROMS/..."}
         });
     }
 
@@ -237,7 +237,7 @@
         async function repoint(item, button) {
             const path = await askPath(item);
             if (!path || path === item.path) return;
-            if (await run(button, "Saving…",
+            if (await run(button, "Saving...",
                 () => api(`api/history/${apiPath(item.id, "path")}`, {method: "PUT", body: path, type: "text/plain"}),
                 "Path updated"))
                 await load();
@@ -266,7 +266,7 @@
                 choices: collectionChoices(folders, null)
             });
             if (name === null) return;
-            await run(button, "Adding…",
+            await run(button, "Adding...",
                 () => api(`api/history/${apiPath(item.id, "collect")}`, {method: "POST", body: name, type: "text/plain"}),
                 "Added to collection");
         }
@@ -279,7 +279,7 @@
                 danger: true
             });
             if (!sure) return;
-            if (await run(button, "Removing…", () => api(`api/history/${apiPath(item.id)}`, {method: "DELETE"}),
+            if (await run(button, "Removing...", () => api(`api/history/${apiPath(item.id)}`, {method: "DELETE"}),
                 "Removed from history"))
                 await load();
         }
@@ -292,7 +292,7 @@
             loadingData = true;
             do {
                 reloadRequested = false;
-                if (!body.childElementCount) body.replaceChildren(loading("Reading the history…"));
+                if (!body.childElementCount) body.replaceChildren(loading("Reading the history..."));
                 try {
                     const fresh = await api("api/history");
                     items = fresh.items || [];
@@ -409,7 +409,7 @@
             if (foldersChosen.some((folder) => folder.items.length)) removeSelected.disabled = true;
             moveSelected.title = foldersChosen.length ? t("Collection folders cannot be moved.") : "";
             removeSelected.title = foldersChosen.some((folder) => folder.items.length)
-                ? t("Empty a collection before removing it.") : "";
+                ? t("Empty a collection before removing it") : "";
 
             if (!visible.length && !folders.length) {
                 const empty = needle ? "Nothing matches that search."
@@ -523,7 +523,7 @@
                 input: {value: "", placeholder: t("Collection name")}
             });
             if (!name || !name.trim()) return;
-            if (await run(button, "Creating…", () => api(`api/collection/${apiPath(name.trim())}`, {method: "PUT"}),
+            if (await run(button, "Creating...", () => api(`api/collection/${apiPath(name.trim())}`, {method: "PUT"}),
                 "Collection created"))
                 await load();
         }
@@ -551,7 +551,7 @@
                 input: {value: folder.name}
             });
             if (!name || !name.trim() || name.trim() === folder.name) return;
-            if (await run(button, "Renaming…",
+            if (await run(button, "Renaming...",
                 () => api(`api/collection/${apiPath(folder.name, "rename")}`,
                     {method: "POST", body: name.trim(), type: "text/plain"}),
                 "Collection renamed"))
@@ -570,7 +570,7 @@
                 danger: true
             });
             if (!sure) return;
-            if (await run(button, "Removing…", () => api(`api/collection/${apiPath(folder.name)}`, {method: "DELETE"}),
+            if (await run(button, "Removing...", () => api(`api/collection/${apiPath(folder.name)}`, {method: "DELETE"}),
                 "Collection removed"))
                 await load();
         }
@@ -578,7 +578,7 @@
         async function repoint(item, button) {
             const path = await askPath(item);
             if (!path || path === item.path) return;
-            if (await run(button, "Saving…",
+            if (await run(button, "Saving...",
                 () => api(`api/collection/${apiPath(...item.id.split("/"), "path")}`,
                     {method: "PUT", body: path, type: "text/plain"}),
                 "Path updated"))
@@ -614,7 +614,7 @@
                 choices
             });
             if (name === null) return;
-            if (await run(button, "Moving…",
+            if (await run(button, "Moving...",
                 () => api(`api/collection/${apiPath(...item.id.split("/"), "move")}`,
                     {method: "POST", body: name, type: "text/plain"}),
                 "Moved"))
@@ -629,7 +629,7 @@
                 danger: true
             });
             if (!sure) return;
-            if (await run(button, "Removing…",
+            if (await run(button, "Removing...",
                 () => api(`api/collection/${apiPath(...item.id.split("/"))}`, {method: "DELETE"}),
                 "Removed from collection"))
                 await load();
@@ -643,7 +643,7 @@
             loadingData = true;
             do {
                 reloadRequested = false;
-                if (!body.childElementCount) body.replaceChildren(loading("Reading the collections…"));
+                if (!body.childElementCount) body.replaceChildren(loading("Reading the collections..."));
                 try {
                     const fresh = await api("api/collection");
                     data = {items: fresh.items || [], collections: fresh.collections || [], busy: fresh.busy || 0};

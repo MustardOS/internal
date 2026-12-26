@@ -48,19 +48,30 @@ SET_CURRENT() {
 	[ "${MUOS_VOLUME_RESTORE:-0}" = "1" ] || SAVE_SINK_VOLUME
 }
 
-STEP_CURRENT() {
+ON_BUILTIN_SINK() {
+	BUILTIN_NAME=
+	[ -r "$AUDIO_BUILTIN_FILE" ] && read -r BUILTIN_NAME <"$AUDIO_BUILTIN_FILE"
+	[ -n "$BUILTIN_NAME" ] && [ "$(CURRENT_SINK_NAME)" = "$BUILTIN_NAME" ]
+}
+
+UNMUTE_IF_NEEDED() {
 	STATE=$(GET_STATE)
+	[ "${STATE#* }" = 0 ] || AUDIO_SET_MUTE 0
+}
+
+STEP_CURRENT() {
+	STATE=
+	ON_BUILTIN_SINK || STATE=$(GET_STATE)
 
 	if [ -n "$STATE" ]; then
 		CUR=${STATE% *}
-		MUTED=${STATE#* }
 	else
 		GET_SAVED_AUDIO_VOLUME >/dev/null
 		CUR=$SAVED_VOL
-		MUTED=1
 	fi
 
-	SET_CURRENT $((CUR + $1)) "$MUTED"
+	SET_CURRENT $((CUR + $1)) 0
+	UNMUTE_IF_NEEDED 9>&- </dev/null >/dev/null 2>&1 &
 }
 
 VOL_INFO() {

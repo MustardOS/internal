@@ -26,7 +26,7 @@ START_CONTROL() {
 	CONTROL_PIDS="$CONTROL_PIDS $!"
 }
 
-CONTROLS="drastic gamecontrollerdb mupen64plus openbor ppsspp retroarch task"
+CONTROLS="drastic gamecontrollerdb openbor ppsspp retroarch task"
 READ_VAR DEVICE_BOARD_STICK "device" "board/stick"
 [ "$DEVICE_BOARD_STICK" -gt 0 ] && CONTROLS="$CONTROLS playstation"
 

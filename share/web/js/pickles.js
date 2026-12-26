@@ -17,7 +17,7 @@
         sram: {name: "Save Games", singular: "save", plural: "saves"},
         overrides: {name: "Overrides", singular: "override", plural: "overrides"}
     };
-    const OVERRIDE_KINDS = {core: "Core", directory: "Directory", content: "Content"};
+    const OVERRIDE_KINDS = {core: "Core", directory: "Folder", content: "Content"};
     const OVERRIDE_TEMPLATE = "[settings]\n";
 
     let states = [];
@@ -452,7 +452,7 @@
     async function discardSlot(game, slot, button) {
         const sure = await ask({
             title: t("Remove save state"),
-            message: t("%s will be deleted.", slot.name || slot.id),
+            message: t("%s will be removed.", slot.name || slot.id),
             confirm: t("Remove"),
             danger: true
         });

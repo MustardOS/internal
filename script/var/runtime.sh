@@ -12,7 +12,7 @@ GPTOKEYB() {
 	if [ -f "$GPTOKEYB_DIR/$2.gptk" ]; then
 		LIB_IPOSE="libinterpose.aarch64.so"
 		ln -sf "$PM_DIR/$LIB_IPOSE" "/usr/lib/$LIB_IPOSE" >/dev/null 2>&1
-		if ! /opt/muos/script/var/process.sh stop-group gptokeyb >/dev/null 2>&1; then
+		if ! /opt/muos/script/var/process.sh stop-group gptokeyb 4 >/dev/null 2>&1; then
 			LOG_WARN "$0" 0 "INPUT" "The previous gptokeyb process did not stop cleanly"
 		fi
 		/opt/muos/script/var/process.sh start gptokeyb \

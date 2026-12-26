@@ -93,7 +93,20 @@ USERSPACE_SLEEP_ONLY() {
 	[ "$DEVICE_BOARD_KERNEL_SLEEP" = 0 ]
 }
 
+# Recompute REMAINING from the stored wake deadline against the current RTC
+CALC_REMAINING() {
+	[ "${WAKE_EPOCH:-0}" -gt 0 ] 2>/dev/null || return 0
+
+	REMAINING_NOW=$(cat "$RTC_WAKE_PATH/since_epoch" 2>/dev/null)
+	case "$REMAINING_NOW" in
+		'' | *[!0-9]*) return 0 ;;
+	esac
+	REMAINING=$((WAKE_EPOCH - REMAINING_NOW))
+	[ "$REMAINING" -le 0 ] && REMAINING=0
+}
+
 USERSPACE_SLEEP() {
+	CALC_REMAINING
 	set -- --state userspace --optimise $QUIESCE
 	[ -n "$POWER_DEVICE" ] && set -- "$@" --power-device "$POWER_DEVICE"
 	[ "$LID_WAKE" -eq 1 ] && set -- "$@" --lid-wake
@@ -157,11 +170,23 @@ RUN_SUSPEND_BACKEND() {
 	else
 		SUSPEND_HOOK_USB off
 
-		set -- --state "$SUSPEND_STATE"
-		[ -n "$REMAINING" ] && set -- "$@" --timeout "$REMAINING"
-
 		KERNEL_SLEEP_TRIES=6
 		while :; do
+			CALC_REMAINING
+			if [ -n "$REMAINING" ] && [ "$REMAINING" -le 0 ]; then
+				SUSPEND_RESULT=2
+				break
+			fi
+			if [ -n "$REMAINING" ] && [ "$REMAINING" -lt 5 ]; then
+				USERSPACE_SLEEP
+				SUSPEND_RESULT=$?
+				break
+			fi
+			set -- --state "$SUSPEND_STATE"
+			if [ -n "$REMAINING" ]; then
+				set -- "$@" --timeout "$REMAINING"
+				[ -n "$RTC_WAKE_PATH" ] && set -- "$@" --rtc-wake "$RTC_WAKE_PATH"
+			fi
 			"$SUSPEND_HELPER" "$@"
 			SUSPEND_RESULT=$?
 
@@ -648,7 +673,6 @@ case "$SHUTDOWN_TIME_SETTING" in
 
 		CURRENT_EPOCH=$(cat "$S_EPOCH")
 		WAKE_EPOCH=$((CURRENT_EPOCH + SHUTDOWN_TIME_SETTING))
-		echo "$WAKE_EPOCH" >"$W_ALARM"
 
 		SLEEP
 
@@ -657,11 +681,13 @@ case "$SHUTDOWN_TIME_SETTING" in
 			ACTIVITY_TRACKER stop poweroff
 			MARK_RESUME_CONTENT
 			CHECK_RA_AND_SAVE "CLOSE_CONTENT"
+			# mususpend owns the RTC alarm now; clear any leftover before quitting
+			printf '0' 2>/dev/null >"$W_ALARM" || :
 			/opt/muos/script/mux/quit.sh poweroff sleep
 		else
 			RESUME
 		fi
 
-		echo 0 >"$W_ALARM"
+		printf '0' 2>/dev/null >"$W_ALARM" || :
 		;;
 esac

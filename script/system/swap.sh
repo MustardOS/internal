@@ -18,13 +18,14 @@ CREATE_ZRAM() {
 			modprobe $ZRAM_FORCE "$ZRAM_MODULE"
 		done
 		READ_VAR ALG "device" "swap/zram_alg"
-		zramctl --size "${ZRAM_SIZE}M" --algorithm "$ALG" "$ZRAM_FILE"
+		zramctl --size "${ZRAM_SIZE}M" ${ALG:+--algorithm "$ALG"} "$ZRAM_FILE"
 	fi
 
 	if ! grep -q "^$ZRAM_FILE" /proc/swaps; then
 		LOG_INFO "$1" 0 "ZRAMFILE" "Mounting Zramfile"
 		mkswap "$ZRAM_FILE"
 		swapon --priority -1 "$ZRAM_FILE"
+		printf "0\n" >/proc/sys/vm/page-cluster
 	fi
 }
 

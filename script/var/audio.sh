@@ -42,7 +42,9 @@ ALSA_MUTE_FILE="$MUOS_RUN_DIR/alsa_muted"
 ALSA_SOFTVOL="MustardOS"
 
 AUDIO_USES_PIPEWIRE() {
-	CAPABLE pipewire
+	CAPABLE pipewire || return 1
+	READ_VAR AUDIO_PIPEWIRE_NODE "device" "audio/pf_internal"
+	[ -n "$AUDIO_PIPEWIRE_NODE" ]
 }
 
 ALSA_CARD() {

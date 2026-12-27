@@ -199,8 +199,9 @@ DETAIL_WRITE() {
 	DW_TASKS=${DW_TASKS#*/}
 
 	read -r DW_MEM_TOTAL DW_MEM_AVAILABLE DW_SWAP_TOTAL DW_SWAP_FREE <<-EOF
-		$(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } /^SwapTotal:/ { st = $2 } /^SwapFree:/ { sf = $2 }
-			END { printf "%d %d %d %d", t, a, st, sf }' /proc/meminfo 2>/dev/null)
+		$(awk '/^MemTotal:/ { t = $2 } /^MemAvailable:/ { a = $2 } /^(MemFree|Buffers|Cached):/ { s += $2 }
+			/^SwapTotal:/ { st = $2 } /^SwapFree:/ { sf = $2 }
+			END { printf "%d %d %d %d", t, a ? a : s, st, sf }' /proc/meminfo 2>/dev/null)
 	EOF
 
 	READ_VAR DW_GOVERNOR_FILE "device" "cpu/governor"

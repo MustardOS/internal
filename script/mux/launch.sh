@@ -238,7 +238,7 @@ elif ! CORE_HAS "$CORE_ID"; then
 		*" - standalone")
 			CORE_ID=${CORE_ID% - standalone}
 			SET_RUNTIME "external" "ext-" "external"
-			CORE_HAS "$CORE_ID"
+			CORE_HAS "$CORE_ID" || USE_DEFAULT_CORE
 			;;
 		*)
 			LAUNCH_RUNTIME

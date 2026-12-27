@@ -29,7 +29,6 @@ save/drastic/backup external
 save/drastic/savestates external
 save/drastic-legacy/backup external
 save/drastic-legacy/savestates external
-save/file/OpenBOR-Ext external
 save/file/PPSSPP-Ext external
 save/file/YabaSanshiro-Ext external
 save/pico8/bbs external

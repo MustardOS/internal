@@ -7,19 +7,27 @@ READ_VAR LOGO_FILE "device" "bootlogo/file"
 READ_VAR LOGO_MAX "device" "bootlogo/max"
 LOGO_PATH="$BOOT_MOUNT/$LOGO_FILE"
 
+WRITE_LOGO() {
+	if [ -n "$LOGO_MAX" ]; then
+		/opt/muos/frontend/tool/mubootlogo "$1" "$LOGO_PATH" "$SCREEN_W" "$SCREEN_H" "$LOGO_MAX" >/dev/null
+	else
+		cp -f "$1" "$LOGO_PATH"
+	fi
+}
+
 APPLY() {
 	SRC=$1
 	[ -f "$SRC" ] || {
 		LOG_ERROR "$0" 0 "BOOTLOGO" "No such image: $SRC"
 		return 1
 	}
-	[ -n "$BOOT_MOUNT" ] && [ -n "$LOGO_FILE" ] && [ -n "$LOGO_MAX" ] || return 1
+	[ -n "$BOOT_MOUNT" ] && [ -n "$LOGO_FILE" ] || return 1
 
 	READ_VAR SCREEN_W "device" "screen/internal/width"
 	READ_VAR SCREEN_H "device" "screen/internal/height"
 	[ -n "$SCREEN_W" ] && [ -n "$SCREEN_H" ] || return 1
 
-	if ! /opt/muos/frontend/tool/mubootlogo "$SRC" "$LOGO_PATH" "$SCREEN_W" "$SCREEN_H" "$LOGO_MAX" >/dev/null; then
+	if ! WRITE_LOGO "$SRC"; then
 		LOG_ERROR "$0" 0 "BOOTLOGO" "Unable to write the boot logo"
 		return 1
 	fi
@@ -30,7 +38,7 @@ APPLY() {
 }
 
 RESTORE() {
-	[ -n "$BOOT_MOUNT" ] && [ -n "$LOGO_FILE" ] || return 0
+	[ -n "$BOOT_MOUNT" ] && [ -n "$LOGO_FILE" ] && [ -n "$LOGO_MAX" ] || return 0
 	rm -f "$LOGO_PATH" && sync
 }
 

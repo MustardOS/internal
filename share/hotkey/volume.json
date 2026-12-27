@@ -2,6 +2,7 @@
   "devices": [
     "gcs-h36s",
     "mgx-zero28",
+    "pwk-v10",
     "rk-bubble",
     "rk-pixel-2",
     "rk-xu-mini-m",

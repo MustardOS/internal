@@ -36,10 +36,14 @@ MOUNT_BOOT() {
 		# U-Boot's Vita Pro logo still comes from its resource partition.
 		# Once Linux has mounted BOOT, redraw the themed copy as a single
 		# frame before the frontend claims the display.
-		if [ "${SPLASH_REDRAW:-0}" -gt 0 ] && CAPABLE theme && [ -f "$BOOT_MOUNT/bootlogo.bmp" ]; then
-			SHOW_SPLASH content "" 0 "$BOOT_MOUNT/bootlogo.bmp" 0 0 0 ||
-				LOG_WARN "$0" 0 "BOOTING" "BOOT partition logo splash could not be shown"
-		fi
+		case "$SPLASH_REDRAW" in
+			1 | 2)
+				if CAPABLE theme && [ -f "$BOOT_MOUNT/bootlogo.bmp" ]; then
+					SHOW_SPLASH content "" 0 "$BOOT_MOUNT/bootlogo.bmp" 0 0 0 ||
+						LOG_WARN "$0" 0 "BOOTING" "BOOT partition logo splash could not be shown"
+				fi
+				;;
+		esac
 	fi
 }
 

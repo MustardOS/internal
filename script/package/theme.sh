@@ -96,8 +96,9 @@ RANDOM() {
 	selected=$(
 		find "$THEME_DIR" \
 			-type d \( \
-			-name 640x480 -o -name 720x480 -o -name 720x576 -o -name 720x720 -o \
-			-name 1024x768 -o -name 1280x720 -o -name alternate -o -name catalogue -o \
+			-name 320x240 -o -name 480x320 -o -name 640x480 -o -name 720x480 -o \
+			-name 720x576 -o -name 720x720 -o -name 1024x768 -o -name 1280x720 -o \
+			-name 1366x768 -o -name 1920x1080 -o -name alternate -o -name catalogue -o \
 			-name font -o -name glyph -o -name image -o -name rgb -o \
 			-name scheme -o -name sound \
 			\) -prune -o \

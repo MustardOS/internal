@@ -47,6 +47,15 @@ BOOT_PROGRESS() {
 	printf '%s\n' "$1" >"$BOOT_PROGRESS_TARGET" 2>/dev/null
 }
 
+BOOT_LOGO_DRAW() {
+	READ_VAR BOOT_LOGO_REDRAW "device" "screen/boot_splash_redraw"
+	[ "$BOOT_LOGO_REDRAW" = 3 ] || return 0
+
+	[ -n "$MUOS_THEME_LOADED" ] || . /opt/muos/script/var/theme.sh
+	SHOW_SPLASH bootlogo
+	/opt/muos/script/device/bright.sh R transient
+}
+
 BOOT_BAR_START() {
 	READ_VAR BOOT_BAR "device" "screen/boot_bar"
 	[ "$BOOT_BAR" = 1 ] || return 0
@@ -87,7 +96,10 @@ BOOT_BAR_START() {
 	fi
 
 	BOOT_PROGRESS "$BOOT_PROGRESS_FLOOR"
-	nice -n 10 "$BOOT_BAR_BIN" "$@" "$BOOT_PROGRESS_TARGET" "$FIRST_PAINT_FLAG" "$LOADING_PAINT_FLAG" </dev/null >/dev/null 2>&1 &
+	(
+		BOOT_LOGO_DRAW
+		exec nice -n 10 "$BOOT_BAR_BIN" "$@" "$BOOT_PROGRESS_TARGET" "$FIRST_PAINT_FLAG" "$LOADING_PAINT_FLAG"
+	) </dev/null >/dev/null 2>&1 &
 }
 
 BOOT_INIT_PROGRESS() {

@@ -12,7 +12,7 @@ DIAG_BEGIN "battery_gauge_repair" "Battery Gauge Repair"
 
 GAUGE_SCRIPT=$(DEVICE_SCRIPT battery_gauge.sh) && . "$GAUGE_SCRIPT"
 if ! command -v GAUGE_FIND >/dev/null 2>&1 || ! GAUGE_FIND; then
-	DIAG_OUT "This device has no supported fuel gauge."
+	DIAG_FINDING "GAUGE" "This device has no supported fuel gauge."
 	TASK_ERROR "unsupported" "This device has no supported fuel gauge"
 	DIAG_FINISH "Nothing was changed"
 	exit 1
@@ -20,7 +20,7 @@ fi
 
 DIAG_SECTION "Measuring the battery"
 if ! GAUGE_PLAN_REPAIR; then
-	DIAG_OUT "$GAUGE_REASON. Nothing was changed."
+	DIAG_FINDING "GAUGE" "$GAUGE_REASON. Nothing was changed."
 	TASK_ERROR "not_ready" "$GAUGE_REASON"
 	DIAG_FINISH "Nothing was changed"
 	exit 1

@@ -255,6 +255,12 @@ GAUGE_WRITE() {
 	i2cset -f -y "$GAUGE_BUS" "$GAUGE_ADDR" "$1" "$2" 2>/dev/null
 }
 
+GAUGE_DISCHARGING() {
+	[ "$(DIAG_READ "$GAUGE_PS/status")" = "Discharging" ] && return 0
+	GAUGE_C=$(DIAG_READ "$GAUGE_PS/current_now")
+	DIAG_IS_NUM "$GAUGE_C" && [ "$GAUGE_C" -lt 0 ]
+}
+
 # Prepares a repair: sets GAUGE_EST, GAUGE_NEW_CAP, GAUGE_NEW_SOC and GAUGE_NEW_Q, or explains why not
 GAUGE_PLAN_REPAIR() {
 	if ! command -v i2cset >/dev/null 2>&1 || ! command -v i2cget >/dev/null 2>&1; then
@@ -269,7 +275,7 @@ GAUGE_PLAN_REPAIR() {
 		GAUGE_REASON="The PMIC does not answer on i2c-$GAUGE_BUS at $GAUGE_ADDR"
 		return 1
 	fi
-	if [ "$(DIAG_READ "$GAUGE_PS/status")" != "Discharging" ]; then
+	if ! GAUGE_DISCHARGING; then
 		GAUGE_REASON="The battery is not discharging. Unplug the charger and try again"
 		return 1
 	fi

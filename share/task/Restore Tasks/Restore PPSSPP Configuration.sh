@@ -14,7 +14,7 @@ TASK_BEGIN "restore_ppsspp_configuration" "Restore PPSSPP Configuration"
 TASK_STATUS "Restoring PPSSPP Configuration"
 
 PPSSPP_SYS="$MUOS_SHARE_DIR/emulator/ppsspp/.config/ppsspp/PSP/SYSTEM"
-rm -f "${PPSSPP_SYS}/controls.ini" "${PPSSPP_SYS}/ppsspp.ini"
+rm -f "${PPSSPP_SYS}/controls.ini" "${PPSSPP_SYS}/ppsspp.ini" "${PPSSPP_SYS}/FailedGraphicsBackends.txt"
 
 /opt/muos/script/control/ppsspp.sh
 

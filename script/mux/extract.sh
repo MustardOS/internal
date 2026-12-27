@@ -532,13 +532,17 @@ case "$ARCHIVE_NAME" in
 			LOG_INFO "$0" 0 "EXTRACT" "Running update script: '$UPDATE_SCRIPT'"
 			TASK_STATUS "Running Update Script..."
 			chmod 755 "$UPDATE_SCRIPT"
-			if ! "$UPDATE_SCRIPT"; then
+			"$UPDATE_SCRIPT"
+			UPDATE_RESULT=$?
+			rm -f "$UPDATE_SCRIPT"
+			if [ "$UPDATE_RESULT" -eq 3 ]; then
+				LOG_WARN "$0" 0 "EXTRACT" "Update is for another version or device"
+				ALL_DONE 1
+			elif [ "$UPDATE_RESULT" -ne 0 ]; then
 				LOG_ERROR "$0" 0 "EXTRACT" "Update script failed"
 				TASK_ERROR "update_failed" "The update script did not complete."
-				rm -f "$UPDATE_SCRIPT"
 				ALL_DONE 1
 			fi
-			rm -f "$UPDATE_SCRIPT"
 		fi
 		;;
 esac

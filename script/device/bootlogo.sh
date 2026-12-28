@@ -21,7 +21,10 @@ APPLY() {
 		LOG_ERROR "$0" 0 "BOOTLOGO" "No such image: $SRC"
 		return 1
 	}
-	[ -n "$BOOT_MOUNT" ] && [ -n "$LOGO_FILE" ] || return 1
+	[ -n "$BOOT_MOUNT" ] || return 1
+	# Most boards read bootlogo.bmp directly. Only write a second file
+	# when the bootloader requires a different name or format.
+	[ -n "$LOGO_FILE" ] || return 0
 
 	READ_VAR SCREEN_W "device" "screen/internal/width"
 	READ_VAR SCREEN_H "device" "screen/internal/height"

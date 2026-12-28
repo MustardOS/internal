@@ -31,7 +31,7 @@ DEVICE_THEME_FIX() {
 		*) FIX_OUT=$IMAGE ;;
 	esac
 
-	magick "$IMAGE" -rotate "$FIX_ROTATE" "$FIX_OUT" &&
+	magick "$IMAGE" -rotate "$FIX_ROTATE" -type TrueColor "$FIX_OUT" &&
 		printf "Rotated '%s' image: %s\n" "$ROLE" "$IMAGE"
 }
 
@@ -144,13 +144,16 @@ EOF
 		cp -f "$SRC" "$TMP_FG"
 	fi
 
-	magick "$TMP_BG" "$TMP_FG" -gravity center -compose Over -composite -alpha off -type TrueColor BMP3:"$TMP_OUT"
-	case "$OUT" in
-		*.bmp | *.BMP) magick "$TMP_OUT" BMP3:"$OUT" ;;
-		*) /opt/muos/script/system/replace.sh "$TMP_OUT" "$OUT" ;;
-	esac
+	# A black background PNG can be stored as greyscale. Composite in colour.
+	magick "$TMP_BG" -colorspace sRGB "$TMP_FG" -gravity center -compose Over -composite -alpha off -type TrueColor BMP3:"$TMP_OUT" &&
+		case "$OUT" in
+			*.bmp | *.BMP) magick "$TMP_OUT" -type TrueColor BMP3:"$OUT" ;;
+			*) /opt/muos/script/system/replace.sh "$TMP_OUT" "$OUT" ;;
+		esac
 
+	RESULT=$?
 	rm -f "$TMP_BG" "$TMP_FG" "$TMP_OUT"
+	return "$RESULT"
 }
 
 RESOLVE_ROLE_IMAGE() {
@@ -162,14 +165,14 @@ RESOLVE_ROLE_IMAGE() {
 		if [ -f "$BASE.png" ]; then
 			printf "Found %s PNG: %s\n" "$ROLE" "$BASE.png"
 			THEME_PNG_IMAGE "$ROLE" "$BASE.png" "$OUT"
-			return 0
+			return $?
 		fi
 
 		printf "Checking path: %s\n" "$BASE.bmp"
 		if [ -f "$BASE.bmp" ]; then
 			printf "Found %s BMP: %s\n" "$ROLE" "$BASE.bmp"
 			cp -f "$BASE.bmp" "$OUT"
-			return 0
+			return $?
 		fi
 	done
 
@@ -191,7 +194,6 @@ UPDATE_IMAGE_ROLE() {
 	fi
 
 	DEVICE_THEME_FIX "$ROLE" "$OUT"
-	return 0
 }
 
 APPLY_LOGO_IMAGE() {
@@ -201,7 +203,7 @@ APPLY_LOGO_IMAGE() {
 
 	mkdir -p "$(dirname "$OUT")"
 
-	TMP_OUT="/tmp/logo_out_$$.png"
+	TMP_OUT="$4"
 	rm -f "$TMP_OUT"
 
 	case "$MODE" in
@@ -224,19 +226,16 @@ APPLY_LOGO_IMAGE() {
 			magick "${SRC}[0]" -resize "${DEVICE_W}x${DEVICE_H}" -background black -gravity center \
 				-extent "${DEVICE_W}x${DEVICE_H}" -alpha off "$TMP_OUT"
 			;;
-	esac
+	esac || return 1
 
-	magick "$TMP_OUT" BMP3:"$OUT"
-	rm -f "$TMP_OUT"
+	magick "$TMP_OUT" -type TrueColor BMP3:"$OUT" || return 1
 
 	DEVICE_THEME_FIX "bootlogo" "$OUT"
 }
 
 UPDATE_BOOTLOGO() {
-	rm -f "/tmp/btl_go"
-
 	READ_VAR BOOT_MOUNT "device" "storage/boot/mount"
-	[ -n "$BOOT_MOUNT" ] || return 1
+	mountpoint -q "$BOOT_MOUNT" || return 1
 
 	READ_VAR DEVICE_W "device" "screen/internal/width"
 	READ_VAR DEVICE_H "device" "screen/internal/height"
@@ -246,24 +245,33 @@ UPDATE_BOOTLOGO() {
 	[ -n "$DEVICE_W" ] || return 1
 	[ -n "$DEVICE_H" ] || return 1
 
-	READ_VAR ACTIVE "config" "theme/active"
-	THEME_DIR=$(THEME_DIR_FOR "$ACTIVE")
-	RES_DIR="${DEVICE_W}x${DEVICE_H}"
-
+	BOOTLOGO_THEME
 	DEFAULT_LOGO="$MUOS_SHARE_DIR/bootlogo/${DEVICE_W}x${DEVICE_H}/bootlogo.bmp"
 
 	# Some devices keep their boot logo outside the boot partition, so the device
 	# gets a chance to copy it to wherever its bootloader reads it from
 	if UPDATE_IMAGE_ROLE "bootlogo" "bootlogo.bmp"; then
-		RUN_DEVICE_SCRIPT bootlogo.sh apply "$BOOT_MOUNT/bootlogo.bmp"
+		RUN_DEVICE_SCRIPT bootlogo.sh apply "$BOOT_MOUNT/bootlogo.bmp" || return 1
 	elif [ -f "$DEFAULT_LOGO" ]; then
-		cp -f "$DEFAULT_LOGO" "$BOOT_MOUNT/bootlogo.bmp"
-		DEVICE_THEME_FIX "bootlogo" "$BOOT_MOUNT/bootlogo.bmp"
-		RUN_DEVICE_SCRIPT bootlogo.sh apply "$BOOT_MOUNT/bootlogo.bmp"
+		cp -f "$DEFAULT_LOGO" "$BOOT_MOUNT/bootlogo.bmp" || return 1
+		DEVICE_THEME_FIX "bootlogo" "$BOOT_MOUNT/bootlogo.bmp" || return 1
+		RUN_DEVICE_SCRIPT bootlogo.sh apply "$BOOT_MOUNT/bootlogo.bmp" || return 1
 	else
-		RUN_DEVICE_SCRIPT bootlogo.sh restore
+		RUN_DEVICE_SCRIPT bootlogo.sh restore || return 1
 	fi
 
+	rm -f /tmp/btl_go "$MUOS_SHARE_DIR/bootlogo/custom.png" || return 1
+	UPDATE_CHARGE_LOGO
+	sync
+}
+
+BOOTLOGO_THEME() {
+	READ_VAR ACTIVE "config" "theme/active"
+	THEME_DIR=$(THEME_DIR_FOR "$ACTIVE")
+	RES_DIR="${DEVICE_W}x${DEVICE_H}"
+}
+
+UPDATE_CHARGE_LOGO() {
 	if ! UPDATE_IMAGE_ROLE "charge" "bat/battery_charge.bmp"; then
 		mkdir -p "$BOOT_MOUNT/bat"
 		cp -f "$BOOT_MOUNT/bootlogo.bmp" "$BOOT_MOUNT/bat/battery_charge.bmp"

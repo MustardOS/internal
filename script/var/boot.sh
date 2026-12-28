@@ -52,7 +52,7 @@ BOOT_LOGO_DRAW() {
 	[ "$BOOT_LOGO_REDRAW" = 3 ] || return 0
 
 	[ -n "$MUOS_THEME_LOADED" ] || . /opt/muos/script/var/theme.sh
-	SHOW_SPLASH bootlogo
+	SHOW_SPLASH content "" 0 "$MUOS_SHARE_DIR/bootlogo/custom.png" 0 0 0 || SHOW_SPLASH bootlogo
 	/opt/muos/script/device/bright.sh R transient
 }
 

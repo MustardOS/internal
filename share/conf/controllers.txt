@@ -1,0 +1,1 @@
+05000000c82d00005106000000010000,8BitDo M30,a:b0,b:b1,back:b10,dpdown:h0.4,dpdown:+a1,dpleft:h0.8,dpleft:-a0,dpright:h0.2,dpright:+a0,dpup:h0.1,dpup:-a1,guide:b12,leftshoulder:b8,lefttrigger:b9,rightshoulder:b6,righttrigger:b7,start:b11,x:b3,y:b4,platform:Linux,

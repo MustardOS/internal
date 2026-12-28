@@ -205,6 +205,7 @@ DO_START() {
 			SET_STATE unavailable
 			exit 0
 		fi
+		/opt/muos/script/mux/bt_device.sh unblock
 		/opt/muos/script/mux/bt_device.sh list
 		/opt/muos/script/mux/bt_monitor.sh start
 		SET_STATE ready

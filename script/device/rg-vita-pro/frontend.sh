@@ -81,6 +81,12 @@ VITA_GUARD_CHECK() {
 	return 0
 }
 
+VITA_GUARD_HEALTHY() {
+	VITA_GUARD_CHECK && return 0
+	RUN_DEVICE_SCRIPT display.sh recover
+	VITA_GUARD_CHECK
+}
+
 VITA_GUARD_CAPTURE() {
 	VITA_G_FILE=$1
 	VITA_G_PHASE=$2
@@ -338,7 +344,7 @@ CLEAR_VITA_BOOT_FRAMEBUFFER() {
 VITA_RESERVE_SCANOUT() {
 	RESERVE_BIN=/opt/muos/device/bin/vita-scanout-reserve
 	RESERVE_PID_FILE=/run/vita-scanout-reserve.pid
-	RESERVE_LOG="${MUOS_LOG_DIR:-/opt/muos/log}/vita-scanout-reserve.log"
+	RESERVE_LOG=/run/vita-scanout-reserve.log
 
 	if [ -r "$RESERVE_PID_FILE" ]; then
 		read -r RESERVE_PID <"$RESERVE_PID_FILE"
@@ -382,7 +388,7 @@ DEVICE_DISPLAY_START() {
 
 	# Detect a pre-existing bad VOP before the destructive panel blank cycle.
 	# A sustained flood here has previously preceded an IOMMU detach timeout.
-	if ! VITA_GUARD_CHECK; then
+	if ! VITA_GUARD_HEALTHY; then
 		: >"$VITA_GUARD_DONE"
 		rmdir "$VITA_GUARD_LOCK" 2>/dev/null || true
 		VITA_GUARD_FAILURE pre-panel "$VITA_G_REASON"
@@ -392,7 +398,7 @@ DEVICE_DISPLAY_START() {
 	VITA_PANEL_WAKE
 
 	# Detect failures introduced during the panel unblank/handover.
-	if ! VITA_GUARD_CHECK; then
+	if ! VITA_GUARD_HEALTHY; then
 		: >"$VITA_GUARD_DONE"
 		rmdir "$VITA_GUARD_LOCK" 2>/dev/null || true
 		VITA_GUARD_FAILURE post-panel "$VITA_G_REASON"

@@ -308,7 +308,7 @@ else
 	/opt/muos/script/system/hook.sh content_start "$NAME" "$CORE" "$ROM"
 
 	LOG_INFO "$0" 0 "LAUNCH" "Executing launcher '$LAUNCH_EXEC' for '$NAME'"
-	PICKLES_SYSTEM="$ASSIGN" "$LAUNCH_EXEC" "$NAME" "$CORE" "$ROM"
+	RUN_CONTENT env PICKLES_SYSTEM="$ASSIGN" "$LAUNCH_EXEC" "$NAME" "$CORE" "$ROM"
 	LAUNCH_RC=$?
 
 	if [ "$LAUNCH_RC" -eq 0 ]; then

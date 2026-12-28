@@ -15,8 +15,8 @@ RESET_GRAPHICS_BACKEND() {
 READ_VAR KMS_ORIENTATION "device" "screen/kms_orientation"
 if [ -n "$KMS_ORIENTATION" ]; then
 	export SDL_KMSDRM_ORIENTATION="$KMS_ORIENTATION"
-	READ_VAR PPSSPP_DISPLAY_ROTATION "device" "screen/kms_rotation"
-	export PPSSPP_DISPLAY_ROTATION
+	READ_VAR KMS_ROTATION "device" "screen/kms_rotation"
+	[ "$KMS_ROTATION" != 270 ] || export MUOS_VULKAN_ROTATE_DISABLE=1
 fi
 
 # Prevent blackscreen due to "an issue with the ordering of the RGBA 8888 or something like that" (acmeplus 2025)

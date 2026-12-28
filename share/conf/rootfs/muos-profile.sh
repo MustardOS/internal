@@ -14,8 +14,8 @@ if [ -d /opt/muos/share/emulator/zulu ]; then
 	export JAVA_HOME
 fi
 
-if [ -x /bin/vi ]; then
-	EDITOR=/bin/vi
+if command -v vi >/dev/null 2>&1; then
+	EDITOR=vi
 fi
 [ -z "${EDITOR:-}" ] || export EDITOR
 

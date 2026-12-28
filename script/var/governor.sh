@@ -157,7 +157,8 @@ APPLY_PERFORMANCE() {
 	MUCPU_BIN=/opt/muos/frontend/tool/mucpu
 	[ -x "$MUCPU_BIN" ] || return 1
 
-	PERF_GOV=$("$MUCPU_BIN" apply "${1:-default}" 2>/dev/null)
+	PERF_PROFILE=${1:-default}
+	PERF_GOV=$("$MUCPU_BIN" apply "$PERF_PROFILE" 2>/dev/null)
 	[ -n "$PERF_GOV" ] || PERF_GOV=$("$MUCPU_BIN" apply default 2>/dev/null)
 
 	if [ -z "$PERF_GOV" ]; then
@@ -184,7 +185,18 @@ REAPPLY_PERFORMANCE() {
 	SYNC_DMC_FREQUENCY "$PERF_GOV"
 }
 
+RUN_CONTENT() {
+	READ_VAR CONTENT_FLOOR "device" "cpu/content_floor"
+	case "${PERF_PROFILE:-}" in
+		powersave | efficient) CONTENT_FLOOR= ;;
+	esac
+
+	[ -n "$CONTENT_FLOOR" ] && uclampset -m "$CONTENT_FLOOR" true 2>/dev/null && set -- uclampset -m "$CONTENT_FLOOR" "$@"
+	"$@"
+}
+
 SET_DEFAULT_GOVERNOR() {
+	PERF_PROFILE=
 	(
 		APPLY_PERFORMANCE default
 

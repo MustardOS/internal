@@ -1,6 +1,7 @@
 #!/bin/sh
 
 . /opt/muos/script/var/log.sh
+. /opt/muos/script/var/bluetooth.sh
 . /opt/muos/script/var/service.sh
 
 LOG_INFO "$0" 0 "BTDEVICE" "Bluetooth device management starting"
@@ -10,48 +11,6 @@ BT_PAIRED="$BT_DIR/paired"
 BT_DEVICE_LOCK="$BT_DIR/device.lock"
 
 mkdir -p "$BT_DIR"
-
-DEVICE_READY() {
-	READY_INFO=$(timeout 5 bluetoothctl info "$1" 2>/dev/null)
-	READY_CONNECTED=$(printf "%s" "$READY_INFO" | awk -F': ' '/^\tConnected:/ { print $2; exit }')
-	READY_PAIRED=$(printf "%s" "$READY_INFO" | awk -F': ' '/^\tPaired:/ { print $2; exit }')
-	READY_TRUSTED=$(printf "%s" "$READY_INFO" | awk -F': ' '/^\tTrusted:/ { print $2; exit }')
-	READY_SERVICES=$(printf "%s" "$READY_INFO" | awk -F': ' '/^\tServicesResolved:/ { print $2; exit }')
-
-	[ "$READY_CONNECTED" = "yes" ] &&
-		[ "$READY_PAIRED" = "yes" ] &&
-		[ "$READY_TRUSTED" = "yes" ] &&
-		[ "$READY_SERVICES" != "no" ]
-}
-
-WAIT_FOR_DEVICE() {
-	WAIT_COUNT=0
-	READY_COUNT=0
-	while [ "$WAIT_COUNT" -lt 20 ]; do
-		if DEVICE_READY "$1"; then
-			READY_COUNT=$((READY_COUNT + 1))
-			[ "$READY_COUNT" -ge 6 ] && return 0
-		else
-			[ "$READY_COUNT" -gt 0 ] && return 1
-			READY_COUNT=0
-		fi
-		sleep 0.5
-		WAIT_COUNT=$((WAIT_COUNT + 1))
-	done
-
-	return 1
-}
-
-CONNECT_DEVICE() {
-	CONNECT_ATTEMPT=0
-	while [ "$CONNECT_ATTEMPT" -lt 2 ]; do
-		timeout 15 bluetoothctl connect "$1" >/dev/null 2>&1
-		WAIT_FOR_DEVICE "$1" && return 0
-		CONNECT_ATTEMPT=$((CONNECT_ATTEMPT + 1))
-	done
-
-	return 1
-}
 
 APPEND_MANAGED_DEVICE() {
 	INFO_MAC=$1
@@ -286,6 +245,14 @@ DO_DISCONNECT() {
 	DO_LIST
 }
 
+DO_UNBLOCK() {
+	for INFO_FILE in /var/lib/bluetooth/??:??:??:??:??:??/??:??:??:??:??:??/info; do
+		grep -qx 'Blocked=true' "$INFO_FILE" 2>/dev/null || continue
+		MAC=${INFO_FILE%/info}
+		timeout 5 bluetoothctl unblock "${MAC##*/}" >/dev/null 2>&1
+	done
+}
+
 DO_FORGET() {
 	MAC="$1"
 	[ -z "$MAC" ] && {
@@ -419,11 +386,12 @@ case "${1:-}" in
 	list) DO_LIST "${2:-}" ;;
 	connect) DO_CONNECT "$2" ;;
 	disconnect) DO_DISCONNECT "$2" ;;
+	unblock) DO_UNBLOCK ;;
 	forget) DO_FORGET "$2" ;;
 	info) DO_INFO "$2" ;;
 	alias) DO_ALIAS "$2" "$3" ;;
 	*)
-		printf "Usage: %s {list|connect <mac>|disconnect <mac>|forget <mac>|info <mac>|alias <mac> <name>}\n" "$0"
+		printf "Usage: %s {list|connect <mac>|disconnect <mac>|unblock|forget <mac>|info <mac>|alias <mac> <name>}\n" "$0"
 		exit 1
 		;;
 esac

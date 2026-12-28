@@ -30,6 +30,21 @@ DIAG_KV "Joystick devices" "${JOYSTICKS:-0}"
 DUPLICATES=$(sed -n 's/^N: Name="\(.*\)"/\1/p' /proc/bus/input/devices 2>/dev/null | sort | uniq -d | tr '\n' ' ')
 [ -n "$DUPLICATES" ] && DIAG_FINDING "INFO" "More than one input device shares a name: $DUPLICATES"
 
+grep -q "^I: Bus=0005 Vendor=0000 Product=0000" /proc/bus/input/devices 2>/dev/null &&
+	DIAG_FINDING "INPUT" "A Bluetooth controller was added without its ID, so its buttons may not match. Forget it, then pair it again."
+
+DIAG_SECTION "USB devices"
+for USB_DEVICE in /sys/bus/usb/devices/*; do
+	[ -r "$USB_DEVICE/idVendor" ] || continue
+	DIAG_KV "$(cat "$USB_DEVICE/idVendor"):$(cat "$USB_DEVICE/idProduct")" "$(cat "$USB_DEVICE/manufacturer" "$USB_DEVICE/product" 2>/dev/null | tr '\n' ' ')"
+done
+
+DIAG_SECTION "Controller drivers"
+for HID_DEVICE in /sys/bus/hid/devices/*; do
+	[ -r "$HID_DEVICE/uevent" ] || continue
+	DIAG_KV "${HID_DEVICE##*/}" "$(basename "$(readlink "$HID_DEVICE/driver")") $(sed -n 's/^HID_NAME=//p' "$HID_DEVICE/uevent")"
+done
+
 DIAG_SECTION "Device capabilities"
 for EVENT in /dev/input/event*; do
 	[ -e "$EVENT" ] || continue
@@ -40,7 +55,7 @@ for EVENT in /dev/input/event*; do
 done
 
 DIAG_SECTION "Kernel messages"
-DIAG_DMESG "input|joystick|gamepad|gpio-keys|adc-keys|rumble|hall|touch" 60
+DIAG_DMESG "input|joystick|gamepad|gpio-keys|adc-keys|rumble|hall|touch|hid-|uhid|xpad|usb [0-9]" 60
 
 DIAG_FINISH "Input report saved"
 exit 0

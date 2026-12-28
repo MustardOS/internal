@@ -181,7 +181,7 @@ while :; do
 					[ "$TRACK_APP" -eq 1 ] && TRACK_RUNTIME=app "$MUOS_TRACK_BIN" "$APP_NAME" "app" "application/$APP_NAME" start
 					APPLY_POWER_LED game
 					/opt/muos/frontend/tool/muidle game
-					"$RUN_APP"/mux_launch.sh "$RUN_APP"
+					RUN_CONTENT "$RUN_APP"/mux_launch.sh "$RUN_APP"
 					APP_RC=$?
 					STRAY_CHECK=1
 					APPLY_POWER_LED menu

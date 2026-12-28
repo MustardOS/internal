@@ -42,3 +42,10 @@ GLOBAL_SHADER="$RA_CONFIG_DIR/global.glslp"
 if [ "$FORCE_COPY" -eq 1 ] || [ ! -f "$GLOBAL_SHADER" ]; then
 	cp -f "$DEVICE_CONTROL_DIR/global.glslp" "$GLOBAL_SHADER"
 fi
+
+READ_VAR GPU_SLOW_READBACK "device" "gpu/slow_readback"
+N64_OPTIONS="$RA_CONFIG_DIR/Mupen64Plus-Next/Mupen64Plus-Next.opt"
+
+if [ "$FORCE_COPY" -eq 1 ] && [ "$GPU_SLOW_READBACK" = 1 ] && [ -f "$N64_OPTIONS" ]; then
+	sed -i 's/^mupen64plus-EnableCopyColorToRDRAM = .*/mupen64plus-EnableCopyColorToRDRAM = "Off"/' "$N64_OPTIONS"
+fi

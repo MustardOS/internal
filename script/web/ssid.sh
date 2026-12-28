@@ -1,6 +1,7 @@
 #!/bin/sh
 
 . /opt/muos/script/var/log.sh
+. /opt/muos/script/var/wpa.sh
 
 READ_VAR IFCE "device" "network/iface_active"
 READ_VAR DEVICE_NETWORK_IFACE "device" "network/iface"
@@ -15,29 +16,6 @@ CLEANUP_SCAN() {
 }
 
 trap CLEANUP_SCAN EXIT INT TERM
-
-DECODE_SSID() {
-	awk '
-		BEGIN { hex = "0123456789abcdef" }
-		{
-			out = ""
-			s = $0
-			while (s != "") {
-				c = substr(s, 1, 1)
-				if (c == "\\" && substr(s, 2, 1) == "x" && length(s) >= 4) {
-					out = out sprintf("%c", (index(hex, tolower(substr(s, 3, 1))) - 1) * 16 + index(hex, tolower(substr(s, 4, 1))) - 1)
-					s = substr(s, 5)
-				} else if (c == "\\" && length(s) >= 2) {
-					out = out substr(s, 2, 1)
-					s = substr(s, 3)
-				} else {
-					out = out c
-					s = substr(s, 2)
-				}
-			}
-			print out
-		}'
-}
 
 SCAN_SSIDS() {
 	case "$SCAN_TYPE" in

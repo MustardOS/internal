@@ -732,16 +732,16 @@ SAVE_LAST_FREQ() {
 WPA_FREQ_HINT() {
 	[ -n "${SCAN_RAW:-}" ] && [ -f "$WPA_CONFIG" ] || return 0
 
-	HINT_FREQS=$(printf '%s\n' "$SCAN_RAW" | awk -v ssid="$1" '
+	HINT_FREQS=$(printf '%s\n' "$SCAN_RAW" | awk '
 		/^BSS / { freq = "" }
 		/^[[:space:]]*freq:/ { freq = int($2) }
 		/^[[:space:]]*SSID: / {
-			name = $0
-			sub(/^[[:space:]]*SSID: /, "", name)
-			if (name == ssid && freq != "" && !(freq in seen)) {
-				seen[freq] = 1
-				list = list (list == "" ? "" : " ") freq
-			}
+			sub(/^[[:space:]]*SSID: /, "")
+			if (freq != "") print freq " " $0
+		}
+	' | DECODE_SSID | HINT_SSID=$1 awk '
+		substr($0, index($0, " ") + 1) == ENVIRON["HINT_SSID"] && !seen[$1]++ {
+			list = list (list == "" ? "" : " ") $1
 		}
 		END { print list }
 	')
@@ -1013,11 +1013,11 @@ LOAD_PROFILE_BY_SSID() {
 	for NET_PROF in "$PROFILE_DIR"/*.ini; do
 		[ -f "$NET_PROF" ] || continue
 
-		NET_PROF_SSID=$(PARSE_INI "$NET_PROF" "network" "ssid")
+		NET_PROF_SSID=$(PROFILE_VALUE "$NET_PROF" "ssid")
 		[ "$NET_PROF_SSID" = "$PROFILE_MATCH_SSID" ] || continue
 
 		NET_PROF_TYPE=$(PARSE_INI "$NET_PROF" "network" "type")
-		NET_PROF_PASS=$(PARSE_INI "$NET_PROF" "network" "pass")
+		NET_PROF_PASS=$(PROFILE_VALUE "$NET_PROF" "pass")
 		NET_PROF_ADDR=$(PARSE_INI "$NET_PROF" "network" "address")
 		NET_PROF_SUBN=$(PARSE_INI "$NET_PROF" "network" "subnet")
 		NET_PROF_GATE=$(PARSE_INI "$NET_PROF" "network" "gateway")
@@ -1062,11 +1062,11 @@ LOAD_PROFILE_BY_NAME() {
 	NET_PROF="${MUOS_STORE_DIR}/network/${PROFILE_NAME}.ini"
 	[ -f "$NET_PROF" ] || return 1
 
-	SSID=$(PARSE_INI "$NET_PROF" "network" "ssid")
+	SSID=$(PROFILE_VALUE "$NET_PROF" "ssid")
 	[ -n "$SSID" ] || return 1
 
 	NET_PROF_TYPE=$(PARSE_INI "$NET_PROF" "network" "type")
-	PASS=$(PARSE_INI "$NET_PROF" "network" "pass")
+	PASS=$(PROFILE_VALUE "$NET_PROF" "pass")
 	ADDR=$(PARSE_INI "$NET_PROF" "network" "address")
 	SUBN=$(PARSE_INI "$NET_PROF" "network" "subnet")
 	GATE=$(PARSE_INI "$NET_PROF" "network" "gateway")
@@ -1096,7 +1096,7 @@ LOAD_PROFILE_BY_NAME() {
 }
 
 WEXT_SCAN_SSIDS() {
-	timeout 10 iwlist "$IFCE" scan 2>/dev/null | sed -n 's/^[[:space:]]*ESSID:"\(.*\)"$/\1/p'
+	timeout 10 iwlist "$IFCE" scan 2>/dev/null | sed -n 's/^[[:space:]]*ESSID:"\(.*\)"$/\1/p' | DECODE_SSID
 }
 
 SCAN_SETTLE() {
@@ -1111,7 +1111,7 @@ SCAN_SETTLE() {
 			*)
 				# shellcheck disable=SC2086
 				if SCAN_RAW=$(iw dev "$IFCE" scan freq $LAST_FREQ 2>/dev/null); then
-					SCAN_RESULT=$(printf '%s\n' "$SCAN_RAW" | sed -n 's/^[[:space:]]*SSID: //p')
+					SCAN_RESULT=$(printf '%s\n' "$SCAN_RAW" | IW_SSIDS)
 					SELECT_BEST_PROFILE >/dev/null && return 0
 				fi
 				;;
@@ -1124,11 +1124,11 @@ SCAN_SETTLE() {
 		if [ "$NET_DRIVER_TYPE" = wext ]; then
 			SCAN_RESULT=$(WEXT_SCAN_SSIDS)
 		elif SCAN_RAW=$(iw dev "$IFCE" scan 2>/dev/null); then
-			SCAN_RESULT=$(printf '%s\n' "$SCAN_RAW" | sed -n 's/^[[:space:]]*SSID: //p')
+			SCAN_RESULT=$(printf '%s\n' "$SCAN_RAW" | IW_SSIDS)
 			return 0
 		else
 			SCAN_RAW=$(iw dev "$IFCE" scan dump 2>/dev/null)
-			SCAN_RESULT=$(printf '%s\n' "$SCAN_RAW" | sed -n 's/^[[:space:]]*SSID: //p')
+			SCAN_RESULT=$(printf '%s\n' "$SCAN_RAW" | IW_SSIDS)
 		fi
 		[ -n "$SCAN_RESULT" ] && return 0
 		I=$((I + 1))
@@ -1141,7 +1141,7 @@ SCAN_SETTLE() {
 AUTO_PROFILE_SSID() {
 	NET_PROF_AC=$(PARSE_INI "$1" "network" "autoconnect")
 	[ "${NET_PROF_AC:-1}" -eq 1 ] || return 1
-	PARSE_INI "$1" "network" "ssid"
+	PROFILE_VALUE "$1" "ssid"
 }
 
 HAS_AUTO_PROFILE() {
@@ -1163,7 +1163,7 @@ SELECT_BEST_PROFILE() {
 	elif [ "$NET_DRIVER_TYPE" = wext ]; then
 		SCAN_OUT=$(WEXT_SCAN_SSIDS)
 	else
-		SCAN_OUT=$(iw dev "$IFCE" scan 2>/dev/null | sed -n 's/^[[:space:]]*SSID: //p')
+		SCAN_OUT=$(iw dev "$IFCE" scan 2>/dev/null | IW_SSIDS)
 	fi
 
 	[ -n "$SCAN_OUT" ] || return 1
@@ -1211,7 +1211,7 @@ BUILD_PROFILE_WPA_CONFIG() {
 		NET_PROF_SSID=$(AUTO_PROFILE_SSID "$NET_PROF")
 		[ -n "$NET_PROF_SSID" ] || continue
 
-		NET_PROF_PASS=$(PARSE_INI "$NET_PROF" "network" "pass")
+		NET_PROF_PASS=$(PROFILE_VALUE "$NET_PROF" "pass")
 		NET_PROF_PR=$(PARSE_INI "$NET_PROF" "network" "priority")
 		NET_PROF_WPA=$(NORMALISE_PRIORITY "$NET_PROF_PR")
 
@@ -1261,8 +1261,8 @@ WIFI_CONFIG_PROFILES() {
 	WAIT_CARRIER || return $?
 
 	case "$NET_DRIVER_TYPE" in
-		wext) SSID=$(iwconfig "$IFCE" 2>/dev/null | awk -F'"' '/ESSID:/ {print $2; exit}') ;;
-		nl80211) SSID=$(iw dev "$IFCE" link 2>/dev/null | awk -F'SSID: ' '/SSID:/ {print $2; exit}') ;;
+		wext) SSID=$(iwconfig "$IFCE" 2>/dev/null | awk -F'"' '/ESSID:/ {print $2; exit}' | DECODE_SSID) ;;
+		nl80211) SSID=$(iw dev "$IFCE" link 2>/dev/null | IW_SSIDS | head -n 1) ;;
 	esac
 
 	if [ -z "$SSID" ]; then

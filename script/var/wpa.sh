@@ -39,6 +39,37 @@ WPA_NETWORK() {
 	printf 'network={\n\tssid=%s\n\tscan_ssid=1\n\t%s\n\tpriority=%s\n}\n' "$WPA_SSID" "$WPA_KEY" "$3"
 }
 
+DECODE_SSID() {
+	awk '
+		BEGIN { hex = "0123456789abcdef" }
+		{
+			out = ""
+			s = $0
+			while (s != "") {
+				c = substr(s, 1, 1)
+				if (c == "\\" && substr(s, 2, 1) == "x" && length(s) >= 4) {
+					out = out sprintf("%c", (index(hex, tolower(substr(s, 3, 1))) - 1) * 16 + index(hex, tolower(substr(s, 4, 1))) - 1)
+					s = substr(s, 5)
+				} else if (c == "\\" && length(s) >= 2) {
+					out = out substr(s, 2, 1)
+					s = substr(s, 3)
+				} else {
+					out = out c
+					s = substr(s, 2)
+				}
+			}
+			print out
+		}'
+}
+
+IW_SSIDS() {
+	sed -n 's/^[[:space:]]*SSID: //p' | DECODE_SSID
+}
+
+PROFILE_VALUE() {
+	sed -n -e 's/\r$//' -e "s/^$2=//p" -e "s/^$2[ ]\{1,\}=[ ]*//p" "$1" | head -n 1
+}
+
 WIFI_POWER_SAVE() {
 	READ_VAR WPS_IFACE "device" "network/iface"
 	[ -n "$WPS_IFACE" ] && [ -d "/sys/class/net/$WPS_IFACE" ] || return 0

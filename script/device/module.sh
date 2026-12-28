@@ -21,24 +21,6 @@ RUMBLE_GPIO_LOW() {
 	printf "%s" low >"$RUMBLE_GPIO/direction"
 }
 
-# Out-of-tree modules are only valid for the exact kernel build in board/module_build.
-# If the kernel is rebuilt, they are skipped (no crash) until the module is rebuilt.
-LOAD_EXTRA_MODULE() {
-	READ_VAR MODULE_EXTRA "device" "board/module_extra"
-	[ -n "$MODULE_EXTRA" ] || return 0
-
-	EXTRA_NAME=${MODULE_EXTRA%%:*}
-	EXTRA_KO="/opt/muos/device/module/${MODULE_EXTRA#*:}"
-	[ -e "/dev/$EXTRA_NAME" ] && return 0
-	grep -q "^$EXTRA_NAME " /proc/modules && return 0
-
-	if [ "$(uname -v)" = "$(GET_VAR "device" "board/module_build")" ] && [ -f "$EXTRA_KO" ]; then
-		insmod "$EXTRA_KO"
-	else
-		LOG_WARN "$0" 0 "MODULE" "$EXTRA_NAME skipped: kernel build does not match"
-	fi
-}
-
 GPU_MAX_FREQ() {
 	READ_VAR GPU_PATH "device" "gpu/max_path"
 	[ -n "$GPU_PATH" ] || return 0
@@ -102,7 +84,6 @@ case "$1" in
 
 		RUN_DEVICE_SCRIPT module_hook.sh load
 		RUMBLE_GPIO_LOW
-		LOAD_EXTRA_MODULE
 		GPU_MAX_FREQ
 
 		READ_VAR DEVICE_STORAGE_EMMC_MODULE "device" "storage/emmc_module"

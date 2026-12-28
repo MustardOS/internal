@@ -3,6 +3,8 @@
 
 [ -w /sys/kernel/rcu_expedited ] && printf '1\n' >/sys/kernel/rcu_expedited
 
+[ ! -s /opt/muos/device/config/board/module_extra ] || /opt/muos/script/device/module_extra.sh
+
 LIBPACK_IMAGE=
 for LIBPACK_FILE in /opt/muos/device/pack/*.sqfs; do
 	[ -s "$LIBPACK_FILE" ] && LIBPACK_IMAGE=$LIBPACK_FILE && break

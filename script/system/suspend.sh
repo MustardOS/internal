@@ -114,6 +114,27 @@ USERSPACE_SLEEP() {
 	"$SUSPEND_HELPER" "$@"
 }
 
+PREPARE_KERNEL_SLEEP() {
+	READ_VAR SUSPEND_LID "device" "board/suspend_lid"
+	set -- $SUSPEND_LID
+	if [ "$#" -eq 3 ] && [ -w "$1" ]; then
+		SUSPEND_LID_VALUE=$3
+		[ "$LID_WAKE" -eq 1 ] && SUSPEND_LID_VALUE=$2
+		printf '%s' "$SUSPEND_LID_VALUE" >"$1"
+	fi
+
+	READ_VAR SUSPEND_SERIAL "device" "board/suspend_serial"
+	set -- $SUSPEND_SERIAL
+	[ "$#" -eq 4 ] || return 0
+
+	busybox devmem "$1" 32 $(($(busybox devmem "$1" 32) | $2))
+	busybox devmem $(($3 + 12)) 32 0x83
+	busybox devmem "$3" 32 "$4"
+	busybox devmem $(($3 + 4)) 32 0
+	busybox devmem $(($3 + 12)) 32 0x03
+	busybox devmem $(($3 + 8)) 32 0x07
+}
+
 RUN_SUSPEND_BACKEND() {
 	SUSPEND_HELPER=/opt/muos/frontend/tool/mususpend
 	QUIESCE=
@@ -169,6 +190,7 @@ RUN_SUSPEND_BACKEND() {
 		SUSPEND_RESULT=$?
 	else
 		SUSPEND_HOOK_USB off
+		PREPARE_KERNEL_SLEEP
 
 		KERNEL_SLEEP_TRIES=6
 		while :; do
@@ -187,8 +209,10 @@ RUN_SUSPEND_BACKEND() {
 				set -- "$@" --timeout "$REMAINING"
 				[ -n "$RTC_WAKE_PATH" ] && set -- "$@" --rtc-wake "$RTC_WAKE_PATH"
 			fi
+			SUSPEND_HOOK_LOG kernel-dispatch
 			"$SUSPEND_HELPER" "$@"
 			SUSPEND_RESULT=$?
+			SUSPEND_HOOK_LOG "kernel-return-$SUSPEND_RESULT"
 
 			if [ "$SUSPEND_RESULT" -ne 1 ] || [ "$KERNEL_SLEEP_TRIES" -le 1 ]; then
 				break
@@ -326,7 +350,7 @@ SPEAKER_AMP_SWITCH="HpSpeaker Switch"
 WAKE_SOURCE_SNAPSHOT="$MUOS_RUN_DIR/wake_sources"
 WAKE_IRQ_SNAPSHOT="$MUOS_RUN_DIR/wake_irqs"
 WAKE_TRACE="$MUOS_LOG_DIR/wake.trace"
-WAKE_IRQ_PATTERN="axp|pek|vbus|battery|rtc|alarm|wake|wlan|bt_|nmi|key"
+WAKE_IRQ_PATTERN="axp|pek|vbus|battery|rtc|alarm|wake|wlan|bt_|nmi|key|hall"
 
 READ_SUSPEND_METRIC() {
 	METRIC_VALUE=unavailable
@@ -413,7 +437,7 @@ IRQ_COUNTS() {
 		{
 			total = 0
 			for (i = 2; i <= cpus + 1; i++) total += $i
-			name = $NF
+			name = /hall switch$/ ? "hall-switch" : $NF
 			if (tolower(name) ~ pattern) print $1, name, total
 		}
 	' /proc/interrupts 2>/dev/null
@@ -425,7 +449,7 @@ REPORT_WAKE_SOURCE() {
 
 	WAKE_IRQ_NAME=
 	if [ -n "$WAKE_IRQ" ]; then
-		WAKE_IRQ_NAME=$(awk -v irq="$WAKE_IRQ:" '$1 == irq { print $NF; exit }' /proc/interrupts 2>/dev/null)
+		WAKE_IRQ_NAME=$(awk -v irq="$WAKE_IRQ:" '$1 == irq { print (/hall switch$/ ? "hall-switch" : $NF); exit }' /proc/interrupts 2>/dev/null)
 	fi
 
 	WOKEN_BY=
@@ -511,9 +535,13 @@ SLEEP() {
 
 	if [ "$SUSPEND_TEST_ACTIVE" -eq 1 ]; then
 		SUSPEND_HOOK_LOG pm-test-dispatch
-		echo "$SUSPEND_STATE" >"/sys/power/state"
-		SUSPEND_HOOK_LOG returned
-		SUSPEND_HOOK_COMPLETE_TEST passed
+		if echo "$SUSPEND_STATE" >"/sys/power/state"; then
+			SUSPEND_HOOK_COMPLETE_TEST passed
+			SUSPEND_HOOK_LOG pm-test-passed
+		else
+			SUSPEND_HOOK_COMPLETE_TEST failed
+			SUSPEND_HOOK_LOG pm-test-failed
+		fi
 	elif RUN_SUSPEND_BACKEND; then
 		SUSPEND_HOOK_LOG returned
 	else
@@ -605,6 +633,7 @@ RESUME() {
 	amixer set "Master" unmute >/dev/null 2>&1
 	[ -n "$SPEAKER_AMP_STATE" ] || VOLUME_RAMP up "$SUSPEND_AUDIO_VOLUME"
 
+	SUSPEND_HOOK_LOG display-resume-start
 	DISPLAY_WRITE lcd0 enable 0
 
 	E_BRIGHT="$DEFAULT_BRIGHTNESS"
@@ -640,6 +669,7 @@ RESUME() {
 		B=$((B + 1))
 	done
 
+	SUSPEND_HOOK_LOG display-resume-end
 	/opt/muos/script/system/hook.sh awake
 }
 

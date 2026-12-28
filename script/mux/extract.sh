@@ -259,6 +259,13 @@ EXTRACT_SECTIONS() {
 			ALL_DONE 1
 		fi
 
+		if command -v ARC_EXTRACT_STAGE >/dev/null 2>&1 && ! ARC_EXTRACT_STAGE; then
+			TASK_DETAIL "$(printf "Failed to prepare extraction for %s" "$TOP")"
+			EXTRACT_FAILED="$EXTRACT_FAILED $TOP"
+			ARC_UNSET
+			continue
+		fi
+
 		TASK_STATUS "$(printf "Extracting '%s'" "$LABEL")"
 		TASK_DETAIL "$(printf "Destination '%s'" "$DEST")"
 		if EXTRACT_ARCHIVE "$LABEL" "$ARCHIVE" "$DEST" "$PATTERN"; then

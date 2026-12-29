@@ -9,6 +9,12 @@ SETUP_SDL_ENVIRONMENT skip_blitter
 
 SET_VAR "system" "foreground_process" "muxretro"
 
+# Check for Mali kbase kernel node and malisx2 ICD
+if [ -e "/dev/mali0" ] && [ -f "/usr/share/vulkan/icd.d/malisx2/malisx2_icd.json" ]; then
+    export VK_DRIVER_FILES="/usr/share/vulkan/icd.d/malisx2/malisx2_icd.json"
+    export VK_ICD_FILENAMES="/usr/share/vulkan/icd.d/malisx2/malisx2_icd.json"
+fi
+
 # FreeJ2ME starts its Java side with a bare "java", so the runtime has to be on the path
 case "$CORE" in
 	*j2me*)

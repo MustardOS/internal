@@ -12,6 +12,12 @@ SET_VAR "system" "foreground_process" "retroarch"
 RA_ARGS=$(CONFIGURE_RETROARCH)
 IS_SWAP=$(DETECT_CONTROL_SWAP)
 
+# Check for Mali kbase kernel node and malisx2 ICD
+if [ -e "/dev/mali0" ] && [ -f "/usr/share/vulkan/icd.d/malisx2/malisx2_icd.json" ]; then
+    export VK_DRIVER_FILES="/usr/share/vulkan/icd.d/malisx2/malisx2_icd.json"
+    export VK_ICD_FILENAMES="/usr/share/vulkan/icd.d/malisx2/malisx2_icd.json"
+fi
+
 case "$CORE" in
 	*flycast* | *morpheuscast*) export SDL_NO_SIGNAL_HANDLERS=1 ;;
 esac

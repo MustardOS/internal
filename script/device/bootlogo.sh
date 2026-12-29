@@ -2,6 +2,9 @@
 
 . /opt/muos/script/var/log.sh
 
+READ_VAR LOGO_RESOURCE "device" "bootlogo/resource"
+[ -z "$LOGO_RESOURCE" ] || exec /opt/muos/script/device/bootlogo_resource.sh "$@"
+
 READ_VAR BOOT_MOUNT "device" "storage/boot/mount"
 READ_VAR LOGO_FILE "device" "bootlogo/file"
 READ_VAR LOGO_MAX "device" "bootlogo/max"

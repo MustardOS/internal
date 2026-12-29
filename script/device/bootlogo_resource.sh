@@ -2,17 +2,21 @@
 
 . /opt/muos/script/var/log.sh
 
-LOGO_ROTATE=270
-
-LOGO_ENTRIES="logo.bmp logo_kernel.bmp"
-LOGO_TMP="/tmp/vita_bootlogo_$$.bmp"
-
+READ_VAR LOGO_ENTRIES "device" "bootlogo/resource"
+READ_VAR LOGO_ROTATE "device" "bootlogo/rotate"
+READ_VAR BOARD_NAME "device" "board/name"
 READ_VAR ROM_MOUNT "device" "storage/rom/mount"
-BACKUP="$ROM_MOUNT/MUOS/backup/rg-vita-pro-resource.orig.img"
+
+LOGO_ROTATE=${LOGO_ROTATE:-0}
+LOGO_TMP="/tmp/bootlogo_$$.bmp"
+BACKUP="$ROM_MOUNT/MUOS/backup/$BOARD_NAME-resource.orig.img"
 
 RESOURCE_DEVICE() {
 	ROOT_DEV=$(sed -n 's/.*root=\([^ ]*\).*/\1/p' /proc/cmdline)
-	DISK=$(basename "${ROOT_DEV%p[0-9]*}")
+	case "$ROOT_DEV" in
+		/dev/*p[0-9]*) DISK=$(basename "${ROOT_DEV%p[0-9]*}") ;;
+		*) READ_VAR DISK "device" "storage/root/dev" ;;
+	esac
 	[ -n "$DISK" ] || return 1
 
 	for PART in /sys/class/block/"$DISK"p*; do
@@ -38,7 +42,7 @@ WRITE_U32() {
 	VALUE=$3
 	BYTES=""
 
-for _ in 1 2 3 4; do
+	for _ in 1 2 3 4; do
 		BYTES="$BYTES\\$(printf '%03o' $((VALUE & 255)))"
 		VALUE=$((VALUE >> 8))
 	done
@@ -178,10 +182,10 @@ RESTORE() {
 		return 1
 	}
 
-	ORIGINAL="/tmp/vita_bootlogo_original_$$.bmp"
+	ORIGINAL="/tmp/bootlogo_original_$$.bmp"
 
 	dd if="$BACKUP" bs=512 skip="$2" count=$((($3 + 511) / 512)) 2>/dev/null | head -c "$3" >"$ORIGINAL"
-	magick "$ORIGINAL" -rotate $((360 - LOGO_ROTATE)) "$ORIGINAL" || {
+	magick "$ORIGINAL" -rotate $(((360 - LOGO_ROTATE) % 360)) "$ORIGINAL" || {
 		rm -f "$ORIGINAL"
 		return 1
 	}

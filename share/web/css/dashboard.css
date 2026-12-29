@@ -473,6 +473,8 @@ body.remote-has-pad .remote-screen-toggle { display: inline-flex; }
 .pad-left, .pad-y { grid-area: 2 / 1; }
 .pad-right, .pad-a { grid-area: 2 / 3; }
 .pad-down, .pad-b { grid-area: 3 / 2; }
+.pad-c { grid-area: 3 / 3; }
+.pad-z { grid-area: 1 / 3; }
 .pad-round { border-radius: 50%; }
 .pad-centre { display: grid; justify-items: center; gap: .6rem; }
 .pad-row { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }

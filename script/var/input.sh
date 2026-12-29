@@ -188,7 +188,7 @@ SENDKEY() {
 			dpadright) SENDKEY_BUTTON=right ;;
 		esac
 		case "$SENDKEY_BUTTON" in
-			up | down | left | right | a | b | x | y | l1 | r1 | l2 | r2 | l3 | r3 | select | start | menu) ;;
+			up | down | left | right | a | b | c | x | y | z | l1 | r1 | l2 | r2 | l3 | r3 | select | start | menu) ;;
 			*) printf 'SENDKEY: unknown button %s\n' "$SENDKEY_BUTTON" >&2; return 2 ;;
 		esac
 		SENDKEY_AVAILABLE "$SENDKEY_BUTTON" || {

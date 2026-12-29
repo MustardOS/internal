@@ -28,11 +28,12 @@
         ["KeyB", "brightness/up", "B"], ["KeyN", "volume/up", "N"]
     ];
     const NAMES = {
-        up: "Up", down: "Down", left: "Left", right: "Right", a: "A", b: "B", x: "X", y: "Y",
+        up: "Up", down: "Down", left: "Left", right: "Right", a: "A", b: "B", c: "C", x: "X", y: "Y", z: "Z",
         l1: "L1", r1: "R1", l2: "L2", r2: "R2", l3: "L3", r3: "R3", select: "Select", start: "Start", menu: "Menu",
         "volume/down": "Volume down", "volume/up": "Volume up",
         "brightness/down": "Brightness down", "brightness/up": "Brightness up"
     };
+    const STAND_INS = {l3: "z", r3: "c"};
     const byCode = new Map(KEYS.map(([code, action]) => [code, action]));
     const sticks = Array.from(pad.querySelectorAll("[data-stick]"));
     const gamepadNote = el("remote-gamepad");
@@ -119,6 +120,8 @@
         renewLock(value);
         if (value) lockTimer = setInterval(() => renewLock(true), RENEW);
     }
+
+    const present = (name) => available.has(name) || !available.has(STAND_INS[name]) ? name : STAND_INS[name];
 
     function press(name) {
         if (!available.has(name) || held.has(name)) return;
@@ -362,7 +365,7 @@
 
         showGamepad(gamepad.id.replace(/\s*\(.*\)\s*$/, "") || t("a game controller"));
 
-        GAMEPAD_BUTTONS.forEach((name, index) => {
+        GAMEPAD_BUTTONS.map(present).forEach((name, index) => {
             const button = gamepad.buttons[index];
             const down = Boolean(button && (button.pressed || button.value > 0.5));
             if (down && !gamepadHeld.has(name) && available.has(name)) {
@@ -399,7 +402,7 @@
 
     document.addEventListener("keydown", (event) => {
         if (!shown() || event.ctrlKey || event.altKey || event.metaKey || typing(event.target)) return;
-        const action = byCode.get(event.code);
+        const action = present(byCode.get(event.code));
         if (!action) return;
         event.preventDefault();
         if (event.repeat) return;
@@ -407,7 +410,7 @@
     });
 
     document.addEventListener("keyup", (event) => {
-        const action = byCode.get(event.code);
+        const action = present(byCode.get(event.code));
         if (!action) return;
         stopAction(action);
     });
@@ -481,7 +484,12 @@
         physicalLocked = Boolean(state.locked);
         localLocked = Boolean(state.local_active) && !physicalLocked;
         drawLock();
-        for (const button of buttons) button.disabled = !available.has(button.dataset.button);
+        for (const button of buttons) {
+            const name = button.dataset.button;
+            button.disabled = !available.has(name);
+            if (Object.values(STAND_INS).includes(name)) button.hidden = !available.has(name);
+            if (STAND_INS[name]) button.hidden = present(name) !== name;
+        }
         for (const stick of sticks) stick.hidden = !stickAvailable(stick.dataset.stick);
 
         if (!ready) return hide(t("The device input service is not running."));

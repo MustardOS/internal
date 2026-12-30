@@ -59,6 +59,43 @@ UNMUTE_IF_NEEDED() {
 	[ "${STATE#* }" = 0 ] || AUDIO_SET_MUTE 0
 }
 
+NOTIFY_RETROARCH_VOLUME() {
+	[ -n "$3" ] && [ "$1" != "$2" ] || return 0
+	RA_VOLUME=${STATE% *}
+	[ "$RA_VOLUME" = "$1" ] || return 0
+	READ_VAR FOREGROUND "system" "foreground_process"
+	[ "$FOREGROUND" = retroarch ] || return 0
+	[ "$(cat "$MUOS_RUN_DIR/volume.hud" 2>/dev/null)" = "$3" ] || return 0
+	sleep 0.08
+	[ "$(cat "$MUOS_RUN_DIR/volume.hud" 2>/dev/null)" = "$3" ] || return 0
+	READ_VAR RA_SAVED "config" "settings/general/volume"
+	[ "$RA_SAVED" = "$1" ] || return 0
+	READ_VAR FOREGROUND "system" "foreground_process"
+	[ "$FOREGROUND" = retroarch ] || return 0
+
+	RA_PORT=$(awk -F '=' '
+		/^[[:space:]]*network_cmd_enable[[:space:]]*=/ { enabled = $2 }
+		/^[[:space:]]*network_cmd_port[[:space:]]*=/ { port = $2 }
+		END {
+			gsub(/[[:space:]\"]/, "", enabled)
+			gsub(/[[:space:]\"]/, "", port)
+			if (enabled == "true" && port ~ /^[0-9]+$/ && port + 0 > 0 && port + 0 <= 65535) print port
+		}
+	' "$MUOS_SHARE_DIR/info/config/retroarch.cfg" 2>/dev/null)
+	[ -n "$RA_PORT" ] || return 0
+
+	netstat -ulnp 2>/dev/null | awk -v port="$RA_PORT" '
+		$1 == "udp" && ($4 == "0.0.0.0:" port || $4 == "127.0.0.1:" port) && $NF ~ /^[0-9]+\/retroarch$/ { found = 1 }
+		END { exit !found }
+	' || return 0
+
+	case "$RA_VOLUME" in '' | *[!0-9]*) return 0 ;; esac
+	READ_VAR RA_SAVED "config" "settings/general/volume"
+	[ "$RA_SAVED" = "$RA_VOLUME" ] || return 0
+	[ "$(cat "$MUOS_RUN_DIR/volume.hud" 2>/dev/null)" = "$3" ] || return 0
+	/usr/bin/bash --noprofile --norc -c 'printf "SHOW_MSG Volume %s%%\n" "$1" >"/dev/udp/127.0.0.1/$2"' _ "$RA_VOLUME" "$RA_PORT" 2>/dev/null || :
+}
+
 STEP_CURRENT() {
 	STATE=
 	ON_BUILTIN_SINK || STATE=$(GET_STATE)
@@ -70,8 +107,20 @@ STEP_CURRENT() {
 		CUR=$SAVED_VOL
 	fi
 
-	SET_CURRENT $((CUR + $1)) 0
-	UNMUTE_IF_NEEDED 9>&- </dev/null >/dev/null 2>&1 &
+	NORMALISE_VALUE $((CUR + $1))
+	STEP_VALUE=$VALUE
+	SET_CURRENT "$STEP_VALUE" 0
+	# Publish while holding volume.lock. Equal levels in one burst are distinct steps.
+	HUD_STEP=
+	if [ "${MUOS_VOLUME_RESTORE:-0}" != 1 ] && [ "$STEP_VALUE" != "$CUR" ]; then
+		HUD_STEP="$$ $STEP_VALUE"
+		printf '%s\n' "$HUD_STEP" > "$MUOS_RUN_DIR/volume.hud.new" &&
+			mv -f "$MUOS_RUN_DIR/volume.hud.new" "$MUOS_RUN_DIR/volume.hud" || HUD_STEP=
+	fi
+	{
+		UNMUTE_IF_NEEDED
+		NOTIFY_RETROARCH_VOLUME "$STEP_VALUE" "$CUR" "$HUD_STEP"
+	} 9>&- </dev/null >/dev/null 2>&1 &
 }
 
 VOL_INFO() {

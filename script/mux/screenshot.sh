@@ -81,9 +81,10 @@ if [ -e "$MUOS_RUN_DIR/hdmi_mode" ]; then
 fi
 
 if [ "$SS_CAPTURED" -eq 0 ]; then
-	READ_VAR SS_ROTATE "device" "screen/orientation"
+	SS_ROTATE=0
+	[ -e "$MUOS_RUN_DIR/hdmi_mode" ] || READ_VAR SS_ROTATE "device" "screen/orientation"
 	/opt/muos/frontend/tool/mufbset -g "$SS_FILE" &&
-		{ [ "${SS_ROTATE:-0}" -eq 0 ] || convert "$SS_FILE" -rotate "$SS_ROTATE" "$SS_FILE"; }
+		{ [ "${SS_ROTATE:-0}" -eq 0 ] || magick "$SS_FILE" -rotate "$SS_ROTATE" "$SS_FILE"; }
 fi || {
 	LOG_ERROR "$0" 0 "SCREENSHOT" "Screenshot capture failed"
 	exit 1

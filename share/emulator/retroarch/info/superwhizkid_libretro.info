@@ -1,0 +1,29 @@
+# Software Information
+display_name = "Bit Corporation - Gamate (SuperWhizKid)"
+authors = "Ry"
+supported_extensions = "bin|gam|zip"
+corename = "superwhizkid"
+license = "GPLv2+"
+permissions = ""
+display_version = "0.8.3"
+categories = "Emulator"
+
+# Hardware Information
+manufacturer = "Bit Corporation"
+systemname = "Gamate"
+systemid = "gamate"
+
+# Libretro Features
+supports_no_game = "false"
+database = "Gamate"
+savestate = "true"
+savestate_features = "serialized"
+
+# Firmware / BIOS
+firmware_count = 2
+firmware0_desc = "gamate_bios_umc.bin (UMC Gamate BIOS)"
+firmware0_path = "gamate_bios_umc.bin"
+firmware0_opt = "true"
+firmware1_desc = "gamate_bios_bit.bin (Bit Gamate BIOS)"
+firmware1_path = "gamate_bios_bit.bin"
+firmware1_opt = "true"

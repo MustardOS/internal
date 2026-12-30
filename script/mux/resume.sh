@@ -6,6 +6,8 @@
 
 NET_STATE=$(NET_STATE_FILE)
 READ_VAR RETROWAIT "config" "settings/advanced/retrowait"
+READ_VAR STARTUP "config" "settings/general/startup"
+READ_VAR LAUNCH_SWAP "config" "visual/launch_swap"
 
 NET_START="$MUOS_RUN_DIR/net_start"
 LAST_PLAY_FILE="/opt/muos/config/boot/last_play"
@@ -96,6 +98,11 @@ PREPARE_LAST_PLAY() {
 
 	LOG_INFO "$0" 0 "FRONTEND" "Booting to last launched content"
 	cat "$LAST_PLAY" >"$ROM_GO"
+
+	if [ "$STARTUP" = "last" ] && [ "$LAUNCH_SWAP" = 3 ]; then
+		LOG_INFO "$0" 0 "FRONTEND" "Starting last content fresh"
+		printf "1" >"/tmp/ra_no_load"
+	fi
 
 	CONTENT_BASE=$(basename "$LAST_PLAY" .cfg)
 	CONTENT_DIR=$(dirname "$LAST_PLAY")

@@ -36,6 +36,7 @@ READ_VAR JACK_CTL "device" "audio/jack_ctl"
 READ_VAR PATH_CTL "device" "audio/path_ctl"
 READ_VAR PATH_HP "device" "audio/path_hp"
 READ_VAR PATH_SPK "device" "audio/path_spk"
+READ_VAR PATH_MUTE "device" "audio/path_mute"
 
 SET_JACK_PATH() {
 	JACK_STATE=$(amixer -c 0 cget iface=CARD,name="$JACK_CTL" 2>/dev/null) || return 1
@@ -100,5 +101,24 @@ case "$1" in
 		else
 			amixer -q -c 0 sset "$PATH_CTL" "$PATH_SPK"
 		fi
+
+		[ -n "$PATH_MUTE" ] || exit 0
+		amixer -q -c 0 cset "name=$PATH_MUTE" 1
+		amixer -q -c 0 cset "name=$PATH_MUTE" 0
+		;;
+	wake)
+		[ -n "$PATH_CTL" ] && [ -n "$PATH_MUTE" ] || exit 0
+
+		PATH_NOW=$PATH_SPK
+		PATH_OTHER=$PATH_HP
+		if [ -e "$HEADPHONE_FLAG" ]; then
+			PATH_NOW=$PATH_HP
+			PATH_OTHER=$PATH_SPK
+		fi
+
+		amixer -q -c 0 cset "name=$PATH_MUTE" 1
+		amixer -q -c 0 sset "$PATH_CTL" "$PATH_OTHER"
+		amixer -q -c 0 sset "$PATH_CTL" "$PATH_NOW"
+		amixer -q -c 0 cset "name=$PATH_MUTE" 0
 		;;
 esac

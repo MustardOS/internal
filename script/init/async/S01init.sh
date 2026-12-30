@@ -9,7 +9,7 @@ READ_VAR DEBUG_FS "device" "board/debugfs"
 
 DO_START() {
 	mkdir -p "/tmp/muos"
-	rm -rf "$MUOS_LOG_DIR"/*.log "/opt/muxtmp"
+	rm -rf "/opt/muxtmp"
 
 	LOG_INFO "$0" 0 "BOOTING" "Creating Required Run Directory"
 	mkdir -p "$MUOS_RUN_DIR"

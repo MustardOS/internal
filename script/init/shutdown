@@ -3,6 +3,8 @@
 
 . /opt/muos/script/var/runtime.sh
 
+[ ! -e "$MUOS_RUN_DIR/soft_restart" ] || exit 0
+
 INIT_DIR="/opt/muos/script/init"
 
 RUN_INIT_DIR_BOUNDED stop "$INIT_DIR/async" reverse

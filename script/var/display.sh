@@ -219,13 +219,34 @@ MIRROR_REFRESH() {
 DISPLAY_SYSFS_BACKLIGHT() {
 	[ -n "${BL_PATH_CACHE-}" ] && return 0
 
+	READ_VAR BL_PATH_CACHE "device" "screen/backlight"
+	[ -n "$BL_PATH_CACHE" ] && return 0
+
 	for B in /sys/class/backlight/*; do
 		[ -f "$B/brightness" ] || continue
-		BL_PATH_CACHE=$B
+		BL_PATH_CACHE=$B/brightness
 		return 0
 	done
 
 	return 1
+}
+
+DISPLAY_SYSFS_RANGE() {
+	[ -n "${BL_MAX_CACHE-}" ] && return 0
+
+	READ_VAR BL_TOP_CACHE "device" "screen/bright"
+	BL_MAX_CACHE=""
+	[ -r "${BL_PATH_CACHE%/*}/max_brightness" ] && IFS= read -r BL_MAX_CACHE <"${BL_PATH_CACHE%/*}/max_brightness"
+
+	case "$BL_MAX_CACHE" in
+		'' | 0 | *[!0-9]*) BL_MAX_CACHE=$BL_TOP_CACHE ;;
+	esac
+}
+
+DISPLAY_SCALE() {
+	SCALED=$((($1 * $3 + $2 / 2) / $2))
+	[ "$1" -gt 0 ] && [ "$SCALED" -eq 0 ] && SCALED=1
+	return 0
 }
 
 # Writes a setting value to the display driver.
@@ -251,7 +272,9 @@ DISPLAY_WRITE() {
 
 	# Only brightness belongs on a sysfs backlight, output switching must reach the display driver
 	if [ "$DW_CMD" = "setbl" ] && DISPLAY_SYSFS_BACKLIGHT; then
-		printf "%s" "$DW_PARAM" >"$BL_PATH_CACHE/brightness"
+		DISPLAY_SYSFS_RANGE
+		DISPLAY_SCALE "$DW_PARAM" "$BL_TOP_CACHE" "$BL_MAX_CACHE"
+		printf "%s" "$SCALED" >"$BL_PATH_CACHE"
 		return
 	fi
 
@@ -274,7 +297,10 @@ DISPLAY_READ() {
 	DR_CMD="${2}"
 
 	if [ "$DR_CMD" = "getbl" ] && DISPLAY_SYSFS_BACKLIGHT; then
-		IFS= read -r BL_VAL <"$BL_PATH_CACHE/brightness" && printf "%s\n" "$(BRIGHT_PANEL "$DR_NAME" "$BL_VAL")"
+		IFS= read -r BL_VAL <"$BL_PATH_CACHE" || return
+		DISPLAY_SYSFS_RANGE
+		DISPLAY_SCALE "$BL_VAL" "$BL_MAX_CACHE" "$BL_TOP_CACHE"
+		printf "%s\n" "$(BRIGHT_PANEL "$DR_NAME" "$SCALED")"
 		return
 	fi
 
@@ -373,6 +399,7 @@ SETUP_GL4ES() {
 	fi
 }
 
+# shellcheck disable=SC3013
 SETUP_SDL_ENVIRONMENT() {
 	REQ_STYLE=""
 	SKIP_BLITTER=0

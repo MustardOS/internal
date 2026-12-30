@@ -52,6 +52,7 @@ SUSPEND_HOOK_LOG() { :; }
 SUSPEND_HOOK_DISPLAY() { :; }
 SUSPEND_HOOK_USB() { :; }
 
+# shellcheck source=/dev/null
 SUSPEND_HOOK_FILE=$(DEVICE_SCRIPT suspend_hook.sh) && . "$SUSPEND_HOOK_FILE"
 
 CHARGER_CONNECTED() {
@@ -110,6 +111,7 @@ USERSPACE_SLEEP() {
 	set -- --state userspace --optimise $QUIESCE
 	[ -n "$POWER_DEVICE" ] && set -- "$@" --power-device "$POWER_DEVICE"
 	[ "$LID_WAKE" -eq 1 ] && set -- "$@" --lid-wake
+	[ -n "$LID_FILE" ] && set -- "$@" --lid "$LID_FILE"
 	[ -n "$REMAINING" ] && set -- "$@" --timeout "$REMAINING"
 	"$SUSPEND_HELPER" "$@"
 }
@@ -161,10 +163,13 @@ RUN_SUSPEND_BACKEND() {
 	READ_VAR POWER_DEVICE "device" "board/power_key"
 
 	LID_WAKE=0
+	LID_FILE=
 	READ_VAR DEVICE_BOARD_LID "device" "board/lid"
 	if [ "$DEVICE_BOARD_LID" -eq 1 ] 2>/dev/null && \
 		[ "$(GET_VAR "config" "settings/advanced/lidswitch")" -eq 1 ] 2>/dev/null; then
 		LID_WAKE=1
+		READ_VAR LID_POLL "device" "board/lid_poll"
+		[ "$LID_POLL" != 1 ] || READ_VAR LID_FILE "device" "board/hall"
 	fi
 
 	# Plugged in, so stay out of the kernel power state and wait in userspace
@@ -176,6 +181,7 @@ RUN_SUSPEND_BACKEND() {
 			$QUIESCE
 		[ -n "$POWER_DEVICE" ] && set -- "$@" --power-device "$POWER_DEVICE"
 		[ "$LID_WAKE" -eq 1 ] && set -- "$@" --lid-wake
+		[ -n "$LID_FILE" ] && set -- "$@" --lid "$LID_FILE"
 		[ -n "$REMAINING" ] && set -- "$@" --timeout "$REMAINING"
 
 		"$SUSPEND_HELPER" "$@"
@@ -629,6 +635,9 @@ RESUME() {
 			LOG_WARN "$0" 0 "SUSPEND" "Audio output priming did not complete"
 		amixer -q -c 0 cset name="$SPEAKER_AMP_SWITCH" "$SPEAKER_AMP_STATE" >/dev/null 2>&1
 	fi
+
+	[ -z "$(GET_VAR "device" "audio/path_mute")" ] || /opt/muos/script/device/headphone.sh wake
+	APPLY_AUDIO_MIXER "$(ALSA_CARD)"
 
 	amixer set "Master" unmute >/dev/null 2>&1
 	[ -n "$SPEAKER_AMP_STATE" ] || VOLUME_RAMP up "$SUSPEND_AUDIO_VOLUME"

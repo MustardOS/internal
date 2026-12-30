@@ -6,7 +6,8 @@ MUOS_THEME_LOADED=1
 
 # Degrees a raw screen capture is turned to be upright, for panels mounted sideways
 SCREEN_CAPTURE_ROTATION() {
-	READ_VAR CAPTURE_ROTATION "device" "screen/capture_rotate"
+	CAPTURE_ROTATION=0
+	[ -e "$MUOS_RUN_DIR/hdmi_mode" ] || READ_VAR CAPTURE_ROTATION "device" "screen/capture_rotate"
 	printf '%s' "${CAPTURE_ROTATION:-0}"
 }
 
@@ -171,7 +172,8 @@ RESOLVE_ROLE_IMAGE() {
 		printf "Checking path: %s\n" "$BASE.bmp"
 		if [ -f "$BASE.bmp" ]; then
 			printf "Found %s BMP: %s\n" "$ROLE" "$BASE.bmp"
-			cp -f "$BASE.bmp" "$OUT"
+			magick -define bmp:ignore-filesize=true "$BASE.bmp" -alpha off -resize "${DEVICE_W}x${DEVICE_H}>" \
+				-background black -gravity center -extent "${DEVICE_W}x${DEVICE_H}" -type TrueColor BMP3:"$OUT"
 			return $?
 		fi
 	done

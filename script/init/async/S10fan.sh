@@ -49,13 +49,23 @@ FAN_LOOP() {
 	LAST=
 	OFF_COUNT=0
 	while :; do
-		TARGET=$(FAN_LEVEL "$(HOTTEST)")
-		if [ "$TARGET" -eq 0 ]; then
-			OFF_COUNT=$((OFF_COUNT + 1))
-			[ "$OFF_COUNT" -lt 3 ] && [ -n "$LAST" ] && TARGET=$LAST
-		else
-			OFF_COUNT=0
-		fi
+		READ_VAR FAN_SPEED "config" "settings/advanced/fan_speed"
+		case "$FAN_SPEED" in
+			'' | *[!0-9]*)
+				TARGET=$(FAN_LEVEL "$(HOTTEST)")
+				if [ "$TARGET" -eq 0 ]; then
+					OFF_COUNT=$((OFF_COUNT + 1))
+					[ "$OFF_COUNT" -lt 3 ] && [ -n "$LAST" ] && TARGET=$LAST
+				else
+					OFF_COUNT=0
+				fi
+				;;
+			*)
+				OFF_COUNT=0
+				TARGET=$(((FAN_SPEED * FAN_MAX + 99) / 100))
+				[ "$TARGET" -gt "$FAN_MAX" ] && TARGET=$FAN_MAX
+				;;
+		esac
 		if [ "$TARGET" != "$LAST" ]; then
 			printf "%s" "$TARGET" >"$FAN_STATE" 2>/dev/null
 			LAST=$TARGET

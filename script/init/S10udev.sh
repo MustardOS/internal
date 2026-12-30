@@ -4,15 +4,26 @@
 . /opt/muos/script/var/config.sh
 
 COLDPLUG() {
-	for COLDPLUG_PASS in 1 2; do
+	for _ in 1 2; do
 		cat /sys/bus/*/devices/*/modalias /sys/class/input/*/modalias 2>/dev/null | sort -u | xargs modprobe -qab 2>/dev/null
 	done
 }
 
-if ! CAPABLE udev; then
+KERNEL_FILLS_DEV() {
+	grep -qw devtmpfs /proc/filesystems
+}
+
+FILL_DEV() {
+	KERNEL_FILLS_DEV && return 0
+	printf '%s' /sbin/mdev >/proc/sys/kernel/hotplug
+	/sbin/mdev -s
+}
+
+if ! CAPABLE udev || ! KERNEL_FILLS_DEV; then
 	case "$1" in
 		start)
 			printf "Loading drivers without udev: "
+			FILL_DEV
 			COLDPLUG
 			echo "done"
 			;;

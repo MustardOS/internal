@@ -129,9 +129,24 @@ AUDIO_SET_MUTE() {
 	fi
 }
 
+APPLY_AUDIO_MIXER() {
+	[ -r "$MUOS_CONF_DEVICE/audio/mixer" ] || return 0
+
+	while IFS= read -r AUDIO_MIXER_LINE || [ -n "$AUDIO_MIXER_LINE" ]; do
+		[ -n "$AUDIO_MIXER_LINE" ] || continue
+		amixer -q -c "${1:-0}" cset "name=${AUDIO_MIXER_LINE%=*}" "${AUDIO_MIXER_LINE##*=}" >/dev/null 2>&1
+	done <"$MUOS_CONF_DEVICE/audio/mixer"
+}
+
 ENSURE_AUDIO_OUTPUT() {
 	AUDIO_CARD="${1:-0}"
+	APPLY_AUDIO_MIXER "$AUDIO_CARD"
 	READ_VAR AUDIO_PATH "device" "audio/path"
+
+	if [ -n "$AUDIO_PATH" ] && [ -e "$HEADPHONE_FLAG" ]; then
+		READ_VAR AUDIO_PATH_HP "device" "audio/path_hp"
+		AUDIO_PATH=${AUDIO_PATH_HP:-$AUDIO_PATH}
+	fi
 
 	if [ -n "$AUDIO_PATH" ]; then
 		amixer -q -c "$AUDIO_CARD" sset "Playback Path" "$AUDIO_PATH" 2>/dev/null

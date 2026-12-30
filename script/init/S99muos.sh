@@ -119,7 +119,7 @@ DO_START() {
 			reboot -f
 		) &
 		/opt/muos/script/system/halt.sh reboot factory
-		reboot -f
+		[ -e "$MUOS_RUN_DIR/soft_restart" ] || reboot -f
 
 		exit 0
 	fi
@@ -160,6 +160,7 @@ DO_START() {
 		WAIT_FOR_PATH 20000 "$MUOS_RUN_DIR/first_paint"
 		ionice -c 3 nice -n 10 /opt/muos/script/system/catalogue.sh ||
 			LOG_WARN "$0" 0 "BOOTING" "Catalogue directory preparation failed"
+		/opt/muos/script/system/training.sh
 		/opt/muos/script/var/process.sh start support /opt/muos/script/system/support.sh
 	} &
 

@@ -1,0 +1,7 @@
+#!/bin/sh
+
+umount -a
+mount -o remount,ro /
+mount -o remount,rw dev /dev
+
+exec /sbin/init

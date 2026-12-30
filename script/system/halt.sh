@@ -380,6 +380,18 @@ LOG_INFO "$0" 0 "HALT" "Remounting filesystems read only"
 REMOUNT_READ_ONLY
 RUN_WITH_TIMEOUT 5 1 sync || LOG_WARN "$0" 0 "HALT" "Final disk sync did not complete"
 
+PMIC_FILE_OFF() {
+	[ "$#" -ge 3 ] && [ -w "$1" ] || return 0
+
+	printf '%x\n' "$2" >"$1" || return 0
+	PMIC_VALUE=$(cat "$1" 2>/dev/null)
+	PMIC_VALUE=${PMIC_VALUE##*=}
+	case "$PMIC_VALUE" in [0-9a-fA-F] | [0-9a-fA-F][0-9a-fA-F]) ;; *) return 0 ;; esac
+
+	printf '%02x%02x\n' "$2" "$((0x$PMIC_VALUE | $3))" >"$1"
+	sleep 1
+}
+
 # The Vita Pro kernel has no power off handler for its RK806 PMIC, because the device
 # tree property that would add one stops the board booting.  Without it poweroff only
 # halts the CPU and the board keeps drawing from the battery, so once everything is
@@ -394,6 +406,12 @@ PMIC_POWER_OFF() {
 
 	READ_VAR PMIC_CONF "device" "board/pmic_poweroff"
 	set -- $PMIC_CONF
+	case "${1:-}" in
+		/*)
+			PMIC_FILE_OFF "$@"
+			return 0
+			;;
+	esac
 	[ "$#" -ge 4 ] || return 0
 	PMIC_BUS=$1
 	PMIC_ADDRESS=$2
@@ -439,6 +457,34 @@ PMIC_RESTART() {
 		LOG_WARN "$0" 0 "HALT" "PMIC power-cycle request failed"
 	fi
 }
+
+RESET_NETWORK_DRIVER() {
+	NET_ACTIVE=$(NET_IFACE_NAME)
+	[ -e "/sys/class/net/${NET_ACTIVE:-none}/device/driver/unbind" ] || return 0
+	NET_DEVICE=$(readlink -f "/sys/class/net/$NET_ACTIVE/device")
+	NET_DRIVER=$(readlink -f "$NET_DEVICE/driver")
+
+	LOG_INFO "$0" 0 "HALT" "Reattaching the network driver"
+	RUN_WITH_TIMEOUT 5 1 sh -c 'printf "%s" "$1" >"$2/unbind" && printf "%s" "$1" >"$2/bind"' sh "${NET_DEVICE##*/}" "$NET_DRIVER" ||
+		LOG_WARN "$0" 0 "HALT" "Could not reattach the network driver"
+}
+
+SOFT_RESTART() {
+	[ "$ACTION" = reboot ] || return 1
+	READ_VAR RESTART_SOFT "device" "board/soft_restart"
+	[ "$RESTART_SOFT" = 1 ] || return 1
+
+	RESET_NETWORK_DRIVER
+
+	LOG_INFO "$0" 0 "HALT" "Restarting without a hardware reset"
+	touch "$MUOS_RUN_DIR/soft_restart" || return 1
+	kill -QUIT 1
+}
+
+if SOFT_RESTART; then
+	[ "$HALT_MODE" != factory ] || exit 0
+	sleep 30
+fi
 
 LOG_INFO "$0" 0 "HALT" "Handing off to $ACTION -f"
 PMIC_POWER_OFF

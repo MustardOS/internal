@@ -150,6 +150,7 @@ DO_START() {
 			sleep 0.5
 		done
 	else
+		rfkill unblock bluetooth 2>/dev/null
 		WAIT_UNTIL HCI_READY || true
 	fi
 

@@ -24,6 +24,11 @@ CHARGER_BOOT() {
 			I2C_VALUE=$(i2cget -f -y "$I2C_BUS" "$I2C_ADDR" "$I2C_REG" 2>/dev/null) || return 1
 			[ $((I2C_VALUE & I2C_MASK)) -ne 0 ]
 			;;
+		cmdline:*)
+			read -r CMDLINE </proc/cmdline
+			case " $CMDLINE " in *" ${BOOT_MODE#cmdline:} "*) return 0 ;; esac
+			return 1
+			;;
 		*)
 			[ -r "$BOOT_MODE" ] && read -r MODE <"$BOOT_MODE" && [ "$MODE" -eq 1 ]
 			;;
@@ -35,11 +40,12 @@ if CHARGER_BOOT && [ "$FACTORY_RESET" -eq 0 ]; then
 
 	[ "$DEBUGFS" -eq 1 ] && mount -t debugfs debugfs /sys/kernel/debug
 
+	/opt/muos/script/system/training.sh &
 	echo "powersave" >"$GOVERNOR"
 	EXEC_MUX "" "muxcharge"
 
 	[ "$(cat "$EXIT_STATUS_FILE" 2>/dev/null)" = 1 ] && /opt/muos/script/system/halt.sh poweroff
 
 	echo "performance" >"$GOVERNOR"
-	echo 1 >"$LED"
+	[ -z "$LED" ] || echo 1 >"$LED"
 fi

@@ -9,7 +9,6 @@ READ_VAR ROM_TYPE "device" "storage/rom/type"
 READ_VAR ROM_MOUNT "device" "storage/rom/mount"
 
 NETWORK_ENABLED=$(BOARD_HAS network && echo 1 || echo 0)
-NET_IFACE="$(NET_IFACE_NAME)"
 
 ROM_PART="/dev/${ROM_DEV}${ROM_SEP}${ROM_NUM}"
 
@@ -25,13 +24,33 @@ case "$ROM_TYPE" in
 	*) ROM_MOUNT_OPTS="rw,noatime,nofail" ;;
 esac
 
+KERNEL_RESIZES_PARTITIONS() {
+	case "$(uname -r)" in
+		[0-2].* | 3.[0-5] | 3.[0-5].*) return 1 ;;
+	esac
+}
+
+FORGET_ROM_PARTITION() {
+	partx -d --nr "$ROM_NUM" "/dev/$ROM_DEV" || {
+		LOG_WARN "$0" 0 "FACTORY RESET" "The kernel is still using $ROM_PART"
+		return 1
+	}
+	ROM_PART_WAIT=0
+	while [ -e "$ROM_PART" ] && [ "$ROM_PART_WAIT" -lt 40 ]; do
+		sleep 0.05
+		ROM_PART_WAIT=$((ROM_PART_WAIT + 1))
+	done
+}
+
 if [ -n "$ROM_NUM" ]; then
 	LOG_INFO "$0" 0 "FACTORY RESET" "Expanding ROM Partition"
 	printf "w\nw\n" | fdisk /dev/"$ROM_DEV"
 
 	LOG_INFO "$0" 0 "FACTORY RESET" "Repairing Partition Table"
 	printf "OK\nFix\n" | parted ---pretend-input-tty /dev/"$ROM_DEV" print >/dev/null 2>&1
+	KERNEL_RESIZES_PARTITIONS || FORGET_ROM_PARTITION
 	printf "OK\nFix\n" | parted ---pretend-input-tty /dev/"$ROM_DEV" resizepart "$ROM_NUM" 100%
+	WAIT_FOR_PATH 5000 "$ROM_PART"
 else
 	LOG_INFO "$0" 0 "FACTORY RESET" "Using Whole-Device ROM Storage"
 fi
@@ -163,13 +182,6 @@ LOG_INFO "$0" 0 "FACTORY RESET" "Generating Unique System ID"
 SET_VAR "system" "uuid" "$(uuidgen)"
 
 if [ "$NETWORK_ENABLED" -eq 1 ]; then
-	if command -v macchanger >/dev/null 2>&1; then
-		LOG_INFO "$0" 0 "FACTORY RESET" "Changing Network MAC Address"
-		macchanger -r "$NET_IFACE"
-	else
-		LOG_INFO "$0" 0 "FACTORY RESET" "Keeping Existing Network MAC Address"
-	fi
-
 	LOG_INFO "$0" 0 "FACTORY RESET" "Setting Hostname"
 	HN_SUFFIX=$(/opt/muos/script/system/serial.sh | tail -c 6)
 	HN_BASE=$(cat "$MUOS_SHARE_DIR/conf/rootfs/hostname" 2>/dev/null)

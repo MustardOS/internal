@@ -1,0 +1,12 @@
+state.rockchiprk817 {
+	control.2 {
+		iface MIXER
+		name 'Playback Path'
+		value SPK
+	}
+	control.5 {
+		iface MIXER
+		name 'SPK Volume'
+		value 100
+	}
+}

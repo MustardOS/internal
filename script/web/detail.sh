@@ -62,6 +62,12 @@ DETAIL_RANGE() {
 }
 
 DETAIL_GPU_MODEL() {
+	READ_VAR DGM_MODEL "device" "gpu/model"
+	[ -z "$DGM_MODEL" ] || {
+		printf '%s' "$DGM_MODEL"
+		return
+	}
+
 	DGM_INFO=$(DETAIL_GLOB "/sys/devices/platform/gpu/gpuinfo /sys/devices/platform/*gpu*/gpuinfo")
 	if [ -n "$DGM_INFO" ]; then
 		DGM_VALUE=$(READ_FILE "$DGM_INFO")
@@ -134,6 +140,27 @@ DETAIL_NETWORK_DOC() {
 		  "signal": $signal, "frequency": $frequency, "gateway": $gateway, "dns": $dns}' 2>/dev/null || printf 'null'
 }
 
+DETAIL_ARM_CORE() {
+	case "$(awk -F': *' '/^CPU implementer/ { maker = $2 } /^CPU part/ { part = $2 } END { print maker ":" part }' /proc/cpuinfo 2>/dev/null)" in
+		0x41:0xc05) printf 'Cortex-A5' ;;
+		0x41:0xc07) printf 'Cortex-A7' ;;
+		0x41:0xc08) printf 'Cortex-A8' ;;
+		0x41:0xc09) printf 'Cortex-A9' ;;
+		0x41:0xc0d) printf 'Cortex-A12' ;;
+		0x41:0xc0e) printf 'Cortex-A17' ;;
+		0x41:0xc0f) printf 'Cortex-A15' ;;
+		0x41:0xd01) printf 'Cortex-A32' ;;
+		0x41:0xd03) printf 'Cortex-A53' ;;
+		0x41:0xd04) printf 'Cortex-A35' ;;
+		0x41:0xd05) printf 'Cortex-A55' ;;
+		0x41:0xd07) printf 'Cortex-A57' ;;
+		0x41:0xd08) printf 'Cortex-A72' ;;
+		0x41:0xd09) printf 'Cortex-A73' ;;
+		0x41:0xd0a) printf 'Cortex-A75' ;;
+		0x41:0xd0b) printf 'Cortex-A76' ;;
+	esac
+}
+
 DETAIL_REFRESH_STATIC() {
 
 	[ -n "$DETAIL_SERIAL" ] || DETAIL_SERIAL=$(/opt/muos/script/system/serial.sh 2>/dev/null)
@@ -143,6 +170,7 @@ DETAIL_REFRESH_STATIC() {
 	DR_CORES=${DR_CPU##*|}
 	[ -n "$DR_MODEL" ] || DR_MODEL=$(lscpu 2>/dev/null | sed -n 's/^Model name:[ \t]*//p')
 	[ "$DR_MODEL" != - ] || DR_MODEL=
+	[ -n "$DR_MODEL" ] || DR_MODEL=$(DETAIL_ARM_CORE)
 
 	DR_CPU_MIN=$(DETAIL_CPU_EXTREME cpuinfo_min_freq min)
 	[ -n "$DR_CPU_MIN" ] || DR_CPU_MIN=$(DETAIL_FIRST /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_min_freq)

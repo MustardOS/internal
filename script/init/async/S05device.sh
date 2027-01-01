@@ -40,6 +40,11 @@ DO_START() {
 
 	rfkill unblock all 2>/dev/null
 
+	READ_VAR SCREEN_LANDSCAPE "device" "screen/path_landscape"
+	for LANDSCAPE_FILE in $SCREEN_LANDSCAPE; do
+		[ -w "$LANDSCAPE_FILE" ] && printf "1" >"$LANDSCAPE_FILE"
+	done
+
 	# Set up indicator LEDs for devices that drive bare GPIOs
 	RUN_DEVICE_SCRIPT led.sh &
 

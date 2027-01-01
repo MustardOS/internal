@@ -5,6 +5,8 @@
 . /opt/muos/script/var/theme.sh
 . /opt/muos/script/var/storage.sh
 
+MEMORY_RANK system
+
 READ_VAR ROM_MOUNT "device" "storage/rom/mount"
 READ_VAR BOARD_NAME "device" "board/name"
 READ_VAR DPAD_SWAP "device" "board/swap"
@@ -222,7 +224,10 @@ while :; do
 
 		credits) /opt/muos/frontend/module/mucredits ;;
 		terminal)
-			/opt/muos/frontend/module/muxterm
+			(
+				MEMORY_RANK content
+				exec /opt/muos/frontend/module/muxterm
+			)
 			SAFE_WRITE "appmenu" "$ACT_GO"
 			;;
 		reboot) exec /opt/muos/script/mux/quit.sh reboot frontend ;;

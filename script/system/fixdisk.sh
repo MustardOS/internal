@@ -7,7 +7,7 @@ dmesg | grep 'Please run fsck' | while read -r line; do
 		printf "Detected filesystem issue on '%s'! Checking filesystem type\n" "$DEVICE"
 
 		if [ -e "/dev/$DEVICE" ]; then
-			FS_TYPE=$(blkid -o value -s TYPE "/dev/$DEVICE")
+			FS_TYPE=$(blkid -c /dev/null -o value -s TYPE "/dev/$DEVICE")
 			LOGFILE="/tmp/fsck_${DEVICE}.log"
 
 			case "$FS_TYPE" in

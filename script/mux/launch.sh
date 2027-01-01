@@ -47,6 +47,32 @@ RUN_DISCORD_PRESENCE() {
 	esac
 }
 
+RAN_OUT_OF_MEMORY() {
+	dmesg 2>/dev/null | awk -v SINCE="$1" '
+		/Out of memory|lowmemorykiller: Killing|Killed process/ {
+			gsub(/[][]/, " ")
+			if ($1 + 0 >= SINCE + 0) FOUND = 1
+		}
+		END { exit !FOUND }
+	'
+}
+
+REPORT_OUT_OF_MEMORY() {
+	LOG_ERROR "$0" 0 "LAUNCH" "The system ran out of memory and closed '$NAME'"
+
+	REPORT_SAVED=unsaved
+	case "$CORE_RUNTIME" in
+		pickles)
+			REPORT_MODULE=muxretro
+			[ -e "$MUOS_RUN_DIR/pickles_memory_saved" ] && REPORT_SAVED=saved
+			;;
+		*) REPORT_MODULE=$CORE_RUNTIME ;;
+	esac
+
+	printf 'module %s\nsignal MEMORY\nreason %s\ncontent %s\ncore %s\n' \
+		"$REPORT_MODULE" "$REPORT_SAVED" "$ROM_NAME" "$CORE" >"$CRS_GO"
+}
+
 CLEANUP_AFTER_LAUNCH() {
 	REMOVE_RUNTIME_FILES
 
@@ -308,8 +334,14 @@ else
 	/opt/muos/script/system/hook.sh content_start "$NAME" "$CORE" "$ROM"
 
 	LOG_INFO "$0" 0 "LAUNCH" "Executing launcher '$LAUNCH_EXEC' for '$NAME'"
+	CONTENT_RANK=$CORE_RUNTIME
+	read -r LAUNCH_START _ </proc/uptime
 	RUN_CONTENT env PICKLES_SYSTEM="$ASSIGN" "$LAUNCH_EXEC" "$NAME" "$CORE" "$ROM"
 	LAUNCH_RC=$?
+
+	if [ "$LAUNCH_RC" -eq 137 ] && [ ! -e "$CRS_GO" ] && RAN_OUT_OF_MEMORY "$LAUNCH_START"; then
+		REPORT_OUT_OF_MEMORY
+	fi
 
 	if [ "$LAUNCH_RC" -eq 0 ]; then
 		LOG_SUCCESS "$0" 0 "LAUNCH" "Launcher exited successfully for '$NAME'"

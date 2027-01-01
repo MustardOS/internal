@@ -92,6 +92,14 @@ case "$1" in
 	0 | 1)
 		SWITCH_OUTPUT_VOLUME "$1" "${2:-0}"
 
+		read -r JACK_FILE JACK_HP JACK_SPK <<EOF
+$(GET_VAR "device" "audio/jack_write")
+EOF
+		if [ -n "$JACK_FILE" ]; then
+			[ "$1" -eq 1 ] || JACK_HP=$JACK_SPK
+			printf '%s' "$JACK_HP" >"$JACK_FILE"
+		fi
+
 		[ -z "$(GET_VAR "device" "audio/outputs_hp")" ] || ENSURE_AUDIO_OUTPUT "$(cat "$ALSA_CARD_FILE" 2>/dev/null)"
 
 		[ -n "$PATH_CTL" ] && [ -z "$JACK_CTL" ] || exit 0

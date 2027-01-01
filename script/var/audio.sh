@@ -5,7 +5,10 @@ MUOS_AUDIO_LOADED=1
 [ -n "${MUOS_CONFIG_LOADED-}" ] || . "${MUOS_VAR_DIR:-/opt/muos/script/var}/config.sh"
 [ -n "${MUOS_LOG_LOADED-}" ] || . "${MUOS_VAR_DIR:-/opt/muos/script/var}/log.sh"
 
-AUDIO_RATE=44100
+READ_VAR AUDIO_RATE "device" "audio/rate"
+case "$AUDIO_RATE" in
+	'' | *[!0-9]*) AUDIO_RATE=44100 ;;
+esac
 
 MIXER_INIT=
 MIXER_CONTROL=
@@ -134,7 +137,7 @@ APPLY_AUDIO_MIXER() {
 
 	while IFS= read -r AUDIO_MIXER_LINE || [ -n "$AUDIO_MIXER_LINE" ]; do
 		[ -n "$AUDIO_MIXER_LINE" ] || continue
-		amixer -q -c "${1:-0}" cset "name=${AUDIO_MIXER_LINE%=*}" "${AUDIO_MIXER_LINE##*=}" >/dev/null 2>&1
+		amixer -q -c "${1:-0}" cset -- "name=${AUDIO_MIXER_LINE%=*}" "${AUDIO_MIXER_LINE##*=}" >/dev/null 2>&1
 	done <"$MUOS_CONF_DEVICE/audio/mixer"
 }
 

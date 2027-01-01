@@ -47,6 +47,15 @@ export MUOS_CONF_GLOBAL MUOS_CONF_DEVICE MUOS_CONF_KIOSK MUOS_CONF_SYSTEM
 
 DEVICE_SCRIPT_DIR="/opt/muos/script/device"
 
+MEMORY_RANK() {
+	case "$1" in
+		system) RANK_VALUE=-1000 ;;
+		pickles) RANK_VALUE=-500 ;;
+		*) RANK_VALUE=0 ;;
+	esac
+	{ printf '%s' "$RANK_VALUE" >"/proc/${2:-self}/oom_score_adj"; } 2>/dev/null || :
+}
+
 # Prints the path of a device script, preferring the board's own folder over the global one
 DEVICE_SCRIPT() {
 	DEVICE_SCRIPT_PATH="$DEVICE_SCRIPT_DIR/$(GET_VAR "device" "board/name")/$1"

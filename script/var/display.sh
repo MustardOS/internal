@@ -281,10 +281,17 @@ DISPLAY_WRITE() {
 	# Fallback to dispdbg parameters
 	READ_VAR DEVICE_SCREEN_DISPDBG "device" "screen/dispdbg"
 	if [ "$DEVICE_SCREEN_DISPDBG" = 1 ]; then
+		DW_HOLD=0
+		case "$DW_CMD" in
+			enable | disable | switch) DW_HOLD=1 ;;
+		esac
+
+		[ "$DW_HOLD" -eq 0 ] || /opt/muos/frontend/tool/muidle hold
 		printf "%s" "${DW_NAME}" >/sys/kernel/debug/dispdbg/name
 		printf "%s" "${DW_CMD}" >/sys/kernel/debug/dispdbg/command
 		printf "%s" "${DW_PARAM}" >/sys/kernel/debug/dispdbg/param
 		printf "1\n" >/sys/kernel/debug/dispdbg/start
+		[ "$DW_HOLD" -eq 0 ] || /opt/muos/frontend/tool/muidle release
 	fi
 }
 

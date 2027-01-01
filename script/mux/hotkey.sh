@@ -3,6 +3,8 @@
 . /opt/muos/script/var/boot.sh
 . /opt/muos/script/var/display.sh
 
+MEMORY_RANK system
+
 LOG_INFO "$0" 0 "HOTKEY" "Hotkey daemon starting"
 
 HOTKEY_FIFO="$MUOS_RUN_DIR/hotkey"

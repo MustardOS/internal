@@ -192,7 +192,10 @@ RUN_CONTENT() {
 	esac
 
 	[ -n "$CONTENT_FLOOR" ] && uclampset -m "$CONTENT_FLOOR" true 2>/dev/null && set -- uclampset -m "$CONTENT_FLOOR" "$@"
-	"$@"
+	(
+		MEMORY_RANK "${CONTENT_RANK:-content}"
+		exec "$@"
+	)
 }
 
 SET_DEFAULT_GOVERNOR() {

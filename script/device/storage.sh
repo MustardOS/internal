@@ -89,7 +89,7 @@ MOUNT_READY() {
 }
 
 PROBE_DEVICE() {
-	FS_INFO="$(blkid -o export "/dev/$DEVICE" 2>/dev/null)"
+	FS_INFO="$(blkid -c /dev/null -o export "/dev/$DEVICE" 2>/dev/null)"
 	FS_TYPE=
 	FS_LABEL=
 	while IFS='=' read -r FS_KEY FS_VAL; do
@@ -114,7 +114,7 @@ FS_OPTIONS() {
 REFRESH_LABEL() {
 	(
 		WAIT_FOR_FIRST_PAINT 300
-		FRESH_LABEL="$(blkid -o value -s LABEL "/dev/$DEVICE" 2>/dev/null)"
+		FRESH_LABEL="$(blkid -c /dev/null -o value -s LABEL "/dev/$DEVICE" 2>/dev/null)"
 		[ "$FRESH_LABEL" = "$FS_LABEL" ] || SET_VAR "device" "storage/$TYPE/label" "$FRESH_LABEL"
 	) </dev/null >/dev/null 2>&1 &
 }

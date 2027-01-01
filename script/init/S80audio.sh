@@ -376,6 +376,7 @@ START_PIPEWIRE() {
 		PIPEWIRE_RUNTIME_DIR="$PIPEWIRE_RUNTIME_DIR" \
 			XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
 			chrt -f 88 pipewire -c "$MUOS_SHARE_DIR/conf/pipewire.conf" >/dev/null 2>&1 &
+		MEMORY_RANK system "$!"
 	fi
 
 	if PROC_RUNNING wireplumber; then
@@ -386,6 +387,7 @@ START_PIPEWIRE() {
 			XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
 			DBUS_SESSION_BUS_ADDRESS="unix:path=/run/dbus/system_bus_socket" \
 			wireplumber >/dev/null 2>&1 &
+		MEMORY_RANK system "$!"
 	fi
 
 	return 0

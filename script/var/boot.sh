@@ -324,7 +324,10 @@ EXEC_MUX() {
 	fi
 
 	SET_VAR "system" "foreground_process" "$MODULE"
-	"/opt/muos/frontend/module/$MODULE" "$@"
+	(
+		MEMORY_RANK menu
+		exec "/opt/muos/frontend/module/$MODULE" "$@"
+	)
 	MODULE_RC=$?
 
 	if [ "$MODULE_RC" -ne 0 ] && [ ! -f "$SAFE_QUIT" ]; then

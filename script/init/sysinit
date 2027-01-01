@@ -21,6 +21,18 @@ if [ -s "$LIB32_IMAGE" ] && ! mountpoint -q /usr/lib32; then
 	mount -t squashfs -o loop,ro,nodev "$LIB32_IMAGE" /usr/lib32 2>/dev/null
 fi
 
+WRITE_START_VALUES() {
+	[ -r /opt/muos/device/config/board/start_write ] || return 0
+
+	while read -r START_FILES START_VALUE || [ -n "$START_FILES" ]; do
+		for START_FILE in $START_FILES; do
+			[ ! -e "$START_FILE" ] || printf '%s' "$START_VALUE" 2>/dev/null >"$START_FILE"
+		done
+	done </opt/muos/device/config/board/start_write
+}
+
+WRITE_START_VALUES
+
 INITIALISE_RUMBLE_GPIO() {
 	[ "$(cat /opt/muos/device/config/board/rumble_early 2>/dev/null)" = 1 ] || return 0
 

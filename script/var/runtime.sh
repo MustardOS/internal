@@ -57,6 +57,8 @@ SAG_GO="${SAG_GO:-$MUOS_RUN_DIR/auto_governor}"
 SAR_GO="${SAR_GO:-$MUOS_RUN_DIR/auto_retroarch}"
 SPL_GO="${SPL_GO:-$MUOS_RUN_DIR/splash}"
 OVL_GO="${OVL_GO:-$MUOS_RUN_DIR/overlay}"
+
+CRS_GO="${CRS_GO:-/tmp/crs_go}"
 EX_CARD="${EX_CARD:-/tmp/explore_card}"
 
 SAFE_WRITE() {

@@ -418,7 +418,7 @@ PMIC_POWER_OFF() {
 	PMIC_REGISTER=$3
 	PMIC_BIT=$4
 
-	[ -e "/sys/bus/i2c/devices/$(printf '%d-%04x' "$PMIC_BUS" "$PMIC_ADDRESS")" ] || return 0
+	[ -e "/sys/bus/i2c/devices/i2c-$PMIC_BUS" ] || return 0
 	PMIC_VALUE=$(i2cget -f -y "$PMIC_BUS" "$PMIC_ADDRESS" "$PMIC_REGISTER" 2>/dev/null) || return 0
 	case "$PMIC_VALUE" in 0x[0-9a-fA-F][0-9a-fA-F]) ;; *) return 0 ;; esac
 
@@ -489,6 +489,8 @@ fi
 LOG_INFO "$0" 0 "HALT" "Handing off to $ACTION -f"
 PMIC_POWER_OFF
 PMIC_RESTART
+READ_VAR POWEROFF_RESET "device" "board/poweroff_reset"
+[ "$ACTION:$POWEROFF_RESET" != poweroff:1 ] || reboot -f
 "$ACTION" -f
 
 if [ "$ACTION" = poweroff ]; then

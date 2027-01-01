@@ -452,6 +452,17 @@
         return false;
     }
 
+    async function asPng(file) {
+        if (!file || extension(file.name) !== "webp") return file;
+        const picture = await createImageBitmap(file);
+        const canvas = document.createElement("canvas");
+        canvas.width = picture.width;
+        canvas.height = picture.height;
+        canvas.getContext("2d").drawImage(picture, 0, 0);
+        const blob = await new Promise((done) => canvas.toBlob(done, "image/png"));
+        return blob ? new File([blob], file.name.replace(/\.webp$/i, ".png"), {type: "image/png"}) : null;
+    }
+
     async function prepare(file) {
         if (file.size > UPLOAD_LIMIT) {
             showToast(t("%s is %s, over the %s limit", file.name, bytes(file.size), bytes(UPLOAD_LIMIT)), "bad");
@@ -460,7 +471,7 @@
         const ext = extension(file.name);
         if (![...VIEWABLE, "mp4"].includes(ext) || ["svg", "gif", "apng", "mp4"].includes(ext)) return file;
         if (await animatedPng(file)) return file;
-        return MU.cropImage(file);
+        return asPng(await MU.cropImage(file));
     }
 
     async function upload(entry, kind, chosen, button) {

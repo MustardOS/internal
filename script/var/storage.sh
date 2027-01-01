@@ -192,6 +192,10 @@ EXFAT_FUSE_READY() {
 	grep -qw fuse /proc/filesystems 2>/dev/null
 }
 
+EXFAT_SIGNED() {
+	[ "$(dd if="$1" bs=1 skip=3 count=8 2>/dev/null | tr -d '\000')" = "EXFAT   " ]
+}
+
 # Whether this device can mount exFAT with the driver it is meant to use
 EXFAT_READY() {
 	if EXFAT_USES_FUSE; then
@@ -222,6 +226,11 @@ MOUNT_FILESYSTEM() {
 	if [ "$MFS_TYPE" = exfat ]; then
 		if ! EXFAT_NATIVE_READY; then
 			printf '%s\n' "Native exFAT support is unavailable" >&2
+			return 1
+		fi
+
+		if ! EXFAT_SIGNED "$MFS_DEVICE"; then
+			printf '%s\n' "$MFS_DEVICE is not an exFAT volume" >&2
 			return 1
 		fi
 

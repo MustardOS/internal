@@ -147,7 +147,10 @@ BATTERY() {
 			READ_VAR BATTERY_CAPACITY "device" "battery/capacity"
 			READ_VAR BATTERY_VOLTAGE "device" "battery/voltage"
 			[ -n "$BATTERY_CAPACITY" ] || [ -n "$BATTERY_VOLTAGE" ] || return 0
-			/opt/muos/script/var/process.sh start battery /opt/muos/frontend/daemon/mubattery
+			(
+				MEMORY_RANK system
+				exec /opt/muos/script/var/process.sh start battery /opt/muos/frontend/daemon/mubattery
+			)
 			;;
 		restart)
 			BATTERY stop

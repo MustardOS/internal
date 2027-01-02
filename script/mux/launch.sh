@@ -222,7 +222,7 @@ LAUNCH_RUNTIME() {
 }
 
 USE_DEFAULT_CORE() {
-	DEFAULT_FIELDS=$(jq -er '(.runtime // "libretro") as $r | (if $r == "external" then $r else "libretro" end) as $g
+	DEFAULT_FIELDS=$(jq -er '(.runtime // "pickles") as $r | (if $r == "external" then $r else "libretro" end) as $g
 		| .default as $d | .[$g][$d].core // empty | [$r, $g, $d, .] | @tsv' "$CORE_JSON" 2>/dev/null) || return 1
 
 	IFS="$(printf '\t')" read -r DEFAULT_RUNTIME DEFAULT_GROUP DEFAULT_ID DEFAULT_CORE <<-EOF
@@ -234,7 +234,7 @@ USE_DEFAULT_CORE() {
 		return 1
 	elif [ "$CORE_RUNTIME" = "external" ]; then
 		LAUNCH=$DEFAULT_ID
-		[ "$DEFAULT_RUNTIME" = "pickles" ] && LAUNCH="mu-$DEFAULT_ID"
+		[ "$DEFAULT_RUNTIME" = "retroarch" ] || LAUNCH="mu-$DEFAULT_ID"
 		LAUNCH_RUNTIME
 	fi
 

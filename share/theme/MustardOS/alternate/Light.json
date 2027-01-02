@@ -1,0 +1,362 @@
+{
+  "scheme": {
+    "background": {
+      "background": "#F4F5F7",
+      "alpha": 255,
+      "gradient": {
+        "color": "#E6E9EE"
+      }
+    },
+    "battery": {
+      "normal": "#1F2430",
+      "active": "#1C7C4E",
+      "low": "#C22626"
+    },
+    "network": {
+      "normal": "#6E788A",
+      "active": "#1F2430"
+    },
+    "bluetooth": {
+      "normal": "#6E788A",
+      "active": "#1F2430"
+    },
+    "date": {
+      "text": "#1F2430"
+    },
+    "footer": {
+      "background": "#F4F5F7",
+      "text": "#1F2430"
+    },
+    "header": {
+      "background": "#F4F5F7",
+      "text": "#1F2430"
+    },
+    "help": {
+      "background": "#FFFFFF",
+      "border": "#24344D",
+      "title": "#24344D",
+      "content": "#1F2430"
+    },
+    "dialogue": {
+      "background": "#FFFFFF",
+      "border": "#24344D",
+      "title": "#24344D",
+      "content": "#1F2430",
+      "option": "#FFFFFF",
+      "selection": "#24344D",
+      "selection_alpha": 255,
+      "shadow": {
+        "colour": "#24344D",
+        "alpha": 0,
+        "colour_focus": "#24344D",
+        "alpha_focus": 0
+      }
+    },
+    "navigation": {
+      "lr": {
+        "glyph": "#1F2430",
+        "glyph_alpha": 255,
+        "glyph_recolour_alpha": 255,
+        "text": "#1F2430",
+        "text_alpha": 255
+      },
+      "ud": {
+        "glyph": "#1F2430",
+        "glyph_alpha": 255,
+        "glyph_recolour_alpha": 255,
+        "text": "#1F2430",
+        "text_alpha": 255
+      },
+      "a": {
+        "glyph": "#1F2430",
+        "glyph_alpha": 255,
+        "glyph_recolour_alpha": 255,
+        "text": "#1F2430",
+        "text_alpha": 255
+      },
+      "b": {
+        "glyph": "#1F2430",
+        "glyph_alpha": 255,
+        "glyph_recolour_alpha": 255,
+        "text": "#1F2430",
+        "text_alpha": 255
+      },
+      "c": {
+        "glyph": "#1F2430",
+        "glyph_alpha": 255,
+        "glyph_recolour_alpha": 255,
+        "text": "#1F2430",
+        "text_alpha": 255
+      },
+      "x": {
+        "glyph": "#1F2430",
+        "glyph_alpha": 255,
+        "glyph_recolour_alpha": 255,
+        "text": "#1F2430",
+        "text_alpha": 255
+      },
+      "y": {
+        "glyph": "#1F2430",
+        "glyph_alpha": 255,
+        "glyph_recolour_alpha": 255,
+        "text": "#1F2430",
+        "text_alpha": 255
+      },
+      "z": {
+        "glyph": "#1F2430",
+        "glyph_alpha": 255,
+        "glyph_recolour_alpha": 255,
+        "text": "#1F2430",
+        "text_alpha": 255
+      },
+      "menu": {
+        "glyph": "#1F2430",
+        "glyph_alpha": 255,
+        "glyph_recolour_alpha": 255,
+        "text": "#1F2430",
+        "text_alpha": 255
+      }
+    },
+    "grid": {
+      "background": "#F4F5F7",
+      "cell": {
+        "shadow": "#ADB7C5",
+        "default": {
+          "background": "#DAE0E8",
+          "background_gradient_color": "#C5CDD8",
+          "image": {
+            "recolour": "#1F2430",
+            "recolour_alpha": 255
+          },
+          "text": "#1F2430"
+        },
+        "focus": {
+          "background": "#24344D",
+          "background_gradient_color": "#1A273B",
+          "image": {
+            "recolour": "#FFFFFF",
+            "recolour_alpha": 255
+          },
+          "text": "#FFFFFF"
+        }
+      },
+      "current": {
+        "item": {
+          "label": {
+            "background": "#FFFFFF",
+            "background_gradient_color": "#E6E9EE",
+            "text": "#1F2430",
+            "shadow": "#B4BDCA"
+          }
+        }
+      }
+    },
+    "list": {
+      "default": {
+        "background": "#F4F5F7",
+        "background_alpha": 0,
+        "indicator": "#24344D",
+        "text": "#1F2430",
+        "glyph": {
+          "recolour": "#1F2430"
+        },
+        "shadow": {
+          "alpha": 0
+        }
+      },
+      "disabled": {
+        "text": "#5B6475"
+      },
+      "focus": {
+        "background": "#24344D",
+        "background_alpha": 255,
+        "indicator": "#24344D",
+        "text": "#FFFFFF",
+        "glyph": {
+          "recolour": "#FFFFFF"
+        },
+        "shadow": {
+          "alpha": 0
+        }
+      }
+    },
+    "image_list": {
+      "recolour": "#1F2430",
+      "image": {
+        "preview": {
+          "recolour": "#1F2430"
+        }
+      }
+    },
+    "charging": {
+      "background": "#F4F5F7",
+      "text": "#1F2430"
+    },
+    "verbose": {
+      "boot": {
+        "background": "#F4F5F7",
+        "text": "#1F2430"
+      }
+    },
+    "keyboard": {
+      "background": "#E6E9EE",
+      "border": "#24344D",
+      "text": "#1F2430",
+      "text_focus": "#FFFFFF",
+      "item": {
+        "background": "#FFFFFF",
+        "background_alpha": 255,
+        "background_focus": "#24344D",
+        "background_focus_alpha": 255,
+        "border": "#9AA4B2",
+        "border_alpha": 255,
+        "border_focus": "#24344D",
+        "border_focus_alpha": 255,
+        "shadow": {
+          "colour": "#C8CFD9",
+          "colour_focus": "#C8CFD9",
+          "alpha": 0,
+          "alpha_focus": 0
+        }
+      }
+    },
+    "notification": {
+      "background": "#FFFFFF",
+      "border": "#24344D",
+      "text": "#1F2430",
+      "level": {
+        "success": "#2B7A3B",
+        "warning": "#A66E00",
+        "error": "#B82929"
+      }
+    },
+    "bar": {
+      "background": "#F4F5F7",
+      "background_alpha": 0,
+      "border": "#24344D",
+      "progress": {
+        "background": "#B8C1CE",
+        "active": {
+          "background": "#24344D"
+        }
+      },
+      "icon": "#1F2430"
+    },
+    "roll": {
+      "text": "#5B6475",
+      "text_alpha": 255,
+      "background": "#F4F5F7",
+      "background_alpha": 255,
+      "select": {
+        "text": "#FFFFFF",
+        "background": "#24344D",
+        "background_alpha": 255
+      },
+      "border": {
+        "colour": "#9AA4B2",
+        "alpha": 255
+      }
+    },
+    "counter": {
+      "border": {
+        "colour": "#24344D"
+      },
+      "background": "#24344D",
+      "text": "#FFFFFF"
+    }
+  },
+  "modules": {
+    "muxlaunch": {
+      "scheme": {
+        "header": {
+          "background_alpha": 0,
+          "text": "#E8E8E8"
+        },
+        "footer": {
+          "background_alpha": 0,
+          "text": "#E8E8E8"
+        },
+        "date": {
+          "text": "#E8E8E8"
+        },
+        "battery": {
+          "normal": "#E8E8E8",
+          "active": "#2EB774",
+          "low": "#E60012"
+        },
+        "network": {
+          "normal": "#9AA4B2",
+          "active": "#E8E8E8"
+        },
+        "bluetooth": {
+          "normal": "#9AA4B2",
+          "active": "#E8E8E8"
+        },
+        "navigation": {
+          "lr": {
+            "glyph": "#E8E8E8",
+            "text": "#E8E8E8"
+          },
+          "ud": {
+            "glyph": "#E8E8E8",
+            "text": "#E8E8E8"
+          },
+          "a": {
+            "glyph": "#E8E8E8",
+            "text": "#E8E8E8"
+          },
+          "b": {
+            "glyph": "#E8E8E8",
+            "text": "#E8E8E8"
+          },
+          "c": {
+            "glyph": "#E8E8E8",
+            "text": "#E8E8E8"
+          },
+          "x": {
+            "glyph": "#E8E8E8",
+            "text": "#E8E8E8"
+          },
+          "y": {
+            "glyph": "#E8E8E8",
+            "text": "#E8E8E8"
+          },
+          "z": {
+            "glyph": "#E8E8E8",
+            "text": "#E8E8E8"
+          },
+          "menu": {
+            "glyph": "#E8E8E8",
+            "text": "#E8E8E8"
+          }
+        },
+        "grid": {
+          "cell": {
+            "shadow": "#000000"
+          },
+          "current": {
+            "item": {
+              "label": {
+                "shadow": "#000000"
+              }
+            }
+          }
+        }
+      }
+    },
+    "muxcharge": {
+      "scheme": {
+        "background": {
+          "background": "#24344D",
+          "gradient": {
+            "color": "#1A273B"
+          }
+        },
+        "charging": {
+          "background": "#24344D",
+          "text": "#FFFFFF"
+        }
+      }
+    }
+  }
+}

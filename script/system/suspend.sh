@@ -288,8 +288,14 @@ RECENT_WAKE_MARK() {
 }
 
 RECENT_WAKE_CLEAR_LATER() {
+	READ_VAR RECENT_WAKE_HALL "device" "board/hall"
+
 	# Use nohup so it survives parent exit reliably!
-	nohup sh -c "sleep \"$RECENT_WAKE_GRACE\"; rm -f \"$RECENT_WAKE\"" >/dev/null 2>&1 &
+	nohup sh -c '
+		sleep "$1"
+		rm -f "$2"
+		[ -n "$3" ] && [ "$(cat "$3")" = 0 ] && printf "SLEEP_LID\n" 1<>"$4"
+	' sh "$RECENT_WAKE_GRACE" "$RECENT_WAKE" "$RECENT_WAKE_HALL" "$MUOS_RUN_DIR/hotkey" >/dev/null 2>&1 &
 }
 
 ACTIVITY_TRACKER() {

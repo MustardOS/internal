@@ -15,13 +15,10 @@ BINDMAP="$MUOS_STORE_DIR/bindmap"
 
 LOCK_RUN storage-bind "$@" || exit "$LOCK_STATUS"
 
-DL_DIR="drastic-legacy"
 PS_DIR="ppsspp/.config/ppsspp"
 
 EMU_BINDS="
 save/pico8|pico8/.lexaloffle/pico-8
-save/$DL_DIR/backup|$DL_DIR/backup
-save/$DL_DIR/savestates|$DL_DIR/savestates
 save/game/PPSSPP-Ext|$PS_DIR/PSP/GAME
 save/file/PPSSPP-Ext|$PS_DIR/PSP/SAVEDATA
 save/state/PPSSPP-Ext|$PS_DIR/PSP/PPSSPP_STATE

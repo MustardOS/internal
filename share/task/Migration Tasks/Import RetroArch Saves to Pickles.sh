@@ -7,6 +7,7 @@
 
 . /opt/muos/script/var/config.sh
 . /opt/muos/script/var/ui.sh
+. /opt/muos/script/var/pickles.sh
 
 TASK_BEGIN "import_retroarch_saves_to_pickles" "Import RetroArch Saves to Pickles"
 
@@ -204,28 +205,8 @@ LIST_SAVES() {
 	done <"$4"
 }
 
-BLANK_SAVE() {
-	[ ! -s "$1" ] && return 0
-	[ "$(tr -d '\000' <"$1" | head -c 1 | wc -c)" -eq 0 ] && return 0
-	[ "$(tr -d '\377' <"$1" | head -c 1 | wc -c)" -eq 0 ]
-}
-
 RZIP_COMPRESSED() {
 	[ "$(head -c 6 "$1" 2>/dev/null)" = "#RZIPv" ]
-}
-
-PLAYED_IN_PICKLES() {
-	[ -f "$1/states.ini" ] || return 1
-	awk '
-		function close_group() { if (group && !imported) played = 1; group = 0 }
-		/^\[/ {
-			close_group()
-			if ($0 ~ /^\[import\]/) pending = 1
-			if ($0 ~ /^\[(autosave|quicksave|timeline_|slot_)/) { group = 1; imported = 0 }
-		}
-		/^imported *= *1/ { imported = 1 }
-		END { close_group(); exit !(played && !pending) }
-	' "$1/states.ini"
 }
 
 OWN_SAVE() {
@@ -233,49 +214,6 @@ OWN_SAVE() {
 	[ -s "$PICKLES_ROOT/$OS_SAVE" ] || return 1
 	grep -Fq " $OS_SAVE" "$LEDGER" 2>/dev/null && return 1
 	! BLANK_SAVE "$PICKLES_ROOT/$OS_SAVE"
-}
-
-MARK_IMPORT() {
-	[ -f "$1/states.ini" ] || return 0
-	grep -q '^\[import\]' "$1/states.ini" && return 0
-	MARKED="$1/.states.$$"
-	if { printf '[import]\nsource=retroarch\n\n' && cat "$1/states.ini"; } >"$MARKED"; then
-		mv -f "$MARKED" "$1/states.ini"
-	else
-		rm -f "$MARKED"
-	fi
-	MARKED=
-}
-
-ROTATE_BACKUPS() {
-	if BLANK_SAVE "$1"; then
-		rm -f "$1" "$1.sum"
-		return
-	fi
-
-	RB_INDEX=9
-	rm -f "$1.bk$RB_INDEX" "$1.bk$RB_INDEX.sum"
-	while [ "$RB_INDEX" -gt 0 ]; do
-		RB_FROM=$((RB_INDEX - 1))
-		[ ! -e "$1.bk$RB_FROM" ] || mv -f "$1.bk$RB_FROM" "$1.bk$RB_INDEX" || return 1
-		[ ! -e "$1.bk$RB_FROM.sum" ] || mv -f "$1.bk$RB_FROM.sum" "$1.bk$RB_INDEX.sum" || return 1
-		RB_INDEX=$RB_FROM
-	done
-	[ ! -e "$1.sum" ] || mv -f "$1.sum" "$1.bk0.sum"
-	mv -f "$1" "$1.bk0"
-}
-
-SOURCE_MARK() {
-	cksum <"$1" | tr -d '\n'
-}
-
-IN_LEDGER() {
-	[ -f "$LEDGER" ] && grep -Fqx "$1 $2" "$LEDGER"
-}
-
-STORAGE_FULL() {
-	SF_FREE=$(df -Pk "$PICKLES_ROOT" 2>/dev/null | awk 'NR == 2 { print $4 }')
-	[ -n "$SF_FREE" ] && [ "$SF_FREE" -lt 1024 ]
 }
 
 COPY_FILE() {
@@ -334,7 +272,7 @@ PLACE_SAVE() {
 
 	if COPY_FILE "$PS_TYPE" "$PS_SOURCE" "$PS_TARGET"; then
 		printf '%s\n' "$PS_MARK $4" >>"$LEDGER"
-		[ -z "$PS_STATES" ] || MARK_IMPORT "$PS_STATES"
+		[ -z "$PS_STATES" ] || MARK_IMPORT "$PS_STATES" retroarch
 		if [ "$PS_NOTE" = "other" ]; then
 			OTHER_CORE=$((OTHER_CORE + 1))
 			REPORT_LINE "COPIED for the core this game now uses, which may not read it: $PS_SOURCE -> $PS_TARGET"
@@ -394,7 +332,7 @@ PLACE_STATE() {
 	done
 
 	[ -f "$PT_DIR/states.ini" ] || : >"$PT_DIR/states.ini"
-	PLAYED_IN_PICKLES "$PT_DIR" || OWN_SAVE "$2" || MARK_IMPORT "$PT_DIR"
+	PLAYED_IN_PICKLES "$PT_DIR" || OWN_SAVE "$2" || MARK_IMPORT "$PT_DIR" retroarch
 
 	case "$PT_TAG" in
 		.auto)

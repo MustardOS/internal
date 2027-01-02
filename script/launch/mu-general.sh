@@ -15,6 +15,11 @@ if [ -e "/dev/mali0" ] && [ -f "/usr/share/vulkan/icd.d/malisx2/malisx2_icd.json
     export VK_ICD_FILENAMES="/usr/share/vulkan/icd.d/malisx2/malisx2_icd.json"
 fi
 
+READ_VAR VULKAN_ROTATION "device" "screen/vulkan_rotation"
+if [ -n "$VULKAN_ROTATION" ] && [ "$SDL_DEVICE_MODE" != 1 ]; then
+	export MUXRETRO_VULKAN_ROTATE="$VULKAN_ROTATION"
+fi
+
 # FreeJ2ME starts its Java side with a bare "java", so the runtime has to be on the path
 case "$CORE" in
 	*j2me*)

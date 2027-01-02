@@ -58,7 +58,6 @@
         muxretro: "Pickles",
         muxmedia: "Wasabi",
         retroarch: "RetroArch",
-        drastic: "DraStic",
         flycast: "Flycast",
         mupen64plus: "Mupen64Plus",
         ppsspp: "PPSSPP",

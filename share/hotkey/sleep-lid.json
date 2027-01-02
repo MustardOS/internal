@@ -1,6 +1,7 @@
 {
   "devices": [
     "miyoo-flip",
+    "miyoo-mini-flip",
     "rg34xx-sp",
     "rg35xx-sp",
     "rgsp"
